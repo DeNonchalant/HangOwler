@@ -467,7 +467,11 @@ async function route(request: Request, env: Env): Promise<Response> {
   const path = url.pathname;
   if (path.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const origin = request.headers.get("origin");
-    if (!origin || origin !== url.origin) return error("Cross-origin request blocked.", 403);
+    // The bundled Capacitor Android app runs at http://localhost and calls the
+    // beta Worker cross-origin. Permit only that fixed native WebView origin;
+    // arbitrary websites remain blocked from credentialed API writes.
+    const trustedOrigin = origin === url.origin || origin === "http://localhost" || origin === "https://localhost";
+    if (!trustedOrigin) return error("Cross-origin request blocked.", 403);
   }
   if (request.method === "GET" && path === "/api/app-update") {
     // Metadata is small text. Read it as text rather than forwarding a KV/R2 stream,
@@ -2256,7 +2260,26 @@ async function deliverDueScheduledMessages(env: Env): Promise<void> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    try { return await route(request, env); }
+    const origin = request.headers.get("origin") || "";
+    const nativeOrigin = origin === "http://localhost" || origin === "https://localhost";
+    const corsHeaders = nativeOrigin ? {
+      "access-control-allow-origin": origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+      "access-control-allow-headers": "content-type, authorization",
+      "access-control-max-age": "86400",
+      "vary": "Origin"
+    } : null;
+    if (request.method === "OPTIONS" && nativeOrigin) {
+      return new Response(null, { status: 204, headers: corsHeaders! });
+    }
+    try {
+      const response = await route(request, env);
+      if (!corsHeaders) return response;
+      const headers = new Headers(response.headers);
+      for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
     catch (cause) {
       console.error("HangOwler request failed", cause);
       const pathname = new URL(request.url).pathname;
@@ -2266,9 +2289,17 @@ export default {
       if (pathname === "/api/auth/firebase" || pathname === "/api/auth/username-login" ||
           pathname === "/api/auth/login" || pathname === "/api/auth/register" ||
           pathname === "/api/profile/username") {
-        return error("Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.", 503);
+        const response = error("Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.", 503);
+        if (!corsHeaders) return response;
+        const headers = new Headers(response.headers);
+        for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+        return new Response(response.body, { status: response.status, headers });
       }
-      return error("Something went wrong. Please try again.", 500);
+      const response = error("Something went wrong. Please try again.", 500);
+      if (!corsHeaders) return response;
+      const headers = new Headers(response.headers);
+      for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+      return new Response(response.body, { status: response.status, headers });
     }
   },
   async scheduled(
