@@ -7,7 +7,7 @@
     "base": {
       "distribution": "internal",
       "env": {
-        "VITE_API_BASE_URL": "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
+        "VITE_API_BASE_URL": "https://hangowler.iamdebrizzy.workers.dev"
       },
       "android": {
         "image": "sdk-58"
