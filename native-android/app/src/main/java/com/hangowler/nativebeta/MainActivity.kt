@@ -4557,6 +4557,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     val list = result?.json?.optJSONArray("conversations")
     val scope = rememberCoroutineScope()
     var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
+    var preferencesLoaded by remember { mutableStateOf(false) }
     var preferenceError by remember { mutableStateOf<String?>(null) }
     var preferenceReload by remember { mutableIntStateOf(0) }
     var showArchived by remember { mutableStateOf(false) }
@@ -4565,6 +4566,10 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     var folderDialogConversation by remember { mutableStateOf<String?>(null) }
     var folderDraft by remember { mutableStateOf("") }
     LaunchedEffect(api, preferenceReload) {
+        // Never render chats using an empty preference map: that briefly exposes
+        // archived conversations in the main list after a cold app restart.
+        preferencesLoaded = false
+        preferenceError = null
         try {
             val loaded = api.conversationPreferences()
             if (loaded.isSuccess) {
@@ -4572,6 +4577,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 preferences = if (prefs == null) emptyMap() else (0 until prefs.length()).mapNotNull { index ->
                     prefs.optJSONObject(index)?.let { it.optString("conversationId") to it }
                 }.toMap()
+                preferencesLoaded = true
             } else preferenceError = localizedApiError(loaded, activeAppLanguage)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -4685,6 +4691,23 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             }
         }
         when {
+            !preferencesLoaded -> Column(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (preferenceError == null) {
+                    CircularProgressIndicator(color = LocalOwlPalette.current.primary)
+                } else {
+                    EmptyPanel(
+                        appText("Couldn't load chat settings", activeAppLanguage),
+                        appText("Check your connection and try again.", activeAppLanguage)
+                    )
+                    TextButton(onClick = { preferenceReload++ }) {
+                        Text(appText("Retry", activeAppLanguage), color = LocalOwlPalette.current.primary)
+                    }
+                }
+            }
             conversations.isEmpty() -> Column(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
