@@ -72,6 +72,20 @@ const json = (data: unknown, status = 200, headers: Record<string,string> = {}) 
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS, ...headers }
 });
 const error = (message: string, status = 400) => json({ error: message }, status);
+/** Error response with a stable machine-readable code so clients and support can tell failures apart. */
+const errorCode = (message: string, status: number, code: string) => json({ error: message, code }, status);
+/** D1 reports a missing, unmigrated schema as "no such table/column". That is a deployment state, not a bug in the request. */
+function isSchemaMissing(cause: unknown): boolean {
+  return /no such (table|column)/i.test(cause instanceof Error ? cause.message : String(cause));
+}
+function isUniqueViolation(cause: unknown): boolean {
+  return /UNIQUE constraint failed|constraint failed: .*unique/i.test(cause instanceof Error ? cause.message : String(cause));
+}
+const RESERVED_USERNAMES = new Set(["admin", "administrator", "root", "support", "help", "hangowler", "owler", "owlerai", "official", "moderator", "staff", "system", "security", "null", "undefined", "me", "api"]);
+function usernameProblem(value: string): "invalid" | "reserved" | null {
+  if (!validUsername(value)) return "invalid";
+  return RESERVED_USERNAMES.has(value.toLowerCase()) ? "reserved" : null;
+}
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
@@ -91,6 +105,23 @@ async function createSessionToken(user: UserRow, request: Request, env: Env): Pr
   await env.DB.prepare("INSERT INTO auth_sessions (id,user_id,device_name,platform,user_agent,created_at,last_seen_at,expires_at) VALUES (?,?,?,?,?,?,?,?)")
     .bind(sessionId, user.id, device.deviceName, device.platform, userAgent, createdAt, createdAt, expiresAt).run();
   return signToken(user, env.JWT_SECRET, Math.floor(Date.now() / 1000), sessionId);
+}
+
+/**
+ * Creates a device session, or explains precisely why it could not. A missing auth_sessions table
+ * (migration 0032 not applied) used to escape as an unhandled exception and surface as a bare HTTP 500
+ * on every sign-in route; it is now a logged 503 with a stable code.
+ */
+async function startSession(user: UserRow, request: Request, env: Env): Promise<{ token: string } | { failure: Response }> {
+  try {
+    return { token: await createSessionToken(user, request, env) };
+  } catch (cause) {
+    console.error("Secure session creation failed", { userId: user.id, cause });
+    if (isSchemaMissing(cause)) {
+      return { failure: errorCode("HangOwler account services are waiting for the device-session database update (migration 0032 is pending). Your account has not been changed. Please try again after the server update.", 503, "session_schema_missing") };
+    }
+    return { failure: errorCode("HangOwler could not start a secure session right now. Your account has not been changed. Please wait a moment and try again.", 503, "session_start_failed") };
+  }
 }
 
 const CALL_SIGNAL_TYPES = ["offer", "answer", "ice-candidate", "reject", "hangup", "busy"];
@@ -462,6 +493,21 @@ async function consumeUsernameLoginLimit(env: Env, username: string, ip: string)
   return true;
 }
 
+/** Single-key D1 throttle for lightweight public lookups (hash-only key, no raw identifiers stored). */
+async function consumeAuthThrottle(env: Env, scope: string, subject: string, max: number, windowSeconds: number): Promise<boolean> {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const key = await authRateLimitHash(env.JWT_SECRET, scope, subject);
+  await env.DB.prepare(`
+    INSERT INTO auth_login_attempts (key_hash, window_started_at, attempts, blocked_until)
+    VALUES (?, ?, 1, 0)
+    ON CONFLICT(key_hash) DO UPDATE SET
+      attempts = CASE WHEN auth_login_attempts.window_started_at <= ? THEN 1 ELSE auth_login_attempts.attempts + 1 END,
+      window_started_at = CASE WHEN auth_login_attempts.window_started_at <= ? THEN ? ELSE auth_login_attempts.window_started_at END
+  `).bind(key, timestamp, timestamp - windowSeconds, timestamp - windowSeconds, timestamp).run();
+  const row = await env.DB.prepare("SELECT attempts FROM auth_login_attempts WHERE key_hash = ?").bind(key).first<{ attempts: number }>();
+  return Number(row?.attempts ?? 0) <= max;
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -718,7 +764,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       } else {
       const salt = id();
       const hash = await passwordHash(id() + id(), salt);
-      const displayName = (identity.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
+      // Never derive a public display name from the private email address.
+      const displayName = (identity.displayName ?? "").trim().slice(0, 40) || "HangOwler User";
       const newUserId = id();
       const created = now();
       try {
@@ -728,10 +775,15 @@ async function route(request: Request, env: Env): Promise<Response> {
           env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
             .bind(firebaseUid, newUserId, email, provider, created)
         ]);
-      } catch {
+      } catch (cause) {
         // Lost a race (same uid or same email created concurrently): fall back to the verified mapping only.
         const raced = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
-        if (!raced) return error("Could not create your HangOwler account. Please try again.", 409);
+        if (!raced) {
+          console.error("HangOwler account creation failed", cause);
+          if (isUniqueViolation(cause)) return errorCode("This email is already used by another HangOwler account. Sign in to that account instead.", 409, "account_exists");
+          if (isSchemaMissing(cause)) return errorCode("Account creation is temporarily unavailable because the server database update is incomplete. Nothing was created.", 503, "account_schema_missing");
+          return errorCode("Could not create your HangOwler account because of a server error. Nothing was created; please try again.", 503, "account_create_failed");
+        }
         user = raced;
       }
       if (!user) {
@@ -743,17 +795,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     // The Firebase identity may already be linked at this point. Keep session
     // creation failures explicit so clients do not mistake a schema/deployment
     // problem for a failed identity link and repeatedly create or relink accounts.
-    let sessionToken: string;
-    try {
-      sessionToken = await createSessionToken(user, request, env);
-    } catch (cause) {
-      console.error("Firebase identity verified but secure session creation failed", cause);
-      const detail = cause instanceof Error ? cause.message : String(cause);
-      if (/no such table:\s*auth_sessions/i.test(detail)) {
-        return error("Your Firebase account is linked, but secure device sessions are not ready on the server. Please try again after the server update.", 503);
-      }
-      return error("Your Firebase account is linked, but HangOwler could not start a secure session. Please try signing in again.", 503);
-    }
+    const session = await startSession(user, request, env);
+    if ("failure" in session) return session.failure;
+    const sessionToken = session.token;
     return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(sessionToken) });
   }
 
@@ -808,9 +852,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       return error("Incorrect username or password.", 401);
     }
     const { firebase_uid: _firebaseUid, email: _email, provider: _provider, ...user } = identity;
+    const session = await startSession(user, request, env);
+    if ("failure" in session) return session.failure;
     return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username),
       idToken: credentials.idToken, refreshToken: credentials.refreshToken }, 200,
-      { "set-cookie": sessionCookie(await createSessionToken(user, request, env)) });
+      { "set-cookie": sessionCookie(session.token) });
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
@@ -836,7 +882,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     // before Firebase migration. Firebase-only accounts receive a random, unusable
     // legacy password hash, so this only succeeds when the user proves the original
     // password already stored for this account. Never expose the private email.
-    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await createSessionToken(user, request, env)) });
+    const session = await startSession(user, request, env);
+    if ("failure" in session) return session.failure;
+    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(session.token) });
   }
 
   // Logout must always clear a stale/expired cookie; it must not require a valid session.
@@ -848,6 +896,22 @@ async function route(request: Request, env: Env): Promise<Response> {
       await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL").bind(now(), sessionId, userId).run();
     }
     return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
+  }
+
+  // Public handle availability check used by the signup form before an account exists.
+  if (request.method === "GET" && path === "/api/auth/username-available") {
+    const candidate = (url.searchParams.get("username") ?? "").trim().replace(/^@/, "");
+    const problem = usernameProblem(candidate);
+    if (problem === "invalid") return json({ available: false, reason: "invalid", message: "Use 3–24 letters, numbers or underscores." });
+    if (problem === "reserved") return json({ available: false, reason: "reserved", message: "That username is reserved. Choose another one." });
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!await consumeAuthThrottle(env, "username-available", ip, 60, 60)) {
+      return errorCode("Too many username checks. Wait a minute and try again.", 429, "username_check_throttled");
+    }
+    const taken = await env.DB.prepare("SELECT 1 AS taken FROM users WHERE public_username = ? COLLATE NOCASE").bind(candidate).first<{ taken: number }>();
+    return taken
+      ? json({ available: false, reason: "taken", message: "That username is already taken." })
+      : json({ available: true, message: "That username is available." });
   }
 
   const user = await authUser(request, env);
@@ -1288,11 +1352,18 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "PATCH" && path === "/api/profile/username") {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "") : "";
-    if (!validUsername(username)) return error("Choose a username with 3–24 letters, numbers or underscores. Email addresses are not usernames.");
+    const problem = usernameProblem(username);
+    if (problem === "reserved") return errorCode("That username is reserved. Choose another one.", 400, "username_reserved");
+    if (problem) return errorCode("Choose a username with 3–24 letters, numbers or underscores. Email addresses are not usernames.", 400, "username_invalid");
     try { await env.DB.prepare("UPDATE users SET public_username = ? WHERE id = ?").bind(username, user!.id).run(); }
-    catch { return error("That username is already taken. Choose another one.", 409); }
-    const updated = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
-    return updated ? json({ user: publicUser(updated), usernameRequired: false }) : error("Could not update username.", 500);
+    catch (cause) {
+      // Only a genuine uniqueness conflict is "taken". Any other D1 failure is a server problem and must be reported as one.
+      if (isUniqueViolation(cause)) return errorCode("That username is already taken. Choose another one.", 409, "username_taken");
+      console.error("Username update failed", { userId: user!.id, cause });
+      throw cause;
+    }
+    const updated = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
+    return updated ? json({ user: publicUser(updated), usernameRequired: false }) : errorCode("Your username was saved but your profile could not be loaded. Reopen the app.", 500, "profile_reload_failed");
   }
 
   if (request.method === "PATCH" && path === "/api/auth/me") {
@@ -2258,25 +2329,23 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try { return await route(request, env); }
     catch (cause) {
-      console.error("HangOwler request failed", cause);
       const pathname = new URL(request.url).pathname;
-      // Authentication depends on Firebase and the production D1 schema. A transient
-      // dependency/schema failure must not be presented as an unexplained server crash
-      // to someone creating or recovering an account. Keep the internal cause in logs.
-      // Every authenticated API request can fail while auth_sessions or another
-      // account dependency is unavailable (authUser runs before route dispatch).
-      // Keep these failures out of the generic HTTP 500 path so NativeBeta does
-      // not misreport a temporary database/migration problem as an app crash.
-      if (pathname.startsWith("/api/auth/") || pathname === "/api/profile/username") {
-        const missingSessionSchema = cause instanceof Error && /no such table:\s*auth_sessions|no such column:.*auth_sessions/i.test(cause.message);
-        return error(
-          missingSessionSchema
-            ? "HangOwler account services are waiting for the device-session database update. Your account has not been changed. Please try again after the server update."
-            : "Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.",
-          503
-        );
+      console.error("HangOwler request failed", pathname, cause);
+      const message = cause instanceof Error ? cause.message : String(cause);
+      // A missing table/column means a D1 migration has not been applied. Say exactly that, with a stable
+      // code, instead of a bare HTTP 500. The underlying cause stays in the logs above.
+      if (/no such (table|column):.*auth_sessions/i.test(message)) {
+        return errorCode("HangOwler account services are waiting for the device-session database update. Your account has not been changed. Please try again after the server update.", 503, "session_schema_missing");
       }
-      return error("Something went wrong. Please try again.", 500);
+      if (isSchemaMissing(cause)) {
+        return errorCode("The server database update for this feature is incomplete. Please try again after the server update.", 503, "schema_not_ready");
+      }
+      // Authentication depends on Firebase and D1. A transient dependency failure while someone is creating or
+      // recovering an account is a retryable 503 (their session must never be dropped as if it were a 401).
+      if (pathname.startsWith("/api/auth/") || pathname === "/api/profile/username") {
+        return errorCode("Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.", 503, "auth_unavailable");
+      }
+      return errorCode("Something went wrong on the server. Please try again.", 500, "internal_error");
     }
   },
   async scheduled(

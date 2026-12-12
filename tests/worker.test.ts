@@ -1415,3 +1415,169 @@ test("legacy bridge feed strips a UTF-8 byte-order mark from latest.json", async
   assert.equal(response.status, 200);
   assert.equal((await response.json() as { versionCode: number }).versionCode, 150);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Signup / session HTTP 500 regressions.
+// Production D1 was missing migration 0032 (auth_sessions). createSessionToken then threw
+// "no such table: auth_sessions" inside /api/auth/login and /api/auth/username-login, which
+// returned a bare HTTP 500 and made signup, sign-in and session restoration impossible.
+// ---------------------------------------------------------------------------------------------
+const missingSessions = () => { throw new Error("D1_ERROR: no such table: auth_sessions: SQLITE_ERROR"); };
+
+function quietConsole<T>(work: () => Promise<T>): Promise<T> {
+  const original = console.error;
+  console.error = () => {};
+  return work().finally(() => { console.error = original; });
+}
+
+test("regression: legacy login with auth_sessions missing is a coded 503, never a bare HTTP 500", async () => {
+  const { passwordHash } = await import("../worker/auth.ts");
+  const hash = await passwordHash("right-password", "salt");
+  const legacy: Row = { ...owl, username: "legacyowl", password_salt: "salt", password_hash: hash };
+  const db = fakeDb([
+    { match: /FROM users WHERE lower\(username\) = \?/, first: () => legacy },
+    { match: /INSERT INTO auth_sessions/, run: missingSessions }
+  ]);
+  const response = await quietConsole(() => call(makeEnv(db).env, "/api/auth/login", { method: "POST", body: JSON.stringify({ username: "legacyowl", password: "right-password" }) }));
+  assert.equal(response.status, 503);
+  const data = await response.json() as { code: string; error: string };
+  assert.equal(data.code, "session_schema_missing");
+  assert.match(data.error, /migration 0032/);
+  assert.equal(response.headers.get("set-cookie"), null, "no session cookie may be issued without a stored session");
+});
+
+test("regression: username login with auth_sessions missing is a coded 503, never a bare HTTP 500", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    if (url.includes("signInWithPassword")) return new Response(JSON.stringify({ localId: "fb-uid-1", idToken: "t", refreshToken: "r" }), { status: 200 });
+    return new Response(JSON.stringify({ users: [{ localId: "fb-uid-1", emailVerified: true }] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const identity = { ...owl, firebase_uid: "fb-uid-1", email: "private.owl@example.com", provider: "password" };
+    const db = fakeDb([
+      { match: /SELECT blocked_until FROM auth_login_attempts/, first: () => ({ blocked_until: 0 }) },
+      { match: /FROM users u JOIN firebase_identities f ON f.user_id = u.id/, first: () => identity },
+      { match: /INSERT INTO auth_sessions/, run: missingSessions }
+    ]);
+    const response = await quietConsole(() => call(makeEnv(db).env, "/api/auth/username-login", { method: "POST", body: JSON.stringify({ username: "owl_one", password: "correct-password" }) }));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json() as { code: string }).code, "session_schema_missing");
+  } finally { globalThis.fetch = original; }
+});
+
+test("regression: Firebase sign-in with auth_sessions missing reports the migration and keeps the link", async () => {
+  const stub = stubFirebase({ ...verified, providerUserInfo: [{ providerId: "google.com" }] });
+  try {
+    const linked: Row = { ...owl, public_username: null };
+    const db = fakeDb([
+      { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => linked },
+      { match: /INSERT INTO auth_sessions/, run: missingSessions }
+    ]);
+    const response = await quietConsole(() => firebaseCall(makeEnv(db).env, idTokenFor(PROJECT)));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json() as { code: string }).code, "session_schema_missing");
+  } finally { stub.restore(); }
+});
+
+test("an unexpected session-storage failure is a coded, retryable 503 with the cause logged", async () => {
+  const { passwordHash } = await import("../worker/auth.ts");
+  const hash = await passwordHash("right-password", "salt");
+  const legacy: Row = { ...owl, username: "legacyowl", password_salt: "salt", password_hash: hash };
+  const db = fakeDb([
+    { match: /FROM users WHERE lower\(username\) = \?/, first: () => legacy },
+    { match: /INSERT INTO auth_sessions/, run: () => { throw new Error("D1_ERROR: database is locked"); } }
+  ]);
+  const logged: unknown[][] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => { logged.push(args); };
+  let response: Response;
+  try { response = await call(makeEnv(db).env, "/api/auth/login", { method: "POST", body: JSON.stringify({ username: "legacyowl", password: "right-password" }) }); }
+  finally { console.error = original; }
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, "session_start_failed");
+  assert.ok(logged.some((args) => JSON.stringify(args.map(String)).includes("database is locked") || args.some((a) => a instanceof Object && String((a as { cause?: unknown }).cause).includes("database is locked"))), "the real cause must reach the logs");
+});
+
+test("any other route that hits an unmigrated table returns 503 schema_not_ready instead of HTTP 500", async () => {
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT c\.id,.*FROM conversations c JOIN conversation_members m/, all: () => { throw new Error("D1_ERROR: no such table: conversation_prefs"); } }
+  ]);
+  const response = await quietConsole(async () => call(makeEnv(db).env, "/api/conversations", await authed()));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { code: string }).code, "schema_not_ready");
+});
+
+test("username availability reports available, taken, reserved and invalid handles", async () => {
+  const taken = fakeDb([{ match: /SELECT 1 AS taken FROM users WHERE public_username = \? COLLATE NOCASE/, first: (args) => String(args[0]).toLowerCase() === "owl_one" ? { taken: 1 } : null }]);
+  const check = async (name: string) => (await call(makeEnv(taken).env, `/api/auth/username-available?username=${encodeURIComponent(name)}`)).json() as Promise<{ available: boolean; reason?: string }>;
+  assert.deepEqual({ ...(await check("fresh_owl")) }.available, true);
+  const dup = await check("@OWL_ONE");
+  assert.equal(dup.available, false);
+  assert.equal(dup.reason, "taken");
+  assert.equal((await check("admin")).reason, "reserved");
+  assert.equal((await check("ab")).reason, "invalid");
+  assert.equal((await check("me@example.com")).reason, "invalid");
+  assert.equal((await check("")).reason, "invalid");
+});
+
+test("username availability needs no session but is throttled", async () => {
+  const db = fakeDb([{ match: /SELECT attempts FROM auth_login_attempts/, first: () => ({ attempts: 61 }) }]);
+  const response = await call(makeEnv(db).env, "/api/auth/username-available?username=fresh_owl");
+  assert.equal(response.status, 429);
+  assert.equal((await response.json() as { code: string }).code, "username_check_throttled");
+});
+
+test("choosing a username: unique conflicts are 409, email-like and reserved names are 400, other D1 failures are not disguised as 'taken'", async () => {
+  const patch = async (db: ReturnType<typeof fakeDb>, username: string) => quietConsole(async () => call(makeEnv(db).env, "/api/profile/username", await authed({ method: "PATCH", body: JSON.stringify({ username }) })));
+  const uniqueDb = fakeDb([userRule, { match: /UPDATE users SET public_username/, run: () => { throw new Error("D1_ERROR: UNIQUE constraint failed: index 'idx_users_public_username'"); } }]);
+  const dup = await patch(uniqueDb, "owl_two");
+  assert.equal(dup.status, 409);
+  assert.equal((await dup.json() as { code: string }).code, "username_taken");
+  assert.equal((await patch(fakeDb([userRule]), "owl@example.com")).status, 400);
+  assert.equal((await patch(fakeDb([userRule]), "admin")).status, 400);
+  const brokenDb = fakeDb([userRule, { match: /UPDATE users SET public_username/, run: () => { throw new Error("D1_ERROR: database is locked"); } }]);
+  const broken = await patch(brokenDb, "owl_three");
+  assert.equal(broken.status, 503, "a locked database is a retryable server problem, not a taken username");
+  assert.equal((await broken.json() as { code: string }).code, "auth_unavailable");
+  const ok = await patch(fakeDb([userRule]), "@owl_four");
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json() as { usernameRequired: boolean }).usernameRequired, false);
+});
+
+test("a new Google account without a display name never exposes the email local part publicly", async () => {
+  const stub = stubFirebase({ localId: "g-uid", email: "private.person@example.com", emailVerified: true, providerUserInfo: [{ providerId: "google.com" }] });
+  try {
+    const created: Row = { ...owl, id: "created-id", username: "private.person@example.com", public_username: null, display_name: "HangOwler User" };
+    const db = fakeDb([
+      { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
+      { match: /SELECT id FROM users WHERE lower\(username\) = \?/, first: () => null },
+      { match: /FROM users u WHERE u.id = \?/, first: () => created }
+    ]);
+    const response = await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT));
+    assert.equal(response.status, 200);
+    const insert = db.writes.find((w) => /INSERT INTO users/.test(w.sql));
+    assert.ok(insert);
+    assert.ok(insert.args.includes("HangOwler User"));
+    assert.equal(insert.args.includes("private.person"), false);
+    assert.equal(JSON.stringify(await response.json()).includes("private.person"), false);
+  } finally { stub.restore(); }
+});
+
+test("account creation failures are explained: duplicate email is 409, a database fault is a coded 503, and nothing is half-created", async () => {
+  const stub = stubFirebase(verified);
+  try {
+    const make = (failure: string) => fakeDb([
+      { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
+      { match: /SELECT id FROM users WHERE lower\(username\) = \?/, first: () => null },
+      { match: /INSERT INTO users/, run: () => { throw new Error(failure); } }
+    ]);
+    const duplicate = await quietConsole(() => firebaseCall(makeEnv(make("D1_ERROR: UNIQUE constraint failed: users.username")).env, idTokenFor(PROJECT)));
+    assert.equal(duplicate.status, 409);
+    assert.equal((await duplicate.json() as { code: string }).code, "account_exists");
+    const fault = await quietConsole(() => firebaseCall(makeEnv(make("D1_ERROR: database is locked")).env, idTokenFor(PROJECT)));
+    assert.equal(fault.status, 503);
+    assert.equal((await fault.json() as { code: string }).code, "account_create_failed");
+  } finally { stub.restore(); }
+});

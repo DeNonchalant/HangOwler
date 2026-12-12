@@ -100,6 +100,23 @@ import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.LayoutDirection
@@ -1020,13 +1037,54 @@ private fun appTextCommonPart14(): Map<String, List<String>> = mapOf(
     "Enter your original HangOwler password below, then tap Sign in again to finish upgrading your account." to listOf("Enter your original HangOwler password below, then tap Sign in again to finish upgrading your account.", "Weka nenosiri lako la awali la HangOwler hapa chini, kisha uguse Ingia tena ili kukamilisha uboreshaji wa akaunti yako.", "Saisissez ci-dessous votre mot de passe HangOwler d’origine, puis appuyez de nouveau sur Se connecter pour terminer la mise à niveau de votre compte.", "أدخل كلمة مرور HangOwler الأصلية أدناه، ثم اضغط على تسجيل الدخول مرة أخرى لإكمال ترقية حسابك.", "Introduza abaixo a sua palavra-passe original do HangOwler e toque novamente em Iniciar sessão para concluir a atualização da conta.", "Introduce abajo tu contraseña original de HangOwler y toca Iniciar sesión otra vez para terminar de actualizar tu cuenta.", "请在下方输入您原来的 HangOwler 密码，然后再次点按登录以完成账户升级。", "請在下方輸入您原本的 HangOwler 密碼，然後再次點選登入以完成帳戶升級。", "아래에 기존 HangOwler 비밀번호를 입력한 다음 다시 로그인을 눌러 계정 업그레이드를 완료하세요.", "以下に元のHangOwlerパスワードを入力し、もう一度ログインをタップしてアカウントのアップグレードを完了してください。")
 )
 
+private fun appTextCommonPart15(): Map<String, List<String>> = mapOf(
+    "This sign-in method is not enabled for HangOwler. Enable Email/Password and Google in Firebase Authentication." to listOf("This sign-in method is not enabled for HangOwler. Enable Email/Password and Google in Firebase Authentication.", "Njia hii ya kuingia haijawashwa kwa HangOwler. Washa Email/Password na Google kwenye Firebase Authentication.", "Cette méthode de connexion n’est pas activée pour HangOwler. Activez E-mail/Mot de passe et Google dans Firebase Authentication.", "طريقة تسجيل الدخول هذه غير مفعّلة لـ HangOwler. فعّل البريد الإلكتروني/كلمة المرور وGoogle في Firebase Authentication.", "Este método de início de sessão não está ativado para o HangOwler. Ativa E-mail/Palavra-passe e Google no Firebase Authentication.", "Este método de inicio de sesión no está habilitado para HangOwler. Habilita Correo/Contraseña y Google en Firebase Authentication.", "HangOwler 尚未启用此登录方式。请在 Firebase Authentication 中启用邮箱/密码和 Google。", "HangOwler 尚未啟用此登入方式。請在 Firebase Authentication 中啟用電子郵件/密碼與 Google。", "HangOwler에서 이 로그인 방법이 활성화되지 않았습니다. Firebase Authentication에서 이메일/비밀번호와 Google을 활성화하세요.", "HangOwlerではこのログイン方法が有効になっていません。Firebase Authenticationでメール/パスワードとGoogleを有効にしてください。"),
+    "Continue with Email" to listOf("Continue with Email", "Endelea na Barua pepe", "Continuer avec l’e-mail", "المتابعة بالبريد الإلكتروني", "Continuar com e-mail", "Continuar con correo electrónico", "使用邮箱继续", "使用電子郵件繼續", "이메일로 계속", "メールで続ける"),
+    "Opening Google…" to listOf("Opening Google…", "Inafungua Google…", "Ouverture de Google…", "جارٍ فتح Google…", "A abrir o Google…", "Abriendo Google…", "正在打开 Google…", "正在開啟 Google…", "Google 여는 중…", "Googleを開いています…"),
+    "Already have an account?" to listOf("Already have an account?", "Tayari una akaunti?", "Vous avez déjà un compte ?", "لديك حساب بالفعل؟", "Já tens uma conta?", "¿Ya tienes una cuenta?", "已有账户？", "已有帳戶？", "이미 계정이 있나요?", "すでにアカウントをお持ちですか？"),
+    "Step %1 of %2" to listOf("Step %1 of %2", "Hatua %1 kati ya %2", "Étape %1 sur %2", "الخطوة %1 من %2", "Passo %1 de %2", "Paso %1 de %2", "第 %1 步，共 %2 步", "第 %1 步，共 %2 步", "%2단계 중 %1단계", "ステップ %1 / %2"),
+    "or" to listOf("or", "au", "ou", "أو", "ou", "o", "或", "或", "또는", "または"),
+    "Resend email" to listOf("Resend email", "Tuma barua pepe tena", "Renvoyer l’e-mail", "إعادة إرسال البريد", "Reenviar e-mail", "Reenviar correo", "重新发送邮件", "重新傳送郵件", "이메일 다시 보내기", "メールを再送信"),
+    "Resend in %1 s" to listOf("Resend in %1 s", "Tuma tena baada ya %1 s", "Renvoyer dans %1 s", "إعادة الإرسال خلال %1 ث", "Reenviar em %1 s", "Reenviar en %1 s", "%1 秒后可重新发送", "%1 秒後可重新傳送", "%1초 후 다시 보내기", "%1秒後に再送信できます"),
+    "Sign in instead" to listOf("Sign in instead", "Ingia badala yake", "Se connecter plutôt", "سجّل الدخول بدلًا من ذلك", "Iniciar sessão", "Iniciar sesión en su lugar", "改为登录", "改為登入", "대신 로그인", "代わりにログイン"),
+    "New to HangOwler?" to listOf("New to HangOwler?", "Mgeni HangOwler?", "Nouveau sur HangOwler ?", "جديد على HangOwler؟", "Novo no HangOwler?", "¿Nuevo en HangOwler?", "初次使用 HangOwler？", "第一次使用 HangOwler？", "HangOwler가 처음이신가요?", "HangOwlerは初めてですか？"),
+    "Checking…" to listOf("Checking…", "Inakagua…", "Vérification…", "جارٍ التحقق…", "A verificar…", "Comprobando…", "正在检查…", "正在檢查…", "확인 중…", "確認中…"),
+    "What’s your email?" to listOf("What’s your email?", "Barua pepe yako ni ipi?", "Quelle est votre adresse e-mail ?", "ما بريدك الإلكتروني؟", "Qual é o teu e-mail?", "¿Cuál es tu correo electrónico?", "你的邮箱是什么？", "你的電子郵件是什麼？", "이메일 주소가 무엇인가요?", "メールアドレスを入力してください"),
+    "We’ll send a verification link. Your email stays private and is never your public username." to listOf("We’ll send a verification link. Your email stays private and is never your public username.", "Tutatuma kiungo cha uthibitisho. Barua pepe yako inabaki ya faragha na haitakuwa jina lako la umma la mtumiaji.", "Nous enverrons un lien de vérification. Votre e-mail reste privé et n’est jamais votre nom d’utilisateur public.", "سنرسل رابط تحقق. يبقى بريدك الإلكتروني خاصًا ولا يكون اسم المستخدم العام الخاص بك أبدًا.", "Vamos enviar uma ligação de verificação. O teu e-mail permanece privado e nunca é o teu nome de utilizador público.", "Enviaremos un enlace de verificación. Tu correo permanece privado y nunca es tu nombre de usuario público.", "我们会发送验证链接。你的邮箱保持私密，绝不会作为公开用户名。", "我們會傳送驗證連結。你的電子郵件會保持私密，絕不會成為公開使用者名稱。", "인증 링크를 보내드립니다. 이메일은 비공개로 유지되며 공개 사용자 이름이 되지 않습니다.", "確認リンクを送信します。メールアドレスは非公開で、公開ユーザー名になることはありません。"),
+    "Create your account" to listOf("Create your account", "Fungua akaunti yako", "Créez votre compte", "أنشئ حسابك", "Cria a tua conta", "Crea tu cuenta", "创建你的账户", "建立你的帳戶", "계정 만들기", "アカウントを作成"),
+    "Pick a unique username and a strong password." to listOf("Pick a unique username and a strong password.", "Chagua jina la kipekee la mtumiaji na nenosiri imara.", "Choisissez un nom d’utilisateur unique et un mot de passe solide.", "اختر اسم مستخدم فريدًا وكلمة مرور قوية.", "Escolhe um nome de utilizador único e uma palavra-passe forte.", "Elige un nombre de usuario único y una contraseña segura.", "选择一个唯一的用户名和一个强密码。", "選擇一個唯一的使用者名稱和一組強式密碼。", "고유한 사용자 이름과 강력한 비밀번호를 선택하세요.", "一意のユーザー名と強力なパスワードを選んでください。"),
+    "Checking availability…" to listOf("Checking availability…", "Inakagua upatikanaji…", "Vérification de la disponibilité…", "جارٍ التحقق من التوفر…", "A verificar disponibilidade…", "Comprobando disponibilidad…", "正在检查是否可用…", "正在檢查是否可用…", "사용 가능 여부 확인 중…", "利用可能か確認中…"),
+    "That username is available." to listOf("That username is available.", "Jina hilo la mtumiaji linapatikana.", "Ce nom d’utilisateur est disponible.", "اسم المستخدم هذا متاح.", "Este nome de utilizador está disponível.", "Ese nombre de usuario está disponible.", "该用户名可用。", "此使用者名稱可用。", "사용할 수 있는 사용자 이름입니다.", "このユーザー名は使用できます。"),
+    "That username is already taken. Try another one." to listOf("That username is already taken. Try another one.", "Jina hilo la mtumiaji tayari limechukuliwa. Jaribu lingine.", "Ce nom d’utilisateur est déjà pris. Essayez-en un autre.", "اسم المستخدم هذا مستخدم بالفعل. جرّب اسمًا آخر.", "Este nome de utilizador já está em uso. Tenta outro.", "Ese nombre de usuario ya está en uso. Prueba con otro.", "该用户名已被占用，请换一个。", "此使用者名稱已被使用，請換一個。", "이미 사용 중인 사용자 이름입니다. 다른 이름을 입력하세요.", "このユーザー名はすでに使われています。別の名前をお試しください。"),
+    "That username is reserved. Try another one." to listOf("That username is reserved. Try another one.", "Jina hilo la mtumiaji limehifadhiwa. Jaribu lingine.", "Ce nom d’utilisateur est réservé. Essayez-en un autre.", "اسم المستخدم هذا محجوز. جرّب اسمًا آخر.", "Este nome de utilizador está reservado. Tenta outro.", "Ese nombre de usuario está reservado. Prueba con otro.", "该用户名为保留名称，请换一个。", "此使用者名稱為保留名稱，請換一個。", "예약된 사용자 이름입니다. 다른 이름을 입력하세요.", "このユーザー名は予約されています。別の名前をお試しください。"),
+    "Couldn’t check availability right now. You can still continue." to listOf("Couldn’t check availability right now. You can still continue.", "Imeshindikana kukagua upatikanaji sasa. Bado unaweza kuendelea.", "Impossible de vérifier la disponibilité pour le moment. Vous pouvez continuer.", "تعذّر التحقق من التوفر الآن. يمكنك المتابعة.", "Não foi possível verificar a disponibilidade agora. Podes continuar.", "No se pudo comprobar la disponibilidad ahora. Puedes continuar.", "暂时无法检查是否可用，你仍可继续。", "暫時無法檢查是否可用，你仍可繼續。", "지금은 사용 가능 여부를 확인할 수 없습니다. 계속 진행할 수 있습니다.", "現在は利用可否を確認できません。続行できます。"),
+    "Password requirements" to listOf("Password requirements", "Mahitaji ya nenosiri", "Exigences du mot de passe", "متطلبات كلمة المرور", "Requisitos da palavra-passe", "Requisitos de la contraseña", "密码要求", "密碼要求", "비밀번호 요구 사항", "パスワードの要件"),
+    "At least 8 characters" to listOf("At least 8 characters", "Angalau herufi 8", "Au moins 8 caractères", "8 أحرف على الأقل", "Pelo menos 8 caracteres", "Al menos 8 caracteres", "至少 8 个字符", "至少 8 個字元", "8자 이상", "8文字以上"),
+    "Contains a letter" to listOf("Contains a letter", "Ina herufi", "Contient une lettre", "تحتوي على حرف", "Contém uma letra", "Contiene una letra", "包含字母", "包含字母", "문자 포함", "文字を含む"),
+    "Contains a number" to listOf("Contains a number", "Ina nambari", "Contient un chiffre", "تحتوي على رقم", "Contém um número", "Contiene un número", "包含数字", "包含數字", "숫자 포함", "数字を含む"),
+    "Creating your account…" to listOf("Creating your account…", "Inafungua akaunti yako…", "Création de votre compte…", "جارٍ إنشاء حسابك…", "A criar a tua conta…", "Creando tu cuenta…", "正在创建你的账户…", "正在建立你的帳戶…", "계정을 만드는 중…", "アカウントを作成中…"),
+    "Check your inbox" to listOf("Check your inbox", "Angalia kikasha chako", "Consultez votre boîte de réception", "تحقق من بريدك الوارد", "Verifica a tua caixa de entrada", "Revisa tu bandeja de entrada", "请查看你的收件箱", "請查看你的收件匣", "받은편지함을 확인하세요", "受信トレイを確認してください"),
+    "We sent a verification link to %1" to listOf("We sent a verification link to %1", "Tumetuma kiungo cha uthibitisho kwa %1", "Nous avons envoyé un lien de vérification à %1", "أرسلنا رابط التحقق إلى %1", "Enviámos uma ligação de verificação para %1", "Enviamos un enlace de verificación a %1", "我们已向 %1 发送验证链接", "我們已將驗證連結傳送至 %1", "%1(으)로 인증 링크를 보냈습니다", "%1 に確認リンクを送信しました"),
+    "Open the link, then come back and tap the button below." to listOf("Open the link, then come back and tap the button below.", "Fungua kiungo, kisha rudi na ubonyeze kitufe kilicho hapa chini.", "Ouvrez le lien, puis revenez et appuyez sur le bouton ci-dessous.", "افتح الرابط ثم عد واضغط على الزر أدناه.", "Abre a ligação, volta e toca no botão abaixo.", "Abre el enlace, vuelve y pulsa el botón de abajo.", "打开链接后返回，点按下方按钮。", "開啟連結後返回，點一下下方按鈕。", "링크를 연 다음 돌아와서 아래 버튼을 누르세요.", "リンクを開いてから戻り、下のボタンをタップしてください。"),
+    "I’ve verified my email" to listOf("I’ve verified my email", "Nimethibitisha barua pepe yangu", "J’ai vérifié mon e-mail", "لقد تحققت من بريدي الإلكتروني", "Já verifiquei o meu e-mail", "Ya verifiqué mi correo", "我已验证邮箱", "我已驗證電子郵件", "이메일을 인증했어요", "メールを確認しました"),
+    "Verification email sent." to listOf("Verification email sent.", "Barua pepe ya uthibitisho imetumwa.", "E-mail de vérification envoyé.", "تم إرسال بريد التحقق.", "E-mail de verificação enviado.", "Correo de verificación enviado.", "验证邮件已发送。", "驗證郵件已傳送。", "인증 이메일을 보냈습니다.", "確認メールを送信しました。"),
+    "Verification email couldn’t be sent. Tap Resend email to try again." to listOf("Verification email couldn’t be sent. Tap Resend email to try again.", "Barua pepe ya uthibitisho haikuweza kutumwa. Bonyeza Tuma barua pepe tena ili ujaribu.", "L’e-mail de vérification n’a pas pu être envoyé. Appuyez sur Renvoyer l’e-mail pour réessayer.", "تعذّر إرسال بريد التحقق. اضغط على إعادة إرسال البريد للمحاولة مرة أخرى.", "Não foi possível enviar o e-mail de verificação. Toca em Reenviar e-mail para tentar novamente.", "No se pudo enviar el correo de verificación. Pulsa Reenviar correo para intentarlo de nuevo.", "无法发送验证邮件。请点按“重新发送邮件”重试。", "無法傳送驗證郵件。請點一下「重新傳送郵件」再試一次。", "인증 이메일을 보내지 못했습니다. ‘이메일 다시 보내기’를 눌러 다시 시도하세요.", "確認メールを送信できませんでした。「メールを再送信」をタップして再試行してください。"),
+    "Your email isn’t verified yet. Open the link in your inbox, then try again." to listOf("Your email isn’t verified yet. Open the link in your inbox, then try again.", "Barua pepe yako bado haijathibitishwa. Fungua kiungo kwenye kikasha chako, kisha jaribu tena.", "Votre e-mail n’est pas encore vérifié. Ouvrez le lien dans votre boîte de réception, puis réessayez.", "لم يتم التحقق من بريدك الإلكتروني بعد. افتح الرابط في بريدك الوارد ثم حاول مرة أخرى.", "O teu e-mail ainda não foi verificado. Abre a ligação na caixa de entrada e tenta novamente.", "Tu correo aún no está verificado. Abre el enlace en tu bandeja de entrada e inténtalo de nuevo.", "你的邮箱尚未验证。请打开收件箱中的链接，然后重试。", "你的電子郵件尚未驗證。請開啟收件匣中的連結，然後再試一次。", "이메일이 아직 인증되지 않았습니다. 받은편지함의 링크를 연 다음 다시 시도하세요.", "メールアドレスはまだ確認されていません。受信トレイのリンクを開いてから、もう一度お試しください。"),
+    "Use a different email" to listOf("Use a different email", "Tumia barua pepe nyingine", "Utiliser un autre e-mail", "استخدم بريدًا إلكترونيًا آخر", "Usar outro e-mail", "Usar otro correo", "使用其他邮箱", "使用其他電子郵件", "다른 이메일 사용", "別のメールアドレスを使う"),
+    "You’re all set!" to listOf("You’re all set!", "Umekamilisha!", "Tout est prêt !", "أنت جاهز تمامًا!", "Tudo pronto!", "¡Todo listo!", "一切就绪！", "一切就緒！", "모든 준비가 끝났어요!", "準備完了です！"),
+    "Opening your chats…" to listOf("Opening your chats…", "Inafungua mazungumzo yako…", "Ouverture de vos discussions…", "جارٍ فتح محادثاتك…", "A abrir as tuas conversas…", "Abriendo tus chats…", "正在打开你的聊天…", "正在開啟你的聊天…", "채팅을 여는 중…", "チャットを開いています…"),
+    "HangOwler is finishing a server update. Your account is safe. Please try again in a few minutes." to listOf("HangOwler is finishing a server update. Your account is safe. Please try again in a few minutes.", "HangOwler inakamilisha usasishaji wa seva. Akaunti yako iko salama. Tafadhali jaribu tena baada ya dakika chache.", "HangOwler termine une mise à jour du serveur. Votre compte est en sécurité. Réessayez dans quelques minutes.", "يُنهي HangOwler تحديثًا للخادم. حسابك بأمان. يرجى المحاولة مرة أخرى بعد بضع دقائق.", "O HangOwler está a concluir uma atualização do servidor. A tua conta está segura. Tenta novamente dentro de alguns minutos.", "HangOwler está terminando una actualización del servidor. Tu cuenta está segura. Inténtalo de nuevo en unos minutos.", "HangOwler 正在完成服务器更新。你的账户是安全的，请几分钟后重试。", "HangOwler 正在完成伺服器更新。你的帳戶是安全的，請幾分鐘後再試。", "HangOwler가 서버 업데이트를 마무리하는 중입니다. 계정은 안전합니다. 몇 분 후에 다시 시도하세요.", "HangOwlerはサーバーの更新を完了しています。アカウントは安全です。数分後にもう一度お試しください。"),
+    "That username was taken while you verified your email. Choose another one; your account is already created." to listOf("That username was taken while you verified your email. Choose another one; your account is already created.", "Jina hilo la mtumiaji lilichukuliwa ulipokuwa ukithibitisha barua pepe. Chagua lingine; akaunti yako tayari imefunguliwa.", "Ce nom d’utilisateur a été pris pendant la vérification de votre e-mail. Choisissez-en un autre ; votre compte est déjà créé.", "تم حجز اسم المستخدم هذا أثناء تحققك من بريدك الإلكتروني. اختر اسمًا آخر؛ حسابك أُنشئ بالفعل.", "Este nome de utilizador foi ocupado enquanto verificavas o e-mail. Escolhe outro; a tua conta já foi criada.", "Ese nombre de usuario fue ocupado mientras verificabas tu correo. Elige otro; tu cuenta ya está creada.", "你在验证邮箱期间，该用户名已被他人占用。请选择另一个；你的账户已创建。", "你在驗證電子郵件期間，此使用者名稱已被他人使用。請選擇另一個；你的帳戶已建立。", "이메일을 인증하는 동안 해당 사용자 이름이 사용되었습니다. 다른 이름을 선택하세요. 계정은 이미 만들어졌습니다.", "メールを確認している間に、そのユーザー名は他の人に使われました。別の名前を選んでください。アカウントはすでに作成されています。"),
+)
+
 private val appTextTranslations: Map<String, List<String>> by lazy {
     appTextTPart0() + appTextTPart1() +
         appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
         appTextCommonPart3() + appTextCommonPart4() + appTextCommonPart5() +
         appTextCommonPart6() + appTextCommonPart7() + appTextCommonPart8() +
         appTextCommonPart9() + appTextCommonPart10() + appTextCommonPart11() +
-        appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14()
+        appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14() +
+        appTextCommonPart15()
 }
 
 internal fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
@@ -2638,11 +2696,352 @@ private fun findHostActivity(context: android.content.Context): Activity? {
     return null
 }
 
+// ---------------------------------------------------------------------------------------------
+// Signup and sign-in experience. One violet accent (#6D4AFF), one flow:
+//   Welcome -> Email -> Details (handle + password) -> Verify email -> Done      (create account)
+//   Welcome -> Sign in                                                          (returning people)
+// Rules live in SignupLogic.kt so they are unit-tested; this file only renders and orchestrates.
+// ---------------------------------------------------------------------------------------------
+private val SignupViolet = Color(0xFF6D4AFF)
+private val SignupVioletLight = Color(0xFF8B6CFF)
+private val SignupAmber = Color(0xFFE0A02B)
+
+private enum class AuthScreen { Welcome, SignUpEmail, SignUpDetails, SignUpVerify, SignUpDone, SignIn }
+private enum class UsernameCheckState { Idle, Checking, Available, Unavailable, Taken, Invalid, Reserved }
+private data class UsernameCheck(val state: UsernameCheckState, val message: String = "")
+
+private const val AUTH_PREFERENCES = "hangowler_auth_preferences"
+private const val PENDING_USERNAME_KEY = "pending_signup_username"
+private const val PENDING_EMAIL_KEY = "pending_signup_email"
+private const val PENDING_USERNAME_ERROR_KEY = "pending_signup_username_error"
+
+/** One clear, localised sentence for a failed Firebase or Worker call; real server errors keep a short diagnostic. */
+private fun friendlyAuthMessage(result: ApiResult?, language: AppLanguage): String {
+    if (result == null) return appText("The service is temporarily unavailable. Try again shortly.", language)
+    val diagnostic = SignupRules.diagnostic(result.status, result.code)
+    return when (SignupRules.classifyFailure(result.status, result.raw, result.code)) {
+        AuthFailure.EmailExists -> appText("An account already exists with this email. Sign in instead.", language)
+        AuthFailure.InvalidEmail -> appText("Enter a valid email address.", language)
+        AuthFailure.WeakPassword -> appText("Password must be at least 8 characters.", language)
+        AuthFailure.TooManyAttempts -> appText("Too many attempts. Wait a little and try again.", language)
+        AuthFailure.NotEnabled -> appText("This sign-in method is not enabled for HangOwler. Enable Email/Password and Google in Firebase Authentication.", language)
+        AuthFailure.WrongCredentials -> appText("Email or password is incorrect. Check your details and try again.", language)
+        AuthFailure.Disabled -> appText("This account has been disabled. Contact support.", language)
+        AuthFailure.Network -> appText("Network request failed. Check your connection and try again.", language)
+        AuthFailure.ServerUpdatePending ->
+            appText("HangOwler is finishing a server update. Your account is safe. Please try again in a few minutes.", language) + diagnostic
+        AuthFailure.Unknown -> localizedApiError(result, language) + diagnostic
+    }
+}
+
+/** Why saving a handle failed, in words that let the person simply pick another one. */
+private fun usernameSaveError(result: ApiResult?, afterVerification: Boolean, language: AppLanguage): String {
+    if (result != null && (result.status == 409 || result.code == "username_taken")) {
+        return if (afterVerification) appText("That username was taken while you verified your email. Choose another one; your account is already created.", language)
+        else appText("That username is already taken. Try another one.", language)
+    }
+    if (result != null && result.code == "username_reserved") return appText("That username is reserved. Try another one.", language)
+    if (result != null && result.status == 400) return appText("Choose a username with 3–24 letters, numbers or underscores.", language)
+    return friendlyAuthMessage(result, language)
+}
+
+/** Live availability for the handle being typed; debounced so the Worker is not asked on every keystroke. */
+@Composable
+private fun rememberUsernameCheck(api: HangOwlerApi, username: String): UsernameCheck {
+    var check by remember { mutableStateOf(UsernameCheck(UsernameCheckState.Idle)) }
+    LaunchedEffect(username) {
+        val problem = SignupRules.usernameProblem(username)
+        when {
+            username.isBlank() -> check = UsernameCheck(UsernameCheckState.Idle)
+            problem == UsernameProblem.Reserved ->
+                check = UsernameCheck(UsernameCheckState.Reserved, appText("That username is reserved. Try another one.", activeAppLanguage))
+            problem != null ->
+                check = UsernameCheck(UsernameCheckState.Invalid, appText("3–24 letters, numbers or underscores", activeAppLanguage))
+            else -> {
+                check = UsernameCheck(UsernameCheckState.Checking, appText("Checking availability…", activeAppLanguage))
+                delay(450)
+                val result = api.usernameAvailability(SignupRules.normalizeUsername(username))
+                val reason = result.json?.optString("reason").orEmpty()
+                check = when {
+                    !result.isSuccess ->
+                        UsernameCheck(UsernameCheckState.Unavailable, appText("Couldn’t check availability right now. You can still continue.", activeAppLanguage))
+                    result.json?.optBoolean("available", false) == true ->
+                        UsernameCheck(UsernameCheckState.Available, appText("That username is available.", activeAppLanguage))
+                    reason == "reserved" ->
+                        UsernameCheck(UsernameCheckState.Reserved, appText("That username is reserved. Try another one.", activeAppLanguage))
+                    reason == "invalid" ->
+                        UsernameCheck(UsernameCheckState.Invalid, appText("3–24 letters, numbers or underscores", activeAppLanguage))
+                    else ->
+                        UsernameCheck(UsernameCheckState.Taken, appText("That username is already taken. Try another one.", activeAppLanguage))
+                }
+            }
+        }
+    }
+    return check
+}
+
+@Composable
+private fun UsernameStatusLine(check: UsernameCheck) {
+    if (check.state == UsernameCheckState.Idle || check.message.isBlank()) return
+    val palette = LocalOwlPalette.current
+    val tint = when (check.state) {
+        UsernameCheckState.Available -> OwlGreen
+        UsernameCheckState.Taken, UsernameCheckState.Reserved, UsernameCheckState.Invalid -> palette.danger
+        else -> palette.muted
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        when (check.state) {
+            UsernameCheckState.Checking -> CircularProgressIndicator(Modifier.size(13.dp), color = SignupViolet, strokeWidth = 2.dp)
+            UsernameCheckState.Available -> Icon(Icons.Filled.Check, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+            else -> Unit
+        }
+        Text(check.message, color = tint, fontSize = 12.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun AuthTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None
+) {
+    val palette = LocalOwlPalette.current
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        isError = isError,
+        label = { Text(label) },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        supportingText = supportingText,
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = SignupViolet,
+            focusedLabelColor = SignupViolet,
+            cursorColor = SignupViolet,
+            unfocusedBorderColor = palette.line,
+            errorBorderColor = palette.danger,
+            focusedTextColor = palette.ink,
+            unfocusedTextColor = palette.ink
+        )
+    )
+}
+
+@Composable
+private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !loading,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = SignupViolet,
+            contentColor = Color.White,
+            disabledContainerColor = if (loading) SignupViolet else SignupViolet.copy(alpha = 0.38f),
+            disabledContentColor = Color.White.copy(alpha = 0.85f)
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
+    ) {
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.5.dp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun AuthSecondaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, SignupViolet.copy(alpha = if (enabled) 0.55f else 0.25f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = SignupViolet)
+    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+}
+
+@Composable
+private fun GoogleGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.2f
+        val topLeft = Offset(stroke / 2f, stroke / 2f)
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        fun arc(color: Color, start: Float, sweep: Float) = drawArc(
+            color = color, startAngle = start, sweepAngle = sweep, useCenter = false,
+            topLeft = topLeft, size = arcSize, style = Stroke(width = stroke)
+        )
+        arc(Color(0xFFEA4335), 220f, 95f)
+        arc(Color(0xFFFBBC05), 140f, 80f)
+        arc(Color(0xFF34A853), 45f, 95f)
+        arc(Color(0xFF4285F4), -5f, 50f)
+        drawRect(
+            color = Color(0xFF4285F4),
+            topLeft = Offset(size.width / 2f, size.height / 2f - stroke / 2f),
+            size = Size(size.width / 2f - stroke / 4f, stroke)
+        )
+    }
+}
+
+@Composable
+private fun AuthGoogleButton(text: String, onClick: () -> Unit, enabled: Boolean) {
+    val palette = LocalOwlPalette.current
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, palette.line),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = palette.surface, contentColor = palette.ink)
+    ) {
+        GoogleGlyph(Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun AuthDivider(label: String) {
+    val palette = LocalOwlPalette.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        HorizontalDivider(Modifier.weight(1f), color = palette.line)
+        Text(label, color = palette.muted, fontSize = 12.sp)
+        HorizontalDivider(Modifier.weight(1f), color = palette.line)
+    }
+}
+
+@Composable
+private fun AuthBanner(text: String, isError: Boolean) {
+    val palette = LocalOwlPalette.current
+    val tint = if (isError) palette.danger else OwlGreen
+    Surface(color = tint.copy(alpha = 0.12f), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(text, color = tint, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
+    }
+}
+
+@Composable
+private fun AuthProgress(step: Int, total: Int) {
+    val palette = LocalOwlPalette.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(total) { index ->
+            val fill by animateFloatAsState(if (index < step) 1f else 0f, tween(320), label = "signup-progress")
+            Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(50)).background(palette.line)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(SignupViolet))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthTopBar(step: Int, total: Int, enabled: Boolean, onBack: () -> Unit) {
+    val palette = LocalOwlPalette.current
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack, enabled = enabled) {
+            Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", activeAppLanguage), tint = palette.ink)
+        }
+        Spacer(Modifier.width(4.dp))
+        if (total > 0) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AuthProgress(step, total)
+                Text(
+                    appText("Step %1 of %2", activeAppLanguage).replace("%1", step.toString()).replace("%2", total.toString()),
+                    color = palette.muted, fontSize = 12.sp
+                )
+            }
+        } else Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun PasswordRequirements(password: String) {
+    val palette = LocalOwlPalette.current
+    val strength = SignupRules.passwordStrength(password)
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            repeat(3) { index ->
+                val color by animateColorAsState(
+                    if (index < strength) when (strength) { 1 -> palette.danger; 2 -> SignupAmber; else -> OwlGreen } else palette.line,
+                    tween(250), label = "password-strength"
+                )
+                Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(color))
+            }
+        }
+        Text(appText("Password requirements", activeAppLanguage), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        SignupRules.passwordRules(password).forEach { rule ->
+            val tint by animateColorAsState(if (rule.met) OwlGreen else palette.muted, tween(200), label = "password-rule")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Box(
+                    Modifier.size(18.dp).clip(CircleShape).background(if (rule.met) OwlGreen else Color.Transparent)
+                        .border(1.5.dp, tint, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (rule.met) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+                }
+                Text(appText(rule.label, activeAppLanguage), color = if (rule.met) palette.ink else palette.muted, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthHeading(title: String, subtitle: String) {
+    val palette = LocalOwlPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = palette.ink, fontSize = 28.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = palette.muted, fontSize = 14.sp, lineHeight = 20.sp)
+    }
+}
+
+@Composable
+private fun AuthLogo(size: Dp) {
+    val bob = rememberInfiniteTransition(label = "owl-float")
+    val lift by bob.animateFloat(0f, 1f, infiniteRepeatable(tween(2600), RepeatMode.Reverse), label = "owl-lift")
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(size * 2.1f).background(
+                Brush.radialGradient(listOf(SignupViolet.copy(alpha = 0.22f), Color.Transparent)), CircleShape
+            )
+        )
+        Box(
+            Modifier.size(size).graphicsLayer { translationY = -6.dp.toPx() * lift }
+                .clip(RoundedCornerShape(size * 0.3f))
+                .background(Brush.verticalGradient(listOf(SignupVioletLight, SignupViolet))),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher_art),
+                contentDescription = appText("HangOwler owl", activeAppLanguage),
+                modifier = Modifier.fillMaxSize().padding(size * 0.07f),
+                contentScale = ContentScale.Fit
+            )
+        }
+    }
+}
+
+private fun authNextScreenIsForward(from: AuthScreen, to: AuthScreen) = to.ordinal > from.ordinal
+
 @Composable
 private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
-    var createAccount by remember { mutableStateOf(false) }
-    var username by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
+    var screen by rememberSaveable { mutableStateOf(AuthScreen.Welcome) }
+    var email by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
+    // Passwords are never saved across process death; the verify step falls back to Sign in if it is lost.
     var password by remember { mutableStateOf("") }
     var originalPassword by remember { mutableStateOf("") }
     var needsOriginalPassword by remember { mutableStateOf(false) }
@@ -2651,414 +3050,687 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var googleAccountMissing by remember { mutableStateOf(false) }
+    var emailAlreadyRegistered by remember { mutableStateOf(false) }
+    var verifySentAt by remember { mutableStateOf(0L) }
+    var clock by remember { mutableStateOf(System.currentTimeMillis()) }
+    var doneUsername by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val palette = LocalOwlPalette.current
+    val compact = LocalConfiguration.current.screenHeightDp < 700
     // Resolve the foreground Activity at tap time. A remembered Activity can become stale
     // after configuration changes or activity recreation, causing Credential Manager's sheet
     // to fail to launch even though the button appears responsive.
     val authPreferences = remember(authContext) {
-        authContext.getSharedPreferences("hangowler_auth_preferences", android.content.Context.MODE_PRIVATE)
+        authContext.getSharedPreferences(AUTH_PREFERENCES, android.content.Context.MODE_PRIVATE)
+    }
+    val usernameCheck = rememberUsernameCheck(api, if (screen == AuthScreen.SignUpDetails) username else "")
+
+    fun clearMessages() { error = null; message = null; emailAlreadyRegistered = false; googleAccountMissing = false }
+
+    LaunchedEffect(screen, verifySentAt) {
+        while (screen == AuthScreen.SignUpVerify) { clock = System.currentTimeMillis(); delay(1000) }
+    }
+    LaunchedEffect(screen) {
+        if (screen == AuthScreen.SignUpDone) { delay(1400); refresh() }
     }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Spacer(Modifier.height(22.dp))
-        // Calm, centered welcome moment: keep the real HangOwler owl artwork and
-        // let the product promise lead before presenting the existing auth actions.
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                Modifier.size(76.dp).clip(RoundedCornerShape(25.dp))
-                    .background(LocalOwlPalette.current.deepPurple),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_art),
-                    contentDescription = appText("HangOwler owl", activeAppLanguage),
-                    modifier = Modifier.fillMaxSize().padding(5.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Text(
-                appText("Welcome to HangOwler", activeAppLanguage),
-                color = LocalOwlPalette.current.ink,
-                fontSize = 25.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                appText("Connect. Discover. Hang Out.", activeAppLanguage),
-                color = LocalOwlPalette.current.muted,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center
-            )
+    BackHandler(enabled = screen != AuthScreen.Welcome && screen != AuthScreen.SignUpDone && !busy) {
+        clearMessages()
+        focusManager.clearFocus()
+        screen = when (screen) {
+            AuthScreen.SignUpDetails -> AuthScreen.SignUpEmail
+            AuthScreen.SignUpVerify -> AuthScreen.SignUpEmail
+            else -> AuthScreen.Welcome
         }
-        Surface(
-            color = LocalOwlPalette.current.surface,
-            shape = RoundedCornerShape(24.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
-            shadowElevation = 2.dp
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = LocalOwlPalette.current.surfaceAlt,
-                    shape = RoundedCornerShape(50.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
-                ) {
-                    Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(false, true).forEach { signupMode ->
-                            val selectedMode = createAccount == signupMode
-                            Box(
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50.dp))
-                                    .background(if (selectedMode) LocalOwlPalette.current.primary else Color.Transparent)
-                                    .clickable(enabled = !busy) {
-                                        createAccount = signupMode
-                                        error = null
-                                        message = null
-                                        googleAccountMissing = false
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    appText(if (signupMode) "Create account" else "Sign in", activeAppLanguage),
-                                    color = if (selectedMode) Color.White else LocalOwlPalette.current.muted,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (selectedMode) FontWeight.Bold else FontWeight.Medium
-                                )
+        if (screen == AuthScreen.Welcome || screen == AuthScreen.SignUpEmail) password = ""
+    }
+
+    // ---- Google (registration and sign-in share one flow; new accounts then choose a handle) ----
+    val signInWithGoogle: () -> Unit = google@{
+        if (busy) return@google
+        scope.launch {
+            busy = true; error = null; message = null; googleAccountMissing = false
+            try {
+                val activity = findHostActivity(authContext)
+                    ?: throw IllegalStateException("HangOwler could not open Google sign-in because the Android activity is unavailable. Close and reopen the app, then try again.")
+                // Show all Google accounts, including accounts that have never
+                // signed into HangOwler. The dedicated button-only option could
+                // return no credential on devices with no previously authorized account.
+                val googleOption = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                    .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+                    .setFilterByAuthorizedAccounts(false)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                val googleRequest = androidx.credentials.GetCredentialRequest.Builder()
+                    .addCredentialOption(googleOption)
+                    .build()
+                val credentialManager = androidx.credentials.CredentialManager.create(activity)
+                // Credential Manager's account-picker flow can return NoCredentialException
+                // even when the device has Google accounts. Use Google's explicit
+                // Sign in with Google button flow as the documented fallback before
+                // telling the user to add an account in Android Settings.
+                val googleResult = try {
+                    credentialManager.getCredential(activity, googleRequest)
+                } catch (noPickerCredential: androidx.credentials.exceptions.NoCredentialException) {
+                    val buttonOption = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(
+                        GOOGLE_WEB_CLIENT_ID
+                    ).build()
+                    val buttonRequest = androidx.credentials.GetCredentialRequest.Builder()
+                        .addCredentialOption(buttonOption)
+                        .build()
+                    credentialManager.getCredential(activity, buttonRequest)
+                }
+                val googleCredential = googleResult.credential
+                if (googleCredential is androidx.credentials.CustomCredential &&
+                    googleCredential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    val googleIdToken = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(googleCredential.data).idToken
+                    val signedIn = api.firebaseSignInWithGoogle(googleIdToken)
+                    val firebaseToken = signedIn.json?.optString("idToken").orEmpty()
+                    val firebaseRefreshToken = signedIn.json?.optString("refreshToken").orEmpty()
+                    if (!signedIn.isSuccess || firebaseToken.isBlank()) {
+                        error = friendlyAuthMessage(signedIn, activeAppLanguage)
+                    } else {
+                        api.rememberFirebaseRefreshToken(firebaseRefreshToken)
+                        val linked = api.signInWithFirebaseIdToken(firebaseToken)
+                        if (!linked.isSuccess) {
+                            error = friendlyAuthMessage(linked, activeAppLanguage)
+                        } else {
+                            // A brand-new Google account has no handle yet: refresh() routes it to the
+                            // username screen, which can be retried without signing in with Google again.
+                            refresh()
+                        }
+                    }
+                } else {
+                    error = appText("Google sign-in could not be completed. Try again.", activeAppLanguage)
+                }
+            } catch (cancelled: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                // The person closed the account sheet. Nothing was created or changed.
+                error = appText("Google sign-in was cancelled. Tap Continue with Google to try again.", activeAppLanguage)
+            } catch (none: androidx.credentials.exceptions.NoCredentialException) {
+                googleAccountMissing = true
+                error = appText("No Google account is available on this device. Add an account or continue with email.", activeAppLanguage)
+            } catch (cancelledJob: CancellationException) {
+                throw cancelledJob
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage) + " (Google Credential Manager)"
+            } finally { busy = false }
+        }
+    }
+
+    // ---- Create account: reserve nothing until the handle is confirmed free, then create + verify ----
+    val createAccount: () -> Unit = create@{
+        if (busy) return@create
+        focusManager.clearFocus()
+        scope.launch {
+            busy = true; clearMessages()
+            try {
+                val handle = SignupRules.normalizeUsername(username)
+                // Ask the Worker once more before creating the Firebase account, so a handle that was
+                // just taken never leaves an orphaned account behind.
+                val availability = api.usernameAvailability(handle)
+                if (availability.isSuccess && availability.json?.optBoolean("available", true) == false) {
+                    error = if (availability.json?.optString("reason") == "reserved") appText("That username is reserved. Try another one.", activeAppLanguage)
+                        else appText("That username is already taken. Try another one.", activeAppLanguage)
+                } else {
+                    val created = api.firebaseSignUp(email.trim(), password)
+                    val token = created.json?.optString("idToken").orEmpty()
+                    if (!created.isSuccess || token.isBlank()) {
+                        emailAlreadyRegistered = SignupRules.classifyFailure(created.status, created.raw, created.code) == AuthFailure.EmailExists
+                        error = friendlyAuthMessage(created, activeAppLanguage)
+                    } else {
+                        // Keep the chosen public username on this device until the verified Firebase
+                        // identity is linked to the HangOwler account.
+                        authPreferences.edit()
+                            .putString(PENDING_USERNAME_KEY, handle)
+                            .putString(PENDING_EMAIL_KEY, email.trim())
+                            .remove(PENDING_USERNAME_ERROR_KEY)
+                            .apply()
+                        val sent = api.sendVerificationEmail(token)
+                        verifySentAt = System.currentTimeMillis()
+                        if (sent.isSuccess) message = appText("Verification email sent.", activeAppLanguage)
+                        else error = appText("Verification email couldn’t be sent. Tap Resend email to try again.", activeAppLanguage)
+                        screen = AuthScreen.SignUpVerify
+                    }
+                }
+            } catch (cancelledJob: CancellationException) {
+                throw cancelledJob
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage)
+            } finally { busy = false }
+        }
+    }
+
+    val resendVerification: () -> Unit = resend@{
+        if (busy || SignupRules.resendSecondsLeft(verifySentAt, System.currentTimeMillis()) > 0) return@resend
+        if (password.isBlank()) {
+            screen = AuthScreen.SignIn
+            message = appText("Verification email sent. Verify your email, then return here and sign in.", activeAppLanguage)
+            return@resend
+        }
+        scope.launch {
+            busy = true; clearMessages()
+            try {
+                val signed = api.firebaseSignIn(email.trim(), password)
+                val token = signed.json?.optString("idToken").orEmpty()
+                if (!signed.isSuccess || token.isBlank()) error = friendlyAuthMessage(signed, activeAppLanguage)
+                else {
+                    val sent = api.sendVerificationEmail(token)
+                    if (sent.isSuccess) { verifySentAt = System.currentTimeMillis(); message = appText("Verification email sent.", activeAppLanguage) }
+                    else error = friendlyAuthMessage(sent, activeAppLanguage)
+                }
+            } catch (cancelledJob: CancellationException) {
+                throw cancelledJob
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage)
+            } finally { busy = false }
+        }
+    }
+
+    // ---- "I've verified my email": sign in to Firebase, link to HangOwler, claim the chosen handle ----
+    val finishVerification: () -> Unit = finish@{
+        if (busy) return@finish
+        if (password.isBlank()) {
+            screen = AuthScreen.SignIn
+            message = appText("Verification email sent. Verify your email, then return here and sign in.", activeAppLanguage)
+            return@finish
+        }
+        scope.launch {
+            busy = true; clearMessages()
+            try {
+                val signed = api.firebaseSignIn(email.trim(), password)
+                val token = signed.json?.optString("idToken").orEmpty()
+                if (!signed.isSuccess || token.isBlank()) {
+                    error = friendlyAuthMessage(signed, activeAppLanguage)
+                } else {
+                    val info = api.firebaseAccountInfo(token)
+                    val firebaseUser = info.json?.optJSONArray("users")?.optJSONObject(0)
+                    if (!info.isSuccess || firebaseUser == null) {
+                        error = friendlyAuthMessage(info, activeAppLanguage)
+                    } else if (!firebaseUser.optBoolean("emailVerified", false)) {
+                        error = appText("Your email isn’t verified yet. Open the link in your inbox, then try again.", activeAppLanguage)
+                    } else {
+                        api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
+                        val linked = api.signInWithFirebaseIdToken(token)
+                        if (!linked.isSuccess) {
+                            error = friendlyAuthMessage(linked, activeAppLanguage)
+                        } else {
+                            val pendingUsername = authPreferences.getString(PENDING_USERNAME_KEY, null)
+                            val pendingEmail = authPreferences.getString(PENDING_EMAIL_KEY, null)
+                            // A username chosen during signup belongs only to that exact Firebase email.
+                            val pendingMatches = !pendingEmail.isNullOrBlank() &&
+                                pendingEmail.equals(firebaseUser.optString("email"), ignoreCase = true)
+                            password = ""
+                            if (linked.usernameRequired && !pendingUsername.isNullOrBlank() && pendingMatches) {
+                                val saved = api.setUsername(pendingUsername)
+                                if (saved.isSuccess) {
+                                    authPreferences.edit().remove(PENDING_USERNAME_KEY).remove(PENDING_EMAIL_KEY).remove(PENDING_USERNAME_ERROR_KEY).apply()
+                                    doneUsername = pendingUsername
+                                    screen = AuthScreen.SignUpDone
+                                } else {
+                                    // The account and its session exist. Let the person pick another handle on the
+                                    // username screen instead of restarting signup.
+                                    authPreferences.edit()
+                                        .putString(PENDING_USERNAME_ERROR_KEY, usernameSaveError(saved, true, activeAppLanguage))
+                                        .apply()
+                                    refresh()
+                                }
+                            } else {
+                                if (!linked.usernameRequired && pendingMatches) {
+                                    authPreferences.edit().remove(PENDING_USERNAME_KEY).remove(PENDING_EMAIL_KEY).apply()
+                                }
+                                refresh()
                             }
                         }
                     }
                 }
-                Text(if (createAccount) appText("Create your HangOwler account", activeAppLanguage) else appText("Welcome back", activeAppLanguage),
-                    color = LocalOwlPalette.current.ink, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-                Text(appText(if (createAccount) "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private." else "Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage),
-                    color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                OutlinedButton(
-                    onClick = {
-                        if (busy) return@OutlinedButton
-                        scope.launch {
-                            busy = true; error = null; message = null; googleAccountMissing = false
-                            try {
-                                val activity = findHostActivity(authContext)
-                                    ?: throw IllegalStateException("HangOwler could not open Google sign-in because the Android activity is unavailable. Close and reopen the app, then try again.")
-                                // Show all Google accounts, including accounts that have never
-                                // signed into HangOwler. The dedicated button-only option could
-                                // return no credential on devices with no previously authorized account.
-                                val googleOption = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
-                                    .setServerClientId(GOOGLE_WEB_CLIENT_ID)
-                                    .setFilterByAuthorizedAccounts(false)
-                                    .setAutoSelectEnabled(false)
-                                    .build()
-                                val googleRequest = androidx.credentials.GetCredentialRequest.Builder()
-                                    .addCredentialOption(googleOption)
-                                    .build()
-                                val credentialManager = androidx.credentials.CredentialManager.create(activity)
-                                // Credential Manager's account-picker flow can return NoCredentialException
-                                // even when the device has Google accounts. Use Google's explicit
-                                // Sign in with Google button flow as the documented fallback before
-                                // telling the user to add an account in Android Settings.
-                                val googleResult = try {
-                                    credentialManager.getCredential(activity, googleRequest)
-                                } catch (noPickerCredential: androidx.credentials.exceptions.NoCredentialException) {
-                                    val buttonOption = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(
-                                        GOOGLE_WEB_CLIENT_ID
-                                    ).build()
-                                    val buttonRequest = androidx.credentials.GetCredentialRequest.Builder()
-                                        .addCredentialOption(buttonOption)
-                                        .build()
-                                    credentialManager.getCredential(activity, buttonRequest)
-                                }
-                                val googleCredential = googleResult.credential
-                                if (googleCredential is androidx.credentials.CustomCredential &&
-                                    googleCredential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                                    val googleIdToken = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(googleCredential.data).idToken
-                                    val signedIn = api.firebaseSignInWithGoogle(googleIdToken)
-                                    val firebaseToken = signedIn.json?.optString("idToken").orEmpty()
-                                    val firebaseRefreshToken = signedIn.json?.optString("refreshToken").orEmpty()
-                                    if (!signedIn.isSuccess || firebaseToken.isBlank()) {
-                                        error = localizedAuthFailure("Google token exchange", signedIn, activeAppLanguage)
+            } catch (cancelledJob: CancellationException) {
+                throw cancelledJob
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage)
+            } finally { busy = false }
+        }
+    }
+
+    // ---- Sign in: Firebase accounts, legacy username accounts and legacy email accounts being upgraded ----
+    val signIn: () -> Unit = signin@{
+        if (busy) return@signin
+        if (email.trim().isBlank()) {
+            error = appText("Enter your email address or old username.", activeAppLanguage); return@signin
+        }
+        if (password.length < 6) {
+            error = appText("Password must be at least 6 characters.", activeAppLanguage); return@signin
+        }
+        focusManager.clearFocus()
+        scope.launch {
+            busy = true; clearMessages()
+            try {
+                val identifier = email.trim()
+                if (!SignupRules.isValidEmail(identifier)) {
+                    val legacy = api.legacySignIn(identifier, password)
+                    if (legacy.isSuccess) refresh()
+                    else error = friendlyAuthMessage(legacy, activeAppLanguage)
+                } else {
+                    // Prove ownership of a pre-Firebase email account first. The Worker
+                    // stores the legacy session cookie only after the original password matches.
+                    // A legacy email session alone must NEVER open the app: Firebase email
+                    // verification and identity linking are mandatory before activation.
+                    val legacyProof = api.legacySignIn(identifier, if (needsOriginalPassword && originalPassword.isNotBlank()) originalPassword else password)
+                    if (!legacyProof.isSuccess && legacyProof.status != 401) {
+                        error = friendlyAuthMessage(legacyProof, activeAppLanguage)
+                    } else {
+                        val signed = api.firebaseSignIn(identifier, password)
+                        val token = signed.json?.optString("idToken").orEmpty()
+                        if (!signed.isSuccess || token.isBlank()) {
+                            val firebaseError = signed.raw.uppercase()
+                            if (legacyProof.isSuccess && firebaseError.contains("EMAIL_NOT_FOUND")) {
+                                // Upgrade the existing account using the same password, but keep
+                                // access blocked until the owner verifies the Firebase email.
+                                val created = api.firebaseSignUp(identifier, password)
+                                val createdToken = created.json?.optString("idToken").orEmpty()
+                                if (created.isSuccess && createdToken.isNotBlank()) {
+                                    val sent = api.sendVerificationEmail(createdToken)
+                                    if (sent.isSuccess) {
+                                        message = appText("Your old HangOwler account is recognized. We sent an email verification link. Verify it, then sign in again to finish upgrading your account.", activeAppLanguage)
                                     } else {
-                                        api.rememberFirebaseRefreshToken(firebaseRefreshToken)
-                                        val linked = api.signInWithFirebaseIdToken(firebaseToken)
-                                        if (!linked.isSuccess) {
-                                            error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
-                                        } else if (linked.usernameRequired) {
-                                            if (createAccount && username.matches(Regex("^[A-Za-z0-9_]{3,24}$"))) {
-                                                val usernameSaved = api.setUsername(username.trim())
-                                                if (!usernameSaved.isSuccess) {
-                                                    error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
-                                                }
-                                            }
-                                            // If no username was supplied or saving failed, refresh opens
-                                            // UsernameSetupPanel so the person can finish without repeating Google sign-in.
-                                            refresh()
-                                        } else refresh()
+                                        error = friendlyAuthMessage(sent, activeAppLanguage)
                                     }
                                 } else {
-                                    error = appText("Google sign-in could not be completed. Try again.", activeAppLanguage)
+                                    error = friendlyAuthMessage(created, activeAppLanguage)
                                 }
-                            } catch (cancelled: androidx.credentials.exceptions.GetCredentialCancellationException) {
-                                error = appText("Google sign-in was cancelled. Tap Continue with Google to try again.", activeAppLanguage)
-                            } catch (none: androidx.credentials.exceptions.NoCredentialException) {
-                                googleAccountMissing = true
-                                error = appText("No Google account is available on this device. Add an account or continue with email.", activeAppLanguage)
-                            } catch (failure: Exception) {
-                                error = localizedExceptionError(failure, activeAppLanguage) + " (Google Credential Manager)"
-                            } finally { busy = false }
+                            } else if (legacyProof.isSuccess &&
+                                (firebaseError.contains("INVALID_PASSWORD") ||
+                                 firebaseError.contains("INVALID_LOGIN_CREDENTIALS") ||
+                                 firebaseError.contains("INVALID_CREDENTIAL"))) {
+                                val reset = api.sendPasswordResetEmail(identifier)
+                                if (reset.isSuccess) {
+                                    message = appText("Your old account is recognized. We sent a password reset link so you can set a Firebase password, then verify your email and sign in again.", activeAppLanguage)
+                                } else {
+                                    error = friendlyAuthMessage(reset, activeAppLanguage)
+                                }
+                            } else {
+                                error = friendlyAuthMessage(signed, activeAppLanguage)
+                            }
+                        } else {
+                            val accountInfo = api.firebaseAccountInfo(token)
+                            val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
+                            if (!accountInfo.isSuccess || firebaseUser == null) {
+                                error = friendlyAuthMessage(accountInfo, activeAppLanguage)
+                            } else if (!firebaseUser.optBoolean("emailVerified", false)) {
+                                val sent = api.sendVerificationEmail(token)
+                                if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage)
+                                else error = friendlyAuthMessage(sent, activeAppLanguage)
+                            } else {
+                                api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
+                                val linked = api.signInWithFirebaseIdToken(token)
+                                if (linked.isSuccess) {
+                                    val pendingUsername = authPreferences.getString(PENDING_USERNAME_KEY, null)
+                                    val pendingEmail = authPreferences.getString(PENDING_EMAIL_KEY, null)
+                                    // A username chosen during signup belongs only to that exact
+                                    // Firebase email. Never apply a stale choice to another account.
+                                    val pendingMatches = !pendingEmail.isNullOrBlank() &&
+                                        pendingEmail.equals(firebaseUser.optString("email"), ignoreCase = true)
+                                    if (linked.usernameRequired && !pendingUsername.isNullOrBlank() && pendingMatches) {
+                                        val saved = api.setUsername(pendingUsername)
+                                        if (saved.isSuccess) {
+                                            authPreferences.edit().remove(PENDING_USERNAME_KEY).remove(PENDING_EMAIL_KEY).remove(PENDING_USERNAME_ERROR_KEY).apply()
+                                        } else {
+                                            authPreferences.edit()
+                                                .putString(PENDING_USERNAME_ERROR_KEY, usernameSaveError(saved, true, activeAppLanguage))
+                                                .apply()
+                                        }
+                                    } else if (!linked.usernameRequired && pendingMatches) {
+                                        authPreferences.edit().remove(PENDING_USERNAME_KEY).remove(PENDING_EMAIL_KEY).apply()
+                                    }
+                                    // Always refresh after linking. The account-level gate routes
+                                    // usernameRequired accounts to UsernameSetupPanel, not the app.
+                                    needsOriginalPassword = false
+                                    originalPassword = ""
+                                    refresh()
+                                } else if (linked.status == 409 && linked.raw.contains("original HangOwler account", ignoreCase = true)) {
+                                    // The Firebase password was changed, so the old HangOwler password no longer
+                                    // matches. Ask for the ORIGINAL password once, prove ownership, then link.
+                                    needsOriginalPassword = true
+                                    error = appText("Enter your original HangOwler password below, then tap Sign in again to finish upgrading your account.", activeAppLanguage)
+                                } else error = friendlyAuthMessage(linked, activeAppLanguage)
+                            }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(50.dp), enabled = !busy,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalOwlPalette.current.primary)
-                ) { Text("G", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp)); Text(
-                    appText(appText(if (busy) "Opening Google…" else "Continue with Google", activeAppLanguage), activeAppLanguage),
-                    fontWeight = FontWeight.SemiBold
-                ) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HorizontalDivider(Modifier.weight(1f), color = LocalOwlPalette.current.line)
-                    Text(appText("Or use email", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                    HorizontalDivider(Modifier.weight(1f), color = LocalOwlPalette.current.line)
-                }
-                if (createAccount) {
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it.trim().removePrefix("@").take(24); error = null },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(appText("Your username", activeAppLanguage)) },
-                        leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                }
-                OutlinedTextField(
-                    value = email, onValueChange = { email = it; error = null },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = if (createAccount) KeyboardType.Email else KeyboardType.Text),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = password, onValueChange = { password = it; error = null },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText("Password", activeAppLanguage)) },
-                    shape = RoundedCornerShape(14.dp),
-                    singleLine = true,
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !busy) {
-                            Icon(
-                                if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (passwordVisible) appText("Hide password", activeAppLanguage) else appText("Show password", activeAppLanguage),
-                                tint = LocalOwlPalette.current.muted
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                )
-                if (needsOriginalPassword && !createAccount) {
-                    OutlinedTextField(
-                        value = originalPassword, onValueChange = { originalPassword = it; error = null },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth(), label = { Text(appText("Original HangOwler password", activeAppLanguage)) },
-                        shape = RoundedCornerShape(14.dp),
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                    )
-                }
-                if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                if (googleAccountMissing) {
-                    TextButton(onClick = {
-                        try {
-                            authContext.startActivity(Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")))
-                        } catch (_: Exception) {
-                            authContext.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
-                        }
-                    }, enabled = !busy, modifier = Modifier.align(Alignment.Start)) {
-                        Text(appText("Add Google account", activeAppLanguage), color = LocalOwlPalette.current.primary)
                     }
                 }
-                if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
-                Button(
-                    onClick = {
-                        if (createAccount && !username.matches(Regex("^[A-Za-z0-9_]{3,24}$"))) {
-                            error = appText("Choose a username with 3–24 letters, numbers or underscores.", activeAppLanguage)
-                        } else if (email.trim().isBlank() || (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches())) {
-                            error = if (createAccount) appText("Enter a valid email address.", activeAppLanguage)
-                                else appText("Enter your email address or old username.", activeAppLanguage)
-                        } else if (password.length < if (createAccount) 8 else 6) {
-                            error = appText(appText(if (createAccount) "Password must be at least 8 characters." else "Password must be at least 6 characters.", activeAppLanguage), activeAppLanguage)
-                        } else {
-                            scope.launch {
-                                busy = true; error = null; message = null
+            } catch (cancelledJob: CancellationException) {
+                throw cancelledJob
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage)
+            } finally { busy = false }
+        }
+    }
+
+    val sendPasswordReset: () -> Unit = reset@{
+        if (busy) return@reset
+        if (!SignupRules.isValidEmail(email)) {
+            error = appText("Enter your email address first.", activeAppLanguage); return@reset
+        }
+        scope.launch {
+            busy = true; clearMessages()
+            try {
+                val sent = api.sendPasswordResetEmail(email.trim())
+                if (sent.isSuccess) message = appText("Password reset email sent. Check your inbox.", activeAppLanguage)
+                else error = friendlyAuthMessage(sent, activeAppLanguage)
+            } catch (cancelledJob: CancellationException) {
+                throw cancelledJob
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage)
+            } finally { busy = false }
+        }
+    }
+
+    val passwordToggle: @Composable () -> Unit = {
+        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !busy) {
+            Icon(
+                if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                contentDescription = if (passwordVisible) appText("Hide password", activeAppLanguage) else appText("Show password", activeAppLanguage),
+                tint = palette.muted
+            )
+        }
+    }
+    val googleLabel = if (busy && screen == AuthScreen.Welcome) appText("Opening Google…", activeAppLanguage) else appText("Continue with Google", activeAppLanguage)
+    val signupStep = when (screen) { AuthScreen.SignUpEmail -> 1; AuthScreen.SignUpDetails -> 2; AuthScreen.SignUpVerify -> 3; else -> 0 }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        if (screen != AuthScreen.Welcome && screen != AuthScreen.SignUpDone) {
+            AuthTopBar(step = signupStep, total = if (signupStep > 0) 3 else 0, enabled = !busy) {
+                clearMessages()
+                focusManager.clearFocus()
+                screen = when (screen) {
+                    AuthScreen.SignUpDetails -> AuthScreen.SignUpEmail
+                    AuthScreen.SignUpVerify -> AuthScreen.SignUpEmail
+                    else -> AuthScreen.Welcome
+                }
+                if (screen == AuthScreen.Welcome || screen == AuthScreen.SignUpEmail) password = ""
+            }
+        }
+        AnimatedContent(
+            targetState = screen,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                if (authNextScreenIsForward(initialState, targetState)) {
+                    (slideInHorizontally(tween(280)) { it / 4 } + fadeIn(tween(240))) togetherWith
+                        (slideOutHorizontally(tween(220)) { -it / 5 } + fadeOut(tween(160)))
+                } else {
+                    (slideInHorizontally(tween(280)) { -it / 4 } + fadeIn(tween(240))) togetherWith
+                        (slideOutHorizontally(tween(220)) { it / 5 } + fadeOut(tween(160)))
+                }
+            },
+            label = "signup-screens"
+        ) { target ->
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                when (target) {
+                    AuthScreen.Welcome -> {
+                        Spacer(Modifier.height(if (compact) 8.dp else 36.dp))
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.height(if (compact) 150.dp else 200.dp), contentAlignment = Alignment.Center) {
+                                AuthLogo(if (compact) 88.dp else 112.dp)
+                            }
+                            Text(
+                                appText("Welcome to HangOwler", activeAppLanguage), color = palette.ink,
+                                fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+                            )
+                            Text(
+                                appText("Connect. Discover. Hang Out.", activeAppLanguage), color = palette.muted,
+                                fontSize = 15.sp, textAlign = TextAlign.Center
+                            )
+                        }
+                        Spacer(Modifier.height(if (compact) 4.dp else 16.dp))
+                        AuthPrimaryButton(appText("Continue with Email", activeAppLanguage), enabled = !busy, onClick = {
+                            clearMessages(); screen = AuthScreen.SignUpEmail
+                        })
+                        AuthDivider(appText("or", activeAppLanguage))
+                        AuthGoogleButton(googleLabel, onClick = signInWithGoogle, enabled = !busy)
+                        if (error != null) AuthBanner(error!!, true)
+                        if (googleAccountMissing) {
+                            TextButton(onClick = {
                                 try {
-                                    if (createAccount) {
-                                        val created = api.firebaseSignUp(email.trim(), password)
-                                        val token = created.json?.optString("idToken").orEmpty()
-                                        if (!created.isSuccess || token.isBlank()) {
-                                            error = localizedAuthFailure("Firebase account creation", created, activeAppLanguage).ifBlank { appText("Account creation failed. Check your details and try again.", activeAppLanguage) }
-                                        } else {
-                                            // Keep the chosen public username on this device until the
-                                            // verified Firebase identity is linked to the HangOwler account.
-                                            authPreferences.edit()
-                                                .putString("pending_signup_username", username.trim())
-                                                .putString("pending_signup_email", email.trim())
-                                                .apply()
-                                            val sent = api.sendVerificationEmail(token)
-                                            if (sent.isSuccess) message = appText("Verification email sent. Verify your email, then return here and sign in.", activeAppLanguage)
-                                            else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", activeAppLanguage) }
-                                            createAccount = false
-                                        }
-                                    } else {
-                                        val identifier = email.trim()
-                                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(identifier).matches()) {
-                                            val legacy = api.legacySignIn(identifier, password)
-                                            if (legacy.isSuccess) refresh()
-                                            else error = localizedAuthFailure("Legacy username sign-in", legacy, activeAppLanguage)
-                                        } else {
-                                            // Prove ownership of a pre-Firebase email account first. The Worker
-                                            // stores the legacy session cookie only after the original password matches.
-                                            // A legacy email session alone must NEVER open the app: Firebase email
-                                            // verification and identity linking are mandatory before activation.
-                                            val legacyProof = api.legacySignIn(identifier, if (needsOriginalPassword && originalPassword.isNotBlank()) originalPassword else password)
-                                            if (!legacyProof.isSuccess && legacyProof.status != 401) {
-                                                error = localizedAuthFailure("Legacy email account verification", legacyProof, activeAppLanguage)
-                                            } else {
-                                                val signed = api.firebaseSignIn(identifier, password)
-                                                val token = signed.json?.optString("idToken").orEmpty()
-                                                if (!signed.isSuccess || token.isBlank()) {
-                                                    val firebaseError = signed.raw.uppercase()
-                                                    if (legacyProof.isSuccess && firebaseError.contains("EMAIL_NOT_FOUND")) {
-                                                        // Upgrade the existing account using the same password, but keep
-                                                        // access blocked until the owner verifies the Firebase email.
-                                                        val created = api.firebaseSignUp(identifier, password)
-                                                        val createdToken = created.json?.optString("idToken").orEmpty()
-                                                        if (created.isSuccess && createdToken.isNotBlank()) {
-                                                            val sent = api.sendVerificationEmail(createdToken)
-                                                            if (sent.isSuccess) {
-                                                                message = appText("Your old HangOwler account is recognized. We sent an email verification link. Verify it, then sign in again to finish upgrading your account.", activeAppLanguage)
-                                                            } else {
-                                                                error = localizedApiError(sent, activeAppLanguage).ifBlank {
-                                                                    appText("Your account was recognized, but we couldn't send the verification email. Please try again.", activeAppLanguage)
-                                                                }
-                                                            }
-                                                        } else {
-                                                            error = localizedAuthFailure("Upgrading legacy email account", created, activeAppLanguage)
-                                                        }
-                                                    } else if (legacyProof.isSuccess &&
-                                                        (firebaseError.contains("INVALID_PASSWORD") ||
-                                                         firebaseError.contains("INVALID_LOGIN_CREDENTIALS") ||
-                                                         firebaseError.contains("INVALID_CREDENTIAL"))) {
-                                                        val reset = api.sendPasswordResetEmail(identifier)
-                                                        if (reset.isSuccess) {
-                                                            message = appText("Your old account is recognized. We sent a password reset link so you can set a Firebase password, then verify your email and sign in again.", activeAppLanguage)
-                                                        } else {
-                                                            error = localizedApiError(reset, activeAppLanguage).ifBlank {
-                                                                appText("Your old account is recognized, but we couldn't send a password reset email.", activeAppLanguage)
-                                                            }
-                                                        }
-                                                    } else {
-                                                        error = localizedAuthFailure("Firebase email/password sign-in", signed, activeAppLanguage).ifBlank {
-                                                            appText("Sign-in failed. Check your email and password.", activeAppLanguage)
-                                                        }
-                                                    }
-                                                } else {
-                                                val accountInfo = api.firebaseAccountInfo(token)
-                                                val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
-                                                if (!accountInfo.isSuccess || firebaseUser == null) {
-                                                    error = localizedAuthFailure("Firebase account lookup", accountInfo, activeAppLanguage).ifBlank {
-                                                        appText("We couldn't check your email verification status. Please try again.", activeAppLanguage)
-                                                    }
-                                                } else if (!firebaseUser.optBoolean("emailVerified", false)) {
-                                                    val sent = api.sendVerificationEmail(token)
-                                                    if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage)
-                                                    else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage) }
-                                                } else {
-                                                    api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
-                                                    val linked = api.signInWithFirebaseIdToken(token)
-                                                    if (linked.isSuccess) {
-                                                        val pendingUsername = authPreferences.getString("pending_signup_username", null)
-                                                        val pendingEmail = authPreferences.getString("pending_signup_email", null)
-                                                        val signedInEmail = firebaseUser.optString("email")
-                                                        // A username chosen during signup belongs only to that exact
-                                                        // Firebase email. Never apply a stale choice to another account.
-                                                        val pendingSignupMatches = !pendingEmail.isNullOrBlank() &&
-                                                            pendingEmail.equals(signedInEmail, ignoreCase = true)
-                                                        if (linked.usernameRequired && !pendingUsername.isNullOrBlank() && pendingSignupMatches) {
-                                                            val usernameSaved = api.setUsername(pendingUsername)
-                                                            if (usernameSaved.isSuccess) {
-                                                                authPreferences.edit()
-                                                                    .remove("pending_signup_username")
-                                                                    .remove("pending_signup_email")
-                                                                    .apply()
-                                                            } else {
-                                                                error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
-                                                            }
-                                                        } else if (!linked.usernameRequired && pendingSignupMatches) {
-                                                            authPreferences.edit()
-                                                                .remove("pending_signup_username")
-                                                                .remove("pending_signup_email")
-                                                                .apply()
-                                                        }
-                                                        // Always refresh after linking. The account-level gate routes
-                                                        // usernameRequired accounts to UsernameSetupPanel, not the app.
-                                                        needsOriginalPassword = false
-                                                        originalPassword = ""
-                                                        refresh()
-                                                    } else if (linked.status == 409 && linked.raw.contains("original HangOwler account", ignoreCase = true)) {
-                                                        // The Firebase password was changed, so the old HangOwler password no longer
-                                                        // matches. Ask for the ORIGINAL password once, prove ownership, then link.
-                                                        needsOriginalPassword = true
-                                                        error = appText("Enter your original HangOwler password below, then tap Sign in again to finish upgrading your account.", activeAppLanguage)
-                                                    } else error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    }
-                                } catch (failure: Exception) {
-                                    error = localizedExceptionError(failure, activeAppLanguage)
-                                } finally { busy = false }
+                                    authContext.startActivity(Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")))
+                                } catch (_: Exception) {
+                                    authContext.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                                }
+                            }, enabled = !busy) {
+                                Text(appText("Add Google account", activeAppLanguage), color = SignupViolet)
                             }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(), enabled = !busy
-                ) {
-                    Text(if (busy) appText("Please wait…", activeAppLanguage) else if (createAccount) appText("Create account", activeAppLanguage) else appText("Sign in", activeAppLanguage))
-                }
-                if (!createAccount) {
-                    TextButton(
-                        onClick = {
-                            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                                error = appText("Enter your email address first.", activeAppLanguage)
-                            } else {
-                                scope.launch {
-                                    busy = true; error = null; message = null
-                                    try {
-                                        val sent = api.sendPasswordResetEmail(email.trim())
-                                        if (sent.isSuccess) message = appText("Password reset email sent. Check your inbox.", activeAppLanguage)
-                                        else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText("Password reset couldn't be requested. Try again.", activeAppLanguage) }
-                                    } catch (failure: Exception) {
-                                        error = localizedExceptionError(failure, activeAppLanguage)
-                                    } finally { busy = false }
-                                }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text(appText("Already have an account?", activeAppLanguage), color = palette.muted, fontSize = 14.sp)
+                            TextButton(onClick = { clearMessages(); screen = AuthScreen.SignIn }, enabled = !busy) {
+                                Text(appText("Sign in", activeAppLanguage), color = SignupViolet, fontWeight = FontWeight.Bold)
                             }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.align(Alignment.End)
-                    ) { Text(appText("Forgot password?", activeAppLanguage), color = LocalOwlPalette.current.primary) }
-                }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(appText("Your email remains private", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
 
+                    AuthScreen.SignUpEmail -> {
+                        val focus = remember { FocusRequester() }
+                        LaunchedEffect(Unit) { delay(350); runCatching { focus.requestFocus() } }
+                        val emailReady = SignupRules.isValidEmail(email)
+                        val goNext: () -> Unit = {
+                            if (emailReady) { clearMessages(); focusManager.clearFocus(); screen = AuthScreen.SignUpDetails }
+                            else error = appText("Enter a valid email address.", activeAppLanguage)
+                        }
+                        Spacer(Modifier.height(if (compact) 4.dp else 16.dp))
+                        AuthHeading(
+                            appText("What’s your email?", activeAppLanguage),
+                            appText("We’ll send a verification link. Your email stays private and is never your public username.", activeAppLanguage)
+                        )
+                        AuthTextField(
+                            value = email,
+                            onValueChange = { email = it.take(254); error = null },
+                            label = appText("Email address", activeAppLanguage),
+                            modifier = Modifier.focusRequester(focus),
+                            isError = error != null,
+                            leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null, tint = palette.muted) },
+                            trailingIcon = {
+                                if (emailReady) Icon(Icons.Filled.Check, contentDescription = null, tint = OwlGreen)
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { goNext() })
+                        )
+                        if (error != null) AuthBanner(error!!, true)
+                        AuthPrimaryButton(appText("Continue", activeAppLanguage), onClick = goNext, enabled = email.isNotBlank())
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text(appText("Already have an account?", activeAppLanguage), color = palette.muted, fontSize = 14.sp)
+                            TextButton(onClick = { clearMessages(); screen = AuthScreen.SignIn }) {
+                                Text(appText("Sign in", activeAppLanguage), color = SignupViolet, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    AuthScreen.SignUpDetails -> {
+                        val focus = remember { FocusRequester() }
+                        LaunchedEffect(Unit) { delay(350); runCatching { focus.requestFocus() } }
+                        val handleOk = SignupRules.isUsernameFormatValid(username) &&
+                            usernameCheck.state != UsernameCheckState.Taken &&
+                            usernameCheck.state != UsernameCheckState.Reserved &&
+                            usernameCheck.state != UsernameCheckState.Invalid &&
+                            usernameCheck.state != UsernameCheckState.Checking
+                        val canCreate = handleOk && SignupRules.passwordMeetsRequirements(password) && !busy
+                        Spacer(Modifier.height(if (compact) 0.dp else 8.dp))
+                        AuthHeading(
+                            appText("Create your account", activeAppLanguage),
+                            appText("Pick a unique username and a strong password.", activeAppLanguage)
+                        )
+                        AuthTextField(
+                            value = username,
+                            onValueChange = { username = SignupRules.normalizeUsername(it); error = null },
+                            label = appText("Your username", activeAppLanguage),
+                            modifier = Modifier.focusRequester(focus),
+                            enabled = !busy,
+                            isError = usernameCheck.state == UsernameCheckState.Taken || usernameCheck.state == UsernameCheckState.Reserved || usernameCheck.state == UsernameCheckState.Invalid,
+                            leadingIcon = { Text("@", color = SignupViolet, fontWeight = FontWeight.Bold) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                        )
+                        if (usernameCheck.state == UsernameCheckState.Idle) {
+                            Text(appText("3–24 letters, numbers or underscores", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                        } else UsernameStatusLine(usernameCheck)
+                        AuthTextField(
+                            value = password,
+                            onValueChange = { password = it.take(256); error = null },
+                            label = appText("Password", activeAppLanguage),
+                            enabled = !busy,
+                            trailingIcon = passwordToggle,
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus(); if (canCreate) createAccount() })
+                        )
+                        PasswordRequirements(password)
+                        if (error != null) AuthBanner(error!!, true)
+                        if (emailAlreadyRegistered) {
+                            AuthSecondaryButton(appText("Sign in instead", activeAppLanguage), onClick = { clearMessages(); screen = AuthScreen.SignIn })
+                        }
+                        AuthPrimaryButton(
+                            if (busy) appText("Creating your account…", activeAppLanguage) else appText("Create account", activeAppLanguage),
+                            onClick = createAccount, enabled = canCreate, loading = busy
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    AuthScreen.SignUpVerify -> {
+                        val secondsLeft = SignupRules.resendSecondsLeft(verifySentAt, clock)
+                        Spacer(Modifier.height(if (compact) 0.dp else 16.dp))
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Box(
+                                Modifier.size(84.dp).clip(CircleShape).background(SignupViolet.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) { Icon(Icons.Filled.Email, contentDescription = null, tint = SignupViolet, modifier = Modifier.size(38.dp)) }
+                            Text(appText("Check your inbox", activeAppLanguage), color = palette.ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text(
+                                appText("We sent a verification link to %1", activeAppLanguage).replace("%1", email.trim()),
+                                color = palette.ink, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                appText("Open the link, then come back and tap the button below.", activeAppLanguage),
+                                color = palette.muted, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center
+                            )
+                        }
+                        if (message != null) AuthBanner(message!!, false)
+                        if (error != null) AuthBanner(error!!, true)
+                        AuthPrimaryButton(
+                            if (busy) appText("Checking…", activeAppLanguage) else appText("I’ve verified my email", activeAppLanguage),
+                            onClick = finishVerification, loading = busy
+                        )
+                        AuthSecondaryButton(
+                            if (secondsLeft > 0) appText("Resend in %1 s", activeAppLanguage).replace("%1", secondsLeft.toString())
+                            else appText("Resend email", activeAppLanguage),
+                            onClick = resendVerification, enabled = !busy && secondsLeft == 0
+                        )
+                        TextButton(
+                            onClick = { clearMessages(); password = ""; screen = AuthScreen.SignUpEmail },
+                            enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) { Text(appText("Use a different email", activeAppLanguage), color = SignupViolet) }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    AuthScreen.SignUpDone -> {
+                        val pop by animateFloatAsState(1f, spring(dampingRatio = 0.45f, stiffness = 220f), label = "done-pop")
+                        Spacer(Modifier.height(if (compact) 40.dp else 96.dp))
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Box(
+                                Modifier.size(96.dp).graphicsLayer { scaleX = pop; scaleY = pop }.clip(CircleShape).background(OwlGreen),
+                                contentAlignment = Alignment.Center
+                            ) { Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(54.dp)) }
+                            Text(appText("You’re all set!", activeAppLanguage), color = palette.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            if (doneUsername.isNotBlank()) {
+                                Text("@" + doneUsername, color = SignupViolet, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CircularProgressIndicator(Modifier.size(14.dp), color = SignupViolet, strokeWidth = 2.dp)
+                                Text(appText("Opening your chats…", activeAppLanguage), color = palette.muted, fontSize = 14.sp)
+                            }
+                        }
+                    }
+
+                    AuthScreen.SignIn -> {
+                        val focus = remember { FocusRequester() }
+                        LaunchedEffect(Unit) { if (email.isBlank()) { delay(350); runCatching { focus.requestFocus() } } }
+                        Spacer(Modifier.height(if (compact) 0.dp else 8.dp))
+                        AuthHeading(
+                            appText("Welcome back", activeAppLanguage),
+                            appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage)
+                        )
+                        AuthTextField(
+                            value = email,
+                            onValueChange = { email = it.take(254); error = null },
+                            label = appText("Email or username", activeAppLanguage),
+                            modifier = Modifier.focusRequester(focus),
+                            enabled = !busy,
+                            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null, tint = palette.muted) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                        )
+                        AuthTextField(
+                            value = password,
+                            onValueChange = { password = it.take(256); error = null },
+                            label = appText("Password", activeAppLanguage),
+                            enabled = !busy,
+                            trailingIcon = passwordToggle,
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (needsOriginalPassword) ImeAction.Next else ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { signIn() }, onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                        )
+                        if (needsOriginalPassword) {
+                            AuthTextField(
+                                value = originalPassword,
+                                onValueChange = { originalPassword = it; error = null },
+                                label = appText("Original HangOwler password", activeAppLanguage),
+                                enabled = !busy,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { signIn() })
+                            )
+                        }
+                        TextButton(onClick = sendPasswordReset, enabled = !busy, modifier = Modifier.align(Alignment.End)) {
+                            Text(appText("Forgot password?", activeAppLanguage), color = SignupViolet)
+                        }
+                        if (message != null) AuthBanner(message!!, false)
+                        if (error != null) AuthBanner(error!!, true)
+                        AuthPrimaryButton(
+                            if (busy) appText("Please wait…", activeAppLanguage) else appText("Sign in", activeAppLanguage),
+                            onClick = signIn, loading = busy
+                        )
+                        AuthDivider(appText("or", activeAppLanguage))
+                        AuthGoogleButton(
+                            if (busy) appText("Opening Google…", activeAppLanguage) else appText("Continue with Google", activeAppLanguage),
+                            onClick = signInWithGoogle, enabled = !busy
+                        )
+                        if (googleAccountMissing) {
+                            TextButton(onClick = {
+                                try {
+                                    authContext.startActivity(Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")))
+                                } catch (_: Exception) {
+                                    authContext.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                                }
+                            }, enabled = !busy) {
+                                Text(appText("Add Google account", activeAppLanguage), color = SignupViolet)
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text(appText("New to HangOwler?", activeAppLanguage), color = palette.muted, fontSize = 14.sp)
+                            TextButton(onClick = { clearMessages(); password = ""; screen = AuthScreen.SignUpEmail }, enabled = !busy) {
+                                Text(appText("Create account", activeAppLanguage), color = SignupViolet, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
             }
         }
     }
@@ -4233,9 +4905,17 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
 
 @Composable
 private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
+    val setupContext = LocalContext.current
+    val setupPreferences = remember(setupContext) { setupContext.getSharedPreferences(AUTH_PREFERENCES, android.content.Context.MODE_PRIVATE) }
     var username by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    // A handle that was taken while the person verified their email arrives here with an explanation;
+    // the account already exists, so they only pick another handle instead of restarting signup.
+    var error by remember { mutableStateOf(setupPreferences.getString(PENDING_USERNAME_ERROR_KEY, null)) }
+    LaunchedEffect(Unit) {
+        setupPreferences.edit().remove(PENDING_USERNAME_ERROR_KEY).remove(PENDING_USERNAME_KEY).remove(PENDING_EMAIL_KEY).apply()
+    }
+    val usernameCheck = rememberUsernameCheck(api, username)
     val scope = rememberCoroutineScope()
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -4277,11 +4957,15 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     label = { Text(appText("Your username", activeAppLanguage)) },
                     leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
                     supportingText = {
-                        Text(
-                            appText("3–24 letters, numbers or underscores", activeAppLanguage),
-                            color = LocalOwlPalette.current.muted
-                        )
+                        if (usernameCheck.state == UsernameCheckState.Idle) {
+                            Text(
+                                appText("3–24 letters, numbers or underscores", activeAppLanguage),
+                                color = LocalOwlPalette.current.muted
+                            )
+                        } else UsernameStatusLine(usernameCheck)
                     },
+                    isError = usernameCheck.state == UsernameCheckState.Taken || usernameCheck.state == UsernameCheckState.Reserved || usernameCheck.state == UsernameCheckState.Invalid,
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = SignupViolet, focusedLabelColor = SignupViolet, cursorColor = SignupViolet),
                     shape = RoundedCornerShape(17.dp)
                 )
                 error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
@@ -4293,18 +4977,20 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             try {
                                 val result = api.setUsername(username.trim())
                                 if (result.isSuccess) refresh()
-                                else error = localizedApiError(result, activeAppLanguage).ifBlank {
-                                    appText("That username couldn't be saved. Try another one.", activeAppLanguage)
-                                }
+                                else error = usernameSaveError(result, false, activeAppLanguage)
                             } catch (failure: Exception) {
                                 error = localizedExceptionError(failure, activeAppLanguage)
                                     ?: appText("Username setup failed. Check your connection and try again.", activeAppLanguage)
                             } finally { saving = false }
                         }
                     },
-                    enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+                    enabled = !saving && SignupRules.isUsernameFormatValid(username) &&
+                        usernameCheck.state != UsernameCheckState.Taken && usernameCheck.state != UsernameCheckState.Reserved &&
+                        usernameCheck.state != UsernameCheckState.Invalid && usernameCheck.state != UsernameCheckState.Checking,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = SignupViolet, contentColor = Color.White,
+                        disabledContainerColor = SignupViolet.copy(alpha = 0.38f), disabledContentColor = Color.White.copy(alpha = 0.85f))
                 ) {
                     Text(if (saving) appText("Saving…", activeAppLanguage) else appText("Continue", activeAppLanguage))
                 }

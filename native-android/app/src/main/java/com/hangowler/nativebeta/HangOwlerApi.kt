@@ -241,6 +241,10 @@ class HangOwlerApi(
         request("/api/auth/sessions/${URLEncoder.encode(sessionId, "UTF-8")}", "DELETE")
 
     suspend fun currentUser(): ApiResult = request("/api/auth/me")
+    /** Public availability check used while choosing a handle; needs no session. */
+    suspend fun usernameAvailability(username: String): ApiResult =
+        request("/api/auth/username-available?username=" + URLEncoder.encode(username, "UTF-8"))
+
     suspend fun setUsername(username: String): ApiResult =
         request("/api/profile/username", "PATCH", JSONObject().put("username", username))
 
@@ -977,6 +981,8 @@ data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
     val isSuccess: Boolean get() = status in 200..299
     val isUnauthorized: Boolean get() = status == 401
     val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true
+    /** Stable machine-readable error code from the Worker (for example session_schema_missing), or "". */
+    val code: String get() = json?.optString("code").orEmpty()
     val errorMessage: String
         get() {
             val serverMessage = json?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
