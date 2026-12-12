@@ -97,6 +97,23 @@ test("protected routes require an HttpOnly cookie and reject JavaScript bearer t
   assert.equal((await call(env, "/api/auth/me", { headers: { authorization: `Bearer ${token}` } })).status, 401);
 });
 
+test("auth session schema failures return actionable 503 instead of generic HTTP 500", async () => {
+  const db = fakeDb([
+    { match: /SELECT id FROM auth_sessions/, first: () => { throw new Error("no such table: auth_sessions"); } }
+  ]);
+  const token = await signToken(
+    { id: owl.id as string, username: owl.username as string },
+    SECRET,
+    Math.floor(Date.now() / 1000),
+    "22222222-2222-4222-8222-222222222222"
+  );
+  const response = await call(makeEnv(db).env, "/api/auth/me", {
+    headers: { cookie: `__Host-hangowler_session=${token}` }
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json() as { error: string }).error, /device-session database update/i);
+});
+
 test("signing out other devices revokes every other active session but preserves this device", async () => {
   const db = fakeDb([
     userRule,
