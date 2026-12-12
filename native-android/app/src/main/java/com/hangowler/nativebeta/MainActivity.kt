@@ -17,6 +17,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.OpenableColumns
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.net.Uri
 import androidx.core.content.FileProvider
 import android.graphics.BitmapFactory
@@ -163,6 +165,7 @@ private const val APP_LOCK_SALT_KEY = "app_lock_pin_salt"
 private const val APP_LOCK_PASSWORD_KEY = "app_lock_password_hash"
 private const val APP_LOCK_PASSWORD_SALT_KEY = "app_lock_password_salt"
 private const val APP_LOCK_METHOD_KEY = "app_lock_method"
+private const val APP_LOCK_ON_SCREEN_OFF_KEY = "app_lock_on_screen_off"
 
 private fun createAppLockPinHash(pin: String, salt: ByteArray): ByteArray {
     val spec = PBEKeySpec(pin.toCharArray(), salt, 150_000, 256)
@@ -272,6 +275,7 @@ class MainActivity : FragmentActivity() {
     private val notificationIntentState = mutableStateOf<Intent?>(null)
     private val appLockEnabledState = mutableStateOf(false)
     private val appLockedState = mutableStateOf(false)
+    private var screenOffReceiver: BroadcastReceiver? = null
     private fun appLockAvailable(): Boolean = true
 
     // Unlock is handled by HangOwler's own PIN screen, never by the phone's lock screen.
@@ -290,6 +294,21 @@ class MainActivity : FragmentActivity() {
                 it.hasExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
         }
         val securityPrefs = getSharedPreferences("hangowler_security_preferences", MODE_PRIVATE)
+        screenOffReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF && appLockEnabledState.value &&
+                    securityPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) {
+                    appLockedState.value = true
+                }
+            }
+        }
+        val screenOffFilter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(screenOffReceiver, screenOffFilter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(screenOffReceiver, screenOffFilter)
+        }
         appLockEnabledState.value = securityPrefs.getBoolean("app_lock_enabled", false) &&
             (if (securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") == "password") {
                 securityPrefs.contains(APP_LOCK_PASSWORD_KEY) && securityPrefs.contains(APP_LOCK_PASSWORD_SALT_KEY)
@@ -334,8 +353,19 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
-        if (appLockEnabledState.value) appLockedState.value = true
+        val lockPrefs = getSharedPreferences("hangowler_security_preferences", MODE_PRIVATE)
+        if (appLockEnabledState.value && lockPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) {
+            appLockedState.value = true
+        }
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        screenOffReceiver?.let { receiver ->
+            try { unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { }
+        }
+        screenOffReceiver = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -3764,6 +3794,7 @@ private fun SettingsPanel(
     var deviceActionBusy by remember { mutableStateOf(false) }
     var revokeOtherSessionsDialog by remember { mutableStateOf(false) }
     var showAppLockSettings by remember { mutableStateOf(false) }
+    var lockOnScreenOff by remember(securityPrefs) { mutableStateOf(securityPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) }
     var appLockPin by remember { mutableStateOf("") }
     var appLockPinConfirm by remember { mutableStateOf("") }
     var appLockPassword by remember { mutableStateOf("") }
@@ -4262,22 +4293,6 @@ private fun SettingsPanel(
                         onClick = loadDeviceSessions
                     ) { Text(appText("Refresh", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
                 }
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { showAppLockSettings = true },
-                    color = LocalOwlPalette.current.surfaceAlt,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = LocalOwlPalette.current.primary)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(appText("App lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(if (appLockEnabled) appText("On · HangOwler is protected", activeAppLanguage) else appText("Off · Set up your app security", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                        }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = LocalOwlPalette.current.muted)
-                    }
-                }
-                Divider(color = LocalOwlPalette.current.line)
                 val sessions = deviceSessionsResult?.json?.optJSONArray("sessions")
                 val currentSessionId = deviceSessionsResult?.json?.optString("currentSessionId").orEmpty()
                 val otherSessionCount = if (sessions == null) 0 else (0 until sessions.length()).count { sessions.optJSONObject(it)?.optString("id") != currentSessionId }
@@ -4334,6 +4349,48 @@ private fun SettingsPanel(
                     }
                 }
                 deviceSessionsError?.takeIf { deviceSessionsResult?.isSuccess == true }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
+            }
+        }
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(appText("App lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    appText("Protect HangOwler with its own PIN or password, independently of your phone lock.", activeAppLanguage),
+                    color = LocalOwlPalette.current.muted, fontSize = 12.sp
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { showAppLockSettings = true },
+                    color = LocalOwlPalette.current.surfaceAlt,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(appText("App lock settings", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (appLockEnabled) appText("On · HangOwler is protected", activeAppLanguage) else appText("Off · Set up your app security", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = LocalOwlPalette.current.muted)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(appText("Lock immediately when screen turns off", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(appText("Require your HangOwler PIN or password as soon as your phone screen goes off or the phone locks.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(
+                        checked = lockOnScreenOff,
+                        enabled = appLockEnabled,
+                        onCheckedChange = { enabled ->
+                            lockOnScreenOff = enabled
+                            securityPrefs.edit().putBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, enabled).apply()
+                            if (enabled && appLockEnabled) onLockNow()
+                        }
+                    )
+                }
+                if (!appLockEnabled) {
+                    Text(appText("Set up App Lock to enable immediate locking.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
             }
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
