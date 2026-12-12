@@ -2259,6 +2259,15 @@ export default {
     try { return await route(request, env); }
     catch (cause) {
       console.error("HangOwler request failed", cause);
+      const pathname = new URL(request.url).pathname;
+      // Authentication depends on Firebase and the production D1 schema. A transient
+      // dependency/schema failure must not be presented as an unexplained server crash
+      // to someone creating or recovering an account. Keep the internal cause in logs.
+      if (pathname === "/api/auth/firebase" || pathname === "/api/auth/username-login" ||
+          pathname === "/api/auth/login" || pathname === "/api/auth/register" ||
+          pathname === "/api/profile/username") {
+        return error("Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.", 503);
+      }
       return error("Something went wrong. Please try again.", 500);
     }
   },
