@@ -269,11 +269,11 @@ test("profile visibility rejects unsupported values", async () => {
   assert.equal(db.writes.length, 0);
 });
 
-test("a database outage is a 500, never a 401 that would sign users out", async () => {
+test("an auth database outage is a 503, never a 401 that would sign users out", async () => {
   const db = fakeDb([{ match: /FROM users WHERE id = \?/, first: () => { throw new Error("D1 unavailable"); } }]);
   const { env } = makeEnv(db);
   const originalError = console.error; console.error = () => {};
-  try { assert.equal((await call(env, "/api/auth/me", await authed())).status, 500); }
+  try { assert.equal((await call(env, "/api/auth/me", await authed())).status, 503); }
   finally { console.error = originalError; }
 });
 
