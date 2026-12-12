@@ -3947,6 +3947,46 @@ private fun SettingsPanel(
         loadBlockedUsers()
         loadDeviceSessions()
     }
+    if (revokeOtherSessionsDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!deviceActionBusy) revokeOtherSessionsDialog = false },
+            title = { Text(appText("Sign out other devices?", activeAppLanguage)) },
+            text = { Text(appText("This will end HangOwler sessions on every other device. This device will stay signed in.", activeAppLanguage)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !deviceActionBusy,
+                    onClick = {
+                        scope.launch {
+                            deviceActionBusy = true
+                            deviceSessionsError = null
+                            try {
+                                val revoked = api.revokeOtherDeviceSessions()
+                                if (revoked.isSuccess) {
+                                    revokeOtherSessionsDialog = false
+                                    loadDeviceSessions()
+                                } else {
+                                    deviceSessionsError = localizedApiError(revoked, activeAppLanguage)
+                                        .ifBlank { appText("Couldn't sign out other devices.", activeAppLanguage) }
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                deviceSessionsError = localizedExceptionError(failure, activeAppLanguage)
+                                    ?: appText("Check your connection and try again.", activeAppLanguage)
+                            } finally {
+                                deviceActionBusy = false
+                            }
+                        }
+                    }
+                ) { Text(appText("Sign out", activeAppLanguage), color = LocalOwlPalette.current.danger) }
+            },
+            dismissButton = {
+                TextButton(enabled = !deviceActionBusy, onClick = { revokeOtherSessionsDialog = false }) {
+                    Text(appText("Cancel", activeAppLanguage))
+                }
+            }
+        )
+    }
     if (showAppLockSettings) {
         AlertDialog(
             onDismissRequest = { showAppLockSettings = false; appLockSetupError = null },
