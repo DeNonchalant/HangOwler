@@ -2263,10 +2263,18 @@ export default {
       // Authentication depends on Firebase and the production D1 schema. A transient
       // dependency/schema failure must not be presented as an unexplained server crash
       // to someone creating or recovering an account. Keep the internal cause in logs.
-      if (pathname === "/api/auth/firebase" || pathname === "/api/auth/username-login" ||
-          pathname === "/api/auth/login" || pathname === "/api/auth/register" ||
-          pathname === "/api/profile/username") {
-        return error("Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.", 503);
+      // Every authenticated API request can fail while auth_sessions or another
+      // account dependency is unavailable (authUser runs before route dispatch).
+      // Keep these failures out of the generic HTTP 500 path so NativeBeta does
+      // not misreport a temporary database/migration problem as an app crash.
+      if (pathname.startsWith("/api/auth/") || pathname === "/api/profile/username") {
+        const missingSessionSchema = cause instanceof Error && /no such table:\s*auth_sessions|no such column:.*auth_sessions/i.test(cause.message);
+        return error(
+          missingSessionSchema
+            ? "HangOwler account services are waiting for the device-session database update. Your account has not been changed. Please try again after the server update."
+            : "Account services are temporarily unavailable. Your sign-in or account changes could not be completed. Please wait a moment and try again.",
+          503
+        );
       }
       return error("Something went wrong. Please try again.", 500);
     }
