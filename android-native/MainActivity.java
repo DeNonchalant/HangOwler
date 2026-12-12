@@ -15,6 +15,9 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(ApkUpdatePlugin.class);
     registerPlugin(HangOwlerPushPlugin.class);
     super.onCreate(savedInstanceState);
+    // The bundled app origin (localhost) and beta API are different sites.
+    // Allow only this app WebView to persist its Secure, SameSite=None session cookie.
+    CookieManager.getInstance().setAcceptThirdPartyCookies(getBridge().getWebView(), true);
     HangOwlerFirebaseMessagingService.ensureChannel(this);
 
     // Keep Android system chrome visually integrated with HangOwler and let
