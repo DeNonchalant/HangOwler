@@ -64,7 +64,7 @@ export const DEFAULT_FIREBASE_API_KEY = "AIzaSyBLjRp-lu3hIV7YYppku_adgNWURmSzhRQ
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
 // __Host- requires Secure, Path=/, and no Domain attribute; prevents sibling-subdomain cookie injection.
 const SESSION_COOKIE = "__Host-hangowler_session";
-const sessionCookie = (token: string, clear = false) => `${SESSION_COOKIE}=${clear ? "" : token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${clear ? 0 : 60 * 60 * 24 * 30}`;
+const sessionCookie = (token: string, clear = false) => `${SESSION_COOKIE}=${clear ? "" : token}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=${clear ? 0 : 60 * 60 * 24 * 30}`;
 function cookieValue(request: Request, name: string): string {
   return (request.headers.get("cookie") ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1) ?? "";
 }
