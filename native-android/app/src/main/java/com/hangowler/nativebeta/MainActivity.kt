@@ -4619,10 +4619,11 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", activeAppLanguage), tint = LocalOwlPalette.current.muted) },
-            placeholder = { Text(appText("Search chats", activeAppLanguage), fontSize = 13.sp) },
+            placeholder = { Text(appText(if (showArchived) "Search archived chats" else "Search chats", activeAppLanguage), fontSize = 13.sp) },
             trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", activeAppLanguage), fontSize = 11.sp) } },
             shape = RoundedCornerShape(18.dp)
         )
+        if (!showArchived) {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -4632,6 +4633,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     onClick = { if (option == "Favorites") favoritesOnly = !favoritesOnly else { filter = option; if (option != "Archived") favoritesOnly = false } },
                     label = { Text(appText(option, activeAppLanguage), fontSize = 12.sp) }, shape = CircleShape)
             }
+        }
         }
         if (!showArchived && folders.isNotEmpty()) {
             Row(
@@ -4645,15 +4647,40 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 }
             }
         }
-        if (conversations.isNotEmpty()) {
-            // Always visible (even when every chat is archived or the archive is empty) so a
-            // chat that was archived can always be reached and unarchived.
+        if (showArchived) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(appText("Archived chats", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("${visible.size} archived conversations", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                TextButton(onClick = {
+                    showArchived = false
+                    query = ""
+                    filter = "All"
+                    favoritesOnly = false
+                    selectedFolder = null
+                }) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                    Spacer(Modifier.width(4.dp))
+                    Text(appText("Chats", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                }
+            }
+        } else if (conversations.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
+                Text(appText(if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
                     modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
-                TextButton(onClick = { showArchived = !showArchived; filter = "All"; favoritesOnly = false; selectedFolder = null }) {
-                    Text(appText(if (showArchived) "Back to chats" else "Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                TextButton(onClick = {
+                    showArchived = true
+                    query = ""
+                    filter = "All"
+                    favoritesOnly = false
+                    selectedFolder = null
+                }) {
+                    Text(appText("Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                 }
             }
         }
@@ -4681,7 +4708,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             ) {
                 EmptyPanel(
                     appText(if (showArchived) "No archived chats" else "No chats match your search", activeAppLanguage),
-                    appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", activeAppLanguage)
+                    appText(if (showArchived) "Your archived conversations will stay here until you bring them back to Chats." else "Try another name or switch the chat filter.", activeAppLanguage)
                 )
                 if (!showArchived) {
                     Spacer(Modifier.height(12.dp))
