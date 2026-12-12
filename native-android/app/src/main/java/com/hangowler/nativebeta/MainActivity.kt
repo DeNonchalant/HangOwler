@@ -3013,24 +3013,22 @@ private fun AuthLogo(size: Dp) {
     val bob = rememberInfiniteTransition(label = "owl-float")
     val lift by bob.animateFloat(0f, 1f, infiniteRepeatable(tween(2600), RepeatMode.Reverse), label = "owl-lift")
     Box(contentAlignment = Alignment.Center) {
+        // Soft violet glow behind the artwork.
         Box(
-            Modifier.size(size * 2.1f).background(
-                Brush.radialGradient(listOf(SignupViolet.copy(alpha = 0.22f), Color.Transparent)), CircleShape
+            Modifier.size(size * 1.9f).background(
+                Brush.radialGradient(listOf(SignupViolet.copy(alpha = 0.28f), Color.Transparent)), CircleShape
             )
         )
-        Box(
-            Modifier.size(size).graphicsLayer { translationY = -6.dp.toPx() * lift }
-                .clip(RoundedCornerShape(size * 0.3f))
-                .background(Brush.verticalGradient(listOf(SignupVioletLight, SignupViolet))),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_art),
-                contentDescription = appText("HangOwler owl", activeAppLanguage),
-                modifier = Modifier.fillMaxSize().padding(size * 0.07f),
-                contentScale = ContentScale.Fit
-            )
-        }
+        // The owl artwork is already a complete square tile: show it once, cropped to one rounded shape,
+        // instead of nesting it inside a second coloured frame.
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_art),
+            contentDescription = appText("HangOwler owl", activeAppLanguage),
+            modifier = Modifier.size(size)
+                .graphicsLayer { translationY = -6.dp.toPx() * lift }
+                .clip(RoundedCornerShape(size * 0.26f)),
+            contentScale = ContentScale.Crop
+        )
     }
 }
 
