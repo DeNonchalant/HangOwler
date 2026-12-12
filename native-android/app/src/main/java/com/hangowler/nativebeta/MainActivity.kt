@@ -3794,7 +3794,6 @@ private fun SettingsPanel(
     var deviceActionBusy by remember { mutableStateOf(false) }
     var revokeOtherSessionsDialog by remember { mutableStateOf(false) }
     var showAppLockSettings by remember { mutableStateOf(false) }
-    var lockOnScreenOff by remember(securityPrefs) { mutableStateOf(securityPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) }
     var appLockPin by remember { mutableStateOf("") }
     var appLockPinConfirm by remember { mutableStateOf("") }
     var appLockPassword by remember { mutableStateOf("") }
@@ -3886,6 +3885,7 @@ private fun SettingsPanel(
     val securityPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
     }
+    var lockOnScreenOff by remember(securityPrefs) { mutableStateOf(securityPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) }
     val loadPrivacy: () -> Unit = {
         scope.launch {
             privacyLoading = true
