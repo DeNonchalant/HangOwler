@@ -98,6 +98,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -1077,6 +1081,12 @@ private fun appTextCommonPart14(): Map<String, List<String>> = mapOf(
 )
 
 private fun appTextCommonPart15(): Map<String, List<String>> = mapOf(
+    "Discover" to listOf("Discover", "Gundua", "Découvrir", "اكتشف", "Descobrir", "Descubrir", "发现", "探索", "둘러보기", "見つける"),
+    "Events" to listOf("Events", "Matukio", "Événements", "الفعاليات", "Eventos", "Eventos", "活动", "活動", "이벤트", "イベント"),
+    "Discover is on its way" to listOf("Discover is on its way", "Gundua linakuja", "Découvrir arrive bientôt", "قسم «اكتشف» قادم قريبًا", "Descobrir está a caminho", "Descubrir llegará pronto", "发现功能即将上线", "探索功能即將推出", "둘러보기가 곧 제공됩니다", "「見つける」は近日公開です"),
+    "Late-night spots and people nearby will appear here once this feature is ready. Nothing is shown until it is real." to listOf("Late-night spots and people nearby will appear here once this feature is ready. Nothing is shown until it is real.", "Maeneo ya usiku na watu walio karibu yataonekana hapa kipengele hiki kitakapokuwa tayari. Hakuna kinachoonyeshwa hadi kiwe halisi.", "Les lieux nocturnes et les personnes à proximité apparaîtront ici dès que cette fonction sera prête. Rien n’est affiché tant que ce n’est pas réel.", "ستظهر هنا الأماكن الليلية والأشخاص القريبون عندما تصبح الميزة جاهزة. لا يُعرض شيء حتى يكون حقيقيًا.", "Os locais noturnos e as pessoas por perto vão aparecer aqui quando esta funcionalidade estiver pronta. Nada é mostrado até ser real.", "Los lugares nocturnos y las personas cercanas aparecerán aquí cuando esta función esté lista. No se muestra nada hasta que sea real.", "此功能就绪后，附近的深夜去处和人员会显示在这里。在真实可用之前不会显示任何内容。", "此功能就緒後，附近的深夜去處和人員會顯示在這裡。在真實可用之前不會顯示任何內容。", "이 기능이 준비되면 주변의 심야 장소와 사람들이 여기에 표시됩니다. 실제 데이터가 생기기 전에는 아무것도 표시되지 않습니다.", "この機能の準備ができると、近くの深夜スポットや人がここに表示されます。実際のものになるまで何も表示されません。"),
+    "Events are on their way" to listOf("Events are on their way", "Matukio yanakuja", "Les événements arrivent bientôt", "الفعاليات قادمة قريبًا", "Os eventos estão a caminho", "Los eventos llegarán pronto", "活动功能即将上线", "活動功能即將推出", "이벤트가 곧 제공됩니다", "イベントは近日公開です"),
+    "Meetups you can join and host will appear here once this feature is ready. Nothing is shown until it is real." to listOf("Meetups you can join and host will appear here once this feature is ready. Nothing is shown until it is real.", "Mikutano unayoweza kujiunga nayo na kuandaa itaonekana hapa kipengele hiki kitakapokuwa tayari. Hakuna kinachoonyeshwa hadi kiwe halisi.", "Les rencontres que vous pourrez rejoindre et organiser apparaîtront ici dès que cette fonction sera prête. Rien n’est affiché tant que ce n’est pas réel.", "ستظهر هنا اللقاءات التي يمكنك الانضمام إليها واستضافتها عندما تصبح الميزة جاهزة. لا يُعرض شيء حتى يكون حقيقيًا.", "Os encontros que podes juntar-te e organizar vão aparecer aqui quando esta funcionalidade estiver pronta. Nada é mostrado até ser real.", "Los encuentros a los que puedes unirte y organizar aparecerán aquí cuando esta función esté lista. No se muestra nada hasta que sea real.", "此功能就绪后，您可以参加和发起的聚会会显示在这里。在真实可用之前不会显示任何内容。", "此功能就緒後，您可以參加和發起的聚會會顯示在這裡。在真實可用之前不會顯示任何內容。", "이 기능이 준비되면 참여하고 주최할 수 있는 모임이 여기에 표시됩니다. 실제 데이터가 생기기 전에는 아무것도 표시되지 않습니다.", "この機能の準備ができると、参加・開催できるミートアップがここに表示されます。実際のものになるまで何も表示されません。"),
     "This sign-in method is not enabled for HangOwler. Enable Email/Password and Google in Firebase Authentication." to listOf("This sign-in method is not enabled for HangOwler. Enable Email/Password and Google in Firebase Authentication.", "Njia hii ya kuingia haijawashwa kwa HangOwler. Washa Email/Password na Google kwenye Firebase Authentication.", "Cette méthode de connexion n’est pas activée pour HangOwler. Activez E-mail/Mot de passe et Google dans Firebase Authentication.", "طريقة تسجيل الدخول هذه غير مفعّلة لـ HangOwler. فعّل البريد الإلكتروني/كلمة المرور وGoogle في Firebase Authentication.", "Este método de início de sessão não está ativado para o HangOwler. Ativa E-mail/Palavra-passe e Google no Firebase Authentication.", "Este método de inicio de sesión no está habilitado para HangOwler. Habilita Correo/Contraseña y Google en Firebase Authentication.", "HangOwler 尚未启用此登录方式。请在 Firebase Authentication 中启用邮箱/密码和 Google。", "HangOwler 尚未啟用此登入方式。請在 Firebase Authentication 中啟用電子郵件/密碼與 Google。", "HangOwler에서 이 로그인 방법이 활성화되지 않았습니다. Firebase Authentication에서 이메일/비밀번호와 Google을 활성화하세요.", "HangOwlerではこのログイン方法が有効になっていません。Firebase Authenticationでメール/パスワードとGoogleを有効にしてください。"),
     "Continue with Email" to listOf("Continue with Email", "Endelea na Barua pepe", "Continuer avec l’e-mail", "المتابعة بالبريد الإلكتروني", "Continuar com e-mail", "Continuar con correo electrónico", "使用邮箱继续", "使用電子郵件繼續", "이메일로 계속", "メールで続ける"),
     "Opening Google…" to listOf("Opening Google…", "Inafungua Google…", "Ouverture de Google…", "جارٍ فتح Google…", "A abrir o Google…", "Abriendo Google…", "正在打开 Google…", "正在開啟 Google…", "Google 여는 중…", "Googleを開いています…"),
@@ -1193,8 +1203,25 @@ private fun localizedApiError(result: ApiResult?, language: AppLanguage): String
     }
 }
 private enum class Destination(val label: String) {
-    Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
+    // The five bottom tabs, in display order. Calls, Contacts and Settings are sub-pages reached
+    // from Chats (Calls, Contacts) and Profile (Settings); they keep every existing feature.
+    Chats("Chats"), Discover("Discover"), Events("Events"), Groups("Groups"), Profile("Profile"),
+    Calls("Calls"), Contacts("Contacts"), Settings("Settings");
+
+    /** The bottom tab that should look selected while this page is showing. */
+    val tab: Destination get() = when (this) {
+        Calls, Contacts -> Chats
+        Settings -> Profile
+        else -> this
+    }
+    /** Where the system Back button / header arrow returns to from a sub-page, or null for a tab. */
+    val parent: Destination? get() = when (this) {
+        Calls, Contacts -> Chats
+        Settings -> Profile
+        else -> null
+    }
 }
+private val BottomTabs = listOf(Destination.Chats, Destination.Discover, Destination.Events, Destination.Groups, Destination.Profile)
 
 @Composable
 private fun HangOwlerNativeApp(
@@ -1246,10 +1273,11 @@ private fun HangOwlerNativeApp(
         }
     }
     var channelsOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = openedConversation != null || channelsOpen) {
+    BackHandler(enabled = openedConversation != null || channelsOpen || selected.parent != null) {
         when {
             openedConversation != null -> openedConversation = null
-            else -> channelsOpen = false
+            channelsOpen -> channelsOpen = false
+            else -> selected.parent?.let { selected = it }
         }
     }
     val api = remember(appContext) { HangOwlerApi(appContext) }
@@ -1447,15 +1475,15 @@ private fun HangOwlerNativeApp(
                             // Keep Android gesture/navigation-bar insets so the pill never overlaps system controls.
                             windowInsets = NavigationBarDefaults.windowInsets
                         ) {
-                            Destination.entries.forEach { destination ->
+                            BottomTabs.forEach { destination ->
                                 val icon = when (destination) {
                                     Destination.Chats -> Icons.Filled.Chat
-                                    Destination.Calls -> Icons.Filled.Call
-                                    Destination.Contacts -> Icons.Filled.Contacts
-                                    Destination.Settings -> Icons.Filled.Settings
-                                    Destination.Profile -> Icons.Filled.Person
+                                    Destination.Discover -> Icons.Filled.Explore
+                                    Destination.Events -> Icons.Filled.Event
+                                    Destination.Groups -> Icons.Filled.Groups
+                                    else -> Icons.Filled.Person
                                 }
-                                val isSelected = selected == destination
+                                val isSelected = selected.tab == destination
                                 val iconScale by animateFloatAsState(
                                     targetValue = if (isSelected) 1.08f else 1f,
                                     animationSpec = tween(durationMillis = 190),
@@ -1463,7 +1491,7 @@ private fun HangOwlerNativeApp(
                                 )
                                 NavigationBarItem(
                                     selected = isSelected,
-                                    onClick = { if (!isSelected) selected = destination },
+                                    onClick = { if (!isSelected || selected != destination) { selected = destination; channelsOpen = false; openedConversation = null } },
                                     icon = {
                                         Box(Modifier.graphicsLayer(scaleX = iconScale, scaleY = iconScale)) {
                                             Icon(icon, contentDescription = appText(destination.label, appLanguage))
@@ -1553,6 +1581,7 @@ private fun HangOwlerNativeApp(
                         openChannels = { channelsOpen = true },
                         closeChannels = { channelsOpen = false },
                         onNewChat = { selected = Destination.Contacts; channelsOpen = false; openedConversation = null },
+                        navigate = { target -> selected = target; channelsOpen = false; openedConversation = null },
                         api = api,
                         callEngine = callEngine,
                         appLanguage = appLanguage,
@@ -1896,6 +1925,7 @@ private fun NativePage(
     openChannels: () -> Unit,
     closeChannels: () -> Unit,
     onNewChat: () -> Unit,
+    navigate: (Destination) -> Unit,
     api: HangOwlerApi,
     callEngine: NativeCallEngine,
     appLanguage: AppLanguage,
@@ -1945,13 +1975,17 @@ private fun NativePage(
             .background(LocalOwlPalette.current.canvas)
             .animateContentSize()
     ) {
-        val pageTitle = if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label
-        // Minimal native app bar: title first, one overflow action, no oversized header card.
+        val pageTitle = destination.label
         var headerMenuExpanded by remember { mutableStateOf(false) }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (destination.parent != null) 8.dp else 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            destination.parent?.let { parent ->
+                IconButton(onClick = { navigate(parent) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", appLanguage), tint = LocalOwlPalette.current.ink)
+                }
+            }
             Text(
                 appText(pageTitle, appLanguage),
                 color = LocalOwlPalette.current.ink,
@@ -1961,6 +1995,13 @@ private fun NativePage(
                 modifier = Modifier.weight(1f)
             )
             if (destination == Destination.Chats) {
+                // Calls and Contacts now live in Chats: phone icon opens Calls, pencil starts a new chat.
+                IconButton(onClick = { navigate(Destination.Calls) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Filled.Call, contentDescription = appText("Calls", appLanguage), tint = LocalOwlPalette.current.ink)
+                }
+                IconButton(onClick = onNewChat, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Filled.Edit, contentDescription = appText("New chat", appLanguage), tint = LocalOwlPalette.current.ink)
+                }
                 Box {
                     IconButton(onClick = { headerMenuExpanded = true }, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Filled.MoreVert, contentDescription = appText("More", appLanguage), tint = LocalOwlPalette.current.ink)
@@ -1971,29 +2012,23 @@ private fun NativePage(
                         shape = RoundedCornerShape(18.dp),
                         containerColor = LocalOwlPalette.current.surface
                     ) {
-                        if (channelsOpen) {
-                            DropdownMenuItem(
-                                text = { Text(appText("Back to chats", appLanguage)) },
-                                onClick = { headerMenuExpanded = false; closeChannels() }
-                            )
-                        } else {
-                            DropdownMenuItem(
-                                text = { Text(appText("New chat", appLanguage)) },
-                                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                                onClick = { headerMenuExpanded = false; onNewChat() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(appText("Channels", appLanguage)) },
-                                onClick = { headerMenuExpanded = false; openChannels() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(appText("Refresh", appLanguage)) },
-                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-                                enabled = !loading,
-                                onClick = { headerMenuExpanded = false; refresh() }
-                            )
-                        }
+                        DropdownMenuItem(
+                            text = { Text(appText("Contacts", appLanguage)) },
+                            leadingIcon = { Icon(Icons.Filled.Contacts, contentDescription = null) },
+                            onClick = { headerMenuExpanded = false; navigate(Destination.Contacts) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Refresh", appLanguage)) },
+                            leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                            enabled = !loading,
+                            onClick = { headerMenuExpanded = false; refresh() }
+                        )
                     }
+                }
+            }
+            if (destination == Destination.Profile) {
+                IconButton(onClick = { navigate(Destination.Settings) }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Filled.Settings, contentDescription = appText("Settings", appLanguage), tint = LocalOwlPalette.current.ink)
                 }
             }
         }
@@ -2016,6 +2051,17 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation, onNewChat)
                 }
             }
+            Destination.Discover -> FeatureEmptyPanel(
+                Icons.Filled.Explore,
+                appText("Discover is on its way", appLanguage),
+                appText("Late-night spots and people nearby will appear here once this feature is ready. Nothing is shown until it is real.", appLanguage)
+            )
+            Destination.Events -> FeatureEmptyPanel(
+                Icons.Filled.Event,
+                appText("Events are on their way", appLanguage),
+                appText("Meetups you can join and host will appear here once this feature is ready. Nothing is shown until it is real.", appLanguage)
+            )
+            Destination.Groups -> ChannelsPanel(api, {})
             Destination.Calls -> when {
                 account == null && loading -> LoadingPanel(appText("Loading conversations", activeAppLanguage), appText("Your account is connected. Getting your chats…", activeAppLanguage))
                 account == null -> ErrorPanel(appText("Couldn’t load your account", activeAppLanguage), loadError ?: appText("Check your connection and try again.", activeAppLanguage), refresh)
@@ -2034,6 +2080,24 @@ private fun NativePage(
     }
 }
 
+
+@Composable
+private fun FeatureEmptyPanel(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, body: String) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            Modifier.size(88.dp).background(SignupViolet.copy(alpha = 0.14f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, contentDescription = null, tint = SignupViolet, modifier = Modifier.size(40.dp)) }
+        Spacer(Modifier.height(20.dp))
+        Text(title, color = LocalOwlPalette.current.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(body, color = LocalOwlPalette.current.muted, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 20.sp)
+    }
+}
 
 @Composable
 private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
