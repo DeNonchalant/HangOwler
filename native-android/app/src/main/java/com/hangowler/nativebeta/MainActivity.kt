@@ -1668,11 +1668,25 @@ private fun HangOwlerNativeApp(
                 delay(500L)
             }
         }
+        val lockColorScheme = if (darkTheme) darkColorScheme(
+            primary = palette.primary, onPrimary = Color(0xFF211638), secondary = palette.deepPurple,
+            background = palette.canvas, surface = palette.surface, onSurface = palette.ink,
+            outline = palette.line, error = palette.danger
+        ) else lightColorScheme(
+            primary = palette.primary, onPrimary = Color.White, secondary = palette.deepPurple,
+            background = palette.canvas, surface = palette.surface, onSurface = palette.ink,
+            outline = palette.line, error = palette.danger
+        )
+        MaterialTheme(colorScheme = lockColorScheme) {
+            CompositionLocalProvider(
+                LocalOwlPalette provides palette,
+                LocalAppLanguage provides appLanguage
+            ) {
         Dialog(
             onDismissRequest = {},
             properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
         ) {
-            Surface(Modifier.fillMaxSize(), color = LocalOwlPalette.current.canvas) {
+            Surface(Modifier.fillMaxSize(), color = palette.canvas) {
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 36.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1680,12 +1694,12 @@ private fun HangOwlerNativeApp(
                 ) {
                     Image(painterResource(R.drawable.ic_launcher_art), contentDescription = "HangOwler", modifier = Modifier.size(82.dp))
                     Spacer(Modifier.height(22.dp))
-                    Text(appText("HangOwler is locked", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("HangOwler is locked", activeAppLanguage), color = palette.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     val passwordMode = securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") == "password"
                     Text(
                         appText(if (passwordMode) "Enter your App Lock password to continue" else "Enter your private PIN to continue", activeAppLanguage),
-                        color = LocalOwlPalette.current.muted,
+                        color = palette.muted,
                         fontSize = 13.sp
                     )
                     Spacer(Modifier.height(26.dp))
@@ -1697,7 +1711,7 @@ private fun HangOwlerNativeApp(
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             repeat(6) { index ->
-                                Box(Modifier.size(13.dp).clip(CircleShape).background(if (pinError) LocalOwlPalette.current.danger else if (index < enteredPin.length) LocalOwlPalette.current.primary else LocalOwlPalette.current.line))
+                                Box(Modifier.size(13.dp).clip(CircleShape).background(if (pinError) palette.danger else if (index < enteredPin.length) palette.primary else palette.line))
                             }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -1722,9 +1736,9 @@ private fun HangOwlerNativeApp(
                         Spacer(Modifier.height(12.dp))
                     }
                     if (lockoutRemaining > 0) {
-                        Text("Too many attempts. Try again in ${lockoutRemaining}s.", color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        Text("Too many attempts. Try again in ${lockoutRemaining}s.", color = palette.danger, fontSize = 12.sp)
                     } else if (pinError) {
-                        Text(appText(if (passwordMode) "Incorrect password. Try again." else "Incorrect PIN. Try again.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        Text(appText(if (passwordMode) "Incorrect password. Try again." else "Incorrect PIN. Try again.", activeAppLanguage), color = palette.danger, fontSize = 12.sp)
                     }
                     if (passwordMode) {
                         Spacer(Modifier.height(18.dp))
@@ -1799,11 +1813,11 @@ private fun HangOwlerNativeApp(
                                                         }
                                                     }
                                                 },
-                                                color = LocalOwlPalette.current.surface,
+                                                color = palette.surface,
                                                 shape = CircleShape
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
-                                                    Text(digit, color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+                                                    Text(digit, color = palette.ink, fontSize = 23.sp, fontWeight = FontWeight.Medium)
                                                 }
                                             }
                                         }
@@ -1815,10 +1829,12 @@ private fun HangOwlerNativeApp(
                     Spacer(Modifier.height(14.dp))
                     Text(
                         appText(if (passwordMode) "Your App Lock password is protected on this device." else "Your PIN is separate from your phone's lock screen.", activeAppLanguage),
-                        color = LocalOwlPalette.current.muted,
+                        color = palette.muted,
                         fontSize = 11.sp
                     )
                 }
+            }
+        }
             }
         }
     }
