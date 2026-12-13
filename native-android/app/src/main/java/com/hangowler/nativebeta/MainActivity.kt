@@ -101,6 +101,7 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Person
@@ -2075,7 +2076,7 @@ private fun NativePage(
                 api, refresh, appLanguage, onLanguageChange, appearanceMode, onAppearanceChange,
                 appLockEnabled, appLockAvailable, onAppLockChange, onLockNow
             )
-            Destination.Profile -> ProfilePanel(account, refresh, loading, api)
+            Destination.Profile -> ProfilePanel(account, refresh, loading, api, chats) { navigate(Destination.Settings) }
         }
     }
 }
@@ -4698,6 +4699,22 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 matchesFolder && (query.isBlank() || searchable.contains(query.trim().lowercase()))
         }
     }
+    // Recent people: the latest private chats. Online dots use the same privacy-aware presence
+    // endpoint as the conversation header, so nobody is shown online if they hide last seen.
+    val recentPeople = remember(conversations, preferences) {
+        conversations.filter { !it.optBoolean("is_group", false) && preferences[it.optString("id")]?.optBoolean("archived") != true }.take(8)
+    }
+    var onlineIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(api, recentPeople.joinToString { it.optString("id") }) {
+        val found = mutableSetOf<String>()
+        for (person in recentPeople) {
+            val id = person.optString("id")
+            val presence = try { api.conversationPresence(id) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
+            val body = presence?.json
+            if (presence?.isSuccess == true && body?.optBoolean("visible", false) == true && body.optBoolean("online", false)) found += id
+        }
+        onlineIds = found
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         preferenceError?.let { message ->
             Row(
@@ -4776,6 +4793,27 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     selectedFolder = null
                 }) {
                     Text(appText("Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                }
+            }
+        }
+        if (!showArchived && query.isBlank() && filter == "All" && !favoritesOnly && selectedFolder == null && recentPeople.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                recentPeople.forEach { person ->
+                    val personTitle = person.optString("title").ifBlank { "Conversation" }
+                    Column(
+                        modifier = Modifier.width(62.dp).clickable { openConversation(person.optString("id"), personTitle) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            Modifier.size(60.dp).border(2.dp, if (person.optInt("unread_count", 0) > 0) SignupViolet else LocalOwlPalette.current.line, CircleShape).padding(4.dp),
+                            contentAlignment = Alignment.Center
+                        ) { ChatAvatar(personTitle, 50.dp, person.optString("id") in onlineIds, false) }
+                        Text(personTitle, color = LocalOwlPalette.current.ink, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
@@ -4871,7 +4909,8 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                             }
                         },
                         onFolder = { folderDialogConversation = id; folderDraft = folder.orEmpty() },
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier.animateItem(),
+                        online = id in onlineIds
                     )
                 }
             }
@@ -4919,6 +4958,29 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     }
 }
 
+private fun avatarTint(seed: String): Color {
+    val colors = longArrayOf(0xFF6D4AFF, 0xFF2F9E8F, 0xFFE0703A, 0xFF3A7BD5, 0xFFC2477F, 0xFF7A8B2E)
+    return Color(colors[(seed.hashCode() and 0x7fffffff) % colors.size])
+}
+
+/** Round avatar from the conversation title (no photos exist yet) with an optional online dot. */
+@Composable
+private fun ChatAvatar(title: String, size: Dp, online: Boolean, group: Boolean) {
+    val tint = avatarTint(title)
+    Box(Modifier.size(size)) {
+        Box(Modifier.fillMaxSize().clip(CircleShape).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            if (group) Icon(Icons.Filled.Groups, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+            else Text(title.trim().take(1).uppercase().ifBlank { "?" }, color = tint, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.38f).sp)
+        }
+        if (online) {
+            Box(
+                Modifier.size(size * 0.28f).align(Alignment.BottomEnd)
+                    .background(LocalOwlPalette.current.canvas, CircleShape).padding(2.dp).background(OwlGreen, CircleShape)
+            )
+        }
+    }
+}
+
 @Composable
 private fun ConversationRow(
     item: JSONObject,
@@ -4929,7 +4991,8 @@ private fun ConversationRow(
     onArchive: () -> Unit,
     onFavorite: () -> Unit,
     onFolder: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    online: Boolean = false
 ) {
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
@@ -4951,26 +5014,27 @@ private fun ConversationRow(
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            }
-            Spacer(Modifier.width(11.dp))
+            ChatAvatar(title, 50.dp, online && !isGroup, isGroup)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 15.sp, fontWeight = if (unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
                     if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (!folder.isNullOrBlank()) Text(folder, color = LocalOwlPalette.current.muted, fontSize = 9.sp, maxLines = 1)
-                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                    Spacer(Modifier.weight(1f))
+                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = if (unreadCount > 0) SignupViolet else LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(preview, color = LocalOwlPalette.current.muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
                     if (unreadCount > 0) {
-                        Surface(color = LocalOwlPalette.current.primary, shape = CircleShape) {
+                        Surface(color = SignupViolet, shape = CircleShape) {
                             Text(if (unreadCount > 99) "99+" else unreadCount.toString(),
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-                Text(preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
             }
             Box {
                 IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(48.dp)) {
@@ -4988,7 +5052,7 @@ private fun ConversationRow(
 }
 
 @Composable
-private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi) {
+private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi, chats: ApiResult? = null, openSettings: () -> Unit = {}) {
     // Profile is a first-class entry point, so handle the same authentication and username
     // gates as Chats and Calls instead of showing a generic "H" error state.
     if (account?.isUnauthorized == true) {
@@ -5027,35 +5091,52 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     }
 
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        val convList = chats?.json?.optJSONArray("conversations")
+        val convs = if (convList == null) emptyList() else (0 until convList.length()).mapNotNull { convList.optJSONObject(it) }
+        val groupCount = convs.count { it.optBoolean("is_group", false) }
+        val privateCount = convs.size - groupCount
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Brush.verticalGradient(listOf(SignupViolet, Color(0xFF4B2FCF))))
         ) {
-            Box(
-                Modifier.size(64.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_art),
-                    contentDescription = appText("HangOwler profile avatar", activeAppLanguage),
-                    modifier = Modifier.fillMaxSize().padding(5.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    displayName.ifBlank { appText("HangOwler member", activeAppLanguage) },
-                    color = LocalOwlPalette.current.ink,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-                Text("@${user.optString("username", "username-pending")}", color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(84.dp).border(3.dp, Color.White.copy(alpha = 0.9f), CircleShape).padding(4.dp).clip(CircleShape)) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_art),
+                        contentDescription = appText("HangOwler profile avatar", activeAppLanguage),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Text(displayName.ifBlank { appText("HangOwler member", activeAppLanguage) }, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("@${user.optString("username", "username-pending")}", color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                    Text(appText("Your email remains private", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(appText(status, activeAppLanguage), color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
                 }
+                if (bio.isNotBlank()) Text(bio, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 3)
+                if (convs.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf(privateCount to "Chats", groupCount to "Groups").forEach { (count, label) ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(count.toString(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text(appText(label, activeAppLanguage), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Surface(
+            onClick = openSettings,
+            color = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(20.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Filled.Settings, contentDescription = null, tint = SignupViolet)
+                Text(appText("Settings", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = LocalOwlPalette.current.muted)
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
