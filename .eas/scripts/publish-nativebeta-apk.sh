@@ -8,7 +8,7 @@ APK=${1:?usage: publish-nativebeta-apk.sh <nativebeta-release.apk>}
 ACCOUNT=${CLOUDFLARE_ACCOUNT_ID:-316ef76f207f29f188b160485f538f9f}
 NAMESPACE=eb0ad82fee6041099c56a995a934b2b1
 # Must match the NativeBeta release workflow and the verified EAS preview-1005 signer.
-EXPECTED_CERT=e892f1288a971555bd8712e9052332127be304628681af9db986743dbc2d0896
+EXPECTED_CERT=1890a40c73fe1aae6ff51644eeef39e1c9a797246c21ffae48d8edbf69ff459c
 CHUNK_SIZE=$((20 * 1024 * 1024))
 MAX_CHUNKS=64
 API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces/$NAMESPACE/values"
