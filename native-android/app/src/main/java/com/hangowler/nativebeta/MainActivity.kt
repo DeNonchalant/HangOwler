@@ -4054,6 +4054,10 @@ private fun SettingsPanel(
     var deviceActionBusy by remember { mutableStateOf(false) }
     var revokeOtherSessionsDialog by remember { mutableStateOf(false) }
     var showAppLockSettings by remember { mutableStateOf(false) }
+    LaunchedEffect(api) {
+        val status = runCatching { api.accountTwoFactorStatus() }.getOrNull()
+        if (status?.isSuccess == true) accountTwoFactorEnabled = status.json?.optBoolean("enabled", false) == true
+    }
     var appLockPin by remember { mutableStateOf("") }
     var appLockPinConfirm by remember { mutableStateOf("") }
     var appLockPassword by remember { mutableStateOf("") }
@@ -4062,6 +4066,12 @@ private fun SettingsPanel(
     var appLockPasswordVisible by remember { mutableStateOf(false) }
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
+    var accountTwoFactorEnabled by remember { mutableStateOf(false) }
+    var accountTwoFactorDialog by remember { mutableStateOf(false) }
+    var accountTwoFactorSecret by remember { mutableStateOf("") }
+    var accountTwoFactorCode by remember { mutableStateOf("") }
+    var accountTwoFactorError by remember { mutableStateOf<String?>(null) }
+    var accountTwoFactorBusy by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     var totpSetupSecret by remember { mutableStateOf<String?>(null) }
     var totpVerificationCode by remember { mutableStateOf("") }
@@ -4779,6 +4789,81 @@ private fun SettingsPanel(
                     Text(appText("Set up App Lock to enable immediate locking.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
             }
+        }
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Account two-factor authentication", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Protect account sign-in with an authenticator app. When disabled, sign-in works normally without a code. This is separate from App Lock.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (accountTwoFactorEnabled) appText("Two-factor authentication is on", activeAppLanguage) else appText("Two-factor authentication is off", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (accountTwoFactorEnabled) appText("An authenticator code is required at every new sign-in.", activeAppLanguage) else appText("No additional sign-in step is required.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = accountTwoFactorEnabled, enabled = !accountTwoFactorBusy, onCheckedChange = { turnOn ->
+                        scope.launch {
+                            accountTwoFactorBusy = true; accountTwoFactorError = null; accountTwoFactorCode = ""
+                            try {
+                                if (turnOn) {
+                                    val setup = api.beginAccountTwoFactorSetup()
+                                    if (setup.isSuccess) {
+                                        accountTwoFactorSecret = setup.json?.optString("secret").orEmpty()
+                                        accountTwoFactorDialog = accountTwoFactorSecret.isNotBlank()
+                                        if (!accountTwoFactorDialog) accountTwoFactorError = appText("Could not start authenticator setup.", activeAppLanguage)
+                                    } else accountTwoFactorError = localizedApiError(setup, activeAppLanguage)
+                                } else {
+                                    accountTwoFactorSecret = ""
+                                    accountTwoFactorDialog = true
+                                }
+                            } catch (failure: Exception) {
+                                accountTwoFactorError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+                            } finally { accountTwoFactorBusy = false }
+                        }
+                    })
+                }
+                accountTwoFactorError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
+            }
+        }
+        if (accountTwoFactorDialog) {
+            AlertDialog(
+                onDismissRequest = { if (!accountTwoFactorBusy) { accountTwoFactorDialog = false; accountTwoFactorCode = ""; accountTwoFactorError = null } },
+                title = { Text(if (accountTwoFactorEnabled) appText("Turn off account 2FA", activeAppLanguage) else appText("Set up account 2FA", activeAppLanguage)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (!accountTwoFactorEnabled) {
+                            Text(appText("Add this secret to your authenticator app, then enter the six-digit code to confirm setup.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                            Text(accountTwoFactorSecret, color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { GenUI.copy(accountTwoFactorSecret) }) { Text(appText("Copy setup key", activeAppLanguage)) }
+                        } else {
+                            Text(appText("Enter a current authenticator code to disable account sign-in verification.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        }
+                        OutlinedTextField(
+                            value = accountTwoFactorCode,
+                            onValueChange = { accountTwoFactorCode = it.filter(Char::isDigit).take(6); accountTwoFactorError = null },
+                            label = { Text(appText("Six-digit code", activeAppLanguage)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        accountTwoFactorError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = !accountTwoFactorBusy && accountTwoFactorCode.length == 6, onClick = {
+                        scope.launch {
+                            accountTwoFactorBusy = true; accountTwoFactorError = null
+                            try {
+                                val result = if (accountTwoFactorEnabled) api.disableAccountTwoFactor(accountTwoFactorCode) else api.enableAccountTwoFactor(accountTwoFactorCode)
+                                if (result.isSuccess) {
+                                    accountTwoFactorEnabled = !accountTwoFactorEnabled
+                                    accountTwoFactorDialog = false; accountTwoFactorSecret = ""; accountTwoFactorCode = ""
+                                } else accountTwoFactorError = localizedApiError(result, activeAppLanguage)
+                            } catch (failure: Exception) {
+                                accountTwoFactorError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+                            } finally { accountTwoFactorBusy = false }
+                        }
+                    }) { Text(if (accountTwoFactorEnabled) appText("Disable 2FA", activeAppLanguage) else appText("Verify and enable", activeAppLanguage)) }
+                },
+                dismissButton = { TextButton(enabled = !accountTwoFactorBusy, onClick = { accountTwoFactorDialog = false; accountTwoFactorCode = ""; accountTwoFactorError = null }) { Text(appText("Cancel", activeAppLanguage)) } }
+            )
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
