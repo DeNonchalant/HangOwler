@@ -484,9 +484,9 @@ function isNativeApkChunkManifest(value: any): boolean {
 /** Streams bounded KV values in order, keeping APK downloads below the 25 MiB/value limit. */
 function nativeApkChunksStream(env: Env, prefix: string, count: number, totalBytes: number, chunkSizeBytes: number, rangeStart = 0, rangeEnd = totalBytes - 1): ReadableStream<Uint8Array> | null {
   if (!env.APP_UPDATES_KV) return null;
-  // Start at the KV object containing the requested byte range. Starting at
-  // chunk zero for every 1 MiB HTTP range made later segments reread and discard
-  // an ever-growing prefix of the 58 MiB APK, causing mobile downloads to stall.
+  // Start at the KV object containing the requested byte range. This keeps
+  // every 1 MiB HTTP segment local to its relevant 20 MiB storage chunk and
+  // avoids rereading an ever-growing APK prefix on slower mobile connections.
   const firstChunk = Math.floor(rangeStart / chunkSizeBytes);
   let nextChunk = firstChunk;
   let absoluteOffset = firstChunk * chunkSizeBytes;
