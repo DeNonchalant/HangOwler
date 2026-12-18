@@ -1,5 +1,6 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
 # Release trigger: publish the verified NativeBeta APK through the in-app updater.
+# Signing gate: require the original 18:90... certificate before any Orion publication.
 
 on:
   # NativeBeta is release-only: every branch push builds and verifies the signed release APK.
