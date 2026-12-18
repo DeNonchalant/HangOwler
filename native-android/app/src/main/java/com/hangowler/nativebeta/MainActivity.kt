@@ -2946,7 +2946,7 @@ private val SignupViolet = Color(0xFF6D4AFF)
 private val SignupVioletLight = Color(0xFF8B6CFF)
 private val SignupAmber = Color(0xFFE0A02B)
 
-private enum class AuthScreen { Welcome, SignUpEmail, SignUpDetails, SignUpVerify, SignUpDone, SignIn }
+private enum class AuthScreen { Welcome, SignUpEmail, SignUpDetails, SignUpVerify, SignUpDone, SignIn, TwoFactor }
 private enum class UsernameCheckState { Idle, Checking, Available, Unavailable, Taken, Invalid, Reserved }
 private data class UsernameCheck(val state: UsernameCheckState, val message: String = "")
 
@@ -3292,6 +3292,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var verifySentAt by remember { mutableStateOf(0L) }
     var clock by remember { mutableStateOf(System.currentTimeMillis()) }
     var doneUsername by remember { mutableStateOf("") }
+    var twoFactorChallengeId by remember { mutableStateOf("") }
+    var twoFactorCode by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -3306,6 +3308,15 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     val usernameCheck = rememberUsernameCheck(api, if (screen == AuthScreen.SignUpDetails) username else "")
 
     fun clearMessages() { error = null; message = null; emailAlreadyRegistered = false; googleAccountMissing = false }
+    fun requireSecondFactorIfNeeded(result: ApiResult): Boolean {
+        if (result.isSuccess && result.json?.optBoolean("twoFactorRequired", false) == true) {
+            twoFactorChallengeId = result.json?.optString("challengeId").orEmpty()
+            twoFactorCode = ""
+            screen = AuthScreen.TwoFactor
+            return true
+        }
+        return false
+    }
 
     LaunchedEffect(screen, verifySentAt) {
         while (screen == AuthScreen.SignUpVerify) { clock = System.currentTimeMillis(); delay(1000) }
@@ -3493,6 +3504,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         val linked = api.signInWithFirebaseIdToken(token)
                         if (!linked.isSuccess) {
                             error = friendlyAuthMessage(linked, activeAppLanguage)
+                        } else if (requireSecondFactorIfNeeded(linked)) {
+                            // Finish account setup only after the required sign-in factor succeeds.
                         } else {
                             val pendingUsername = authPreferences.getString(PENDING_USERNAME_KEY, null)
                             val pendingEmail = authPreferences.getString(PENDING_EMAIL_KEY, null)
@@ -3547,7 +3560,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 val identifier = email.trim()
                 if (!SignupRules.isValidEmail(identifier)) {
                     val legacy = api.legacySignIn(identifier, password)
-                    if (legacy.isSuccess) refresh()
+                    if (legacy.isSuccess) { if (!requireSecondFactorIfNeeded(legacy)) refresh() }
                     else error = friendlyAuthMessage(legacy, activeAppLanguage)
                 } else {
                     // Prove ownership of a pre-Firebase email account first. The Worker
@@ -3603,6 +3616,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                 api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
                                 val linked = api.signInWithFirebaseIdToken(token)
                                 if (linked.isSuccess) {
+                                    if (requireSecondFactorIfNeeded(linked)) return@launch
                                     val pendingUsername = authPreferences.getString(PENDING_USERNAME_KEY, null)
                                     val pendingEmail = authPreferences.getString(PENDING_EMAIL_KEY, null)
                                     // A username chosen during signup belongs only to that exact
@@ -3896,6 +3910,42 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         }
                     }
 
+                    AuthScreen.TwoFactor -> {
+                        AuthHeading(
+                            appText("Two-step verification", activeAppLanguage),
+                            appText("Enter the six-digit code from your authenticator app to finish signing in.", activeAppLanguage)
+                        )
+                        AuthTextField(
+                            value = twoFactorCode,
+                            onValueChange = { twoFactorCode = it.filter(Char::isDigit).take(6); error = null },
+                            label = appText("Authenticator code", activeAppLanguage),
+                            enabled = !busy,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { /* Use the button below. */ })
+                        )
+                        if (error != null) AuthBanner(error!!, true)
+                        AuthPrimaryButton(
+                            if (busy) appText("Please wait…", activeAppLanguage) else appText("Verify and sign in", activeAppLanguage),
+                            onClick = {
+                                if (!busy && twoFactorCode.length == 6) scope.launch {
+                                    busy = true; error = null
+                                    try {
+                                        val verified = api.verifyAccountTwoFactor(twoFactorChallengeId, twoFactorCode)
+                                        if (verified.isSuccess) { twoFactorChallengeId = ""; twoFactorCode = ""; refresh() }
+                                        else error = friendlyAuthMessage(verified, activeAppLanguage)
+                                    } catch (failure: Exception) {
+                                        error = localizedExceptionError(failure, activeAppLanguage)
+                                    } finally { busy = false }
+                                }
+                            },
+                            enabled = !busy && twoFactorCode.length == 6
+                        )
+                        TextButton(onClick = {
+                            twoFactorChallengeId = ""; twoFactorCode = ""; password = ""; screen = AuthScreen.SignIn
+                        }, enabled = !busy) {
+                            Text(appText("Cancel sign in", activeAppLanguage), color = SignupViolet)
+                        }
+                    }
                     AuthScreen.SignIn -> {
                         val focus = remember { FocusRequester() }
                         LaunchedEffect(Unit) { if (email.isBlank()) { delay(350); runCatching { focus.requestFocus() } } }
