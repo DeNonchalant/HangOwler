@@ -1,5 +1,5 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
-# Release trigger: publish the verified NativeBeta APK through the in-app updater.
+# Release trigger: publish the verified NativeBeta APK through the in-app updater. Original OG signing key is mandatory.
 
 on:
   # NativeBeta is release-only: every branch push builds and verifies the signed release APK.
