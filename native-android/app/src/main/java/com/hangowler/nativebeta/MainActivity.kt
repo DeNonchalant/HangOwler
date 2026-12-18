@@ -77,6 +77,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline as NavChatOutlined
+import androidx.compose.material.icons.outlined.Explore as NavExploreOutlined
+import androidx.compose.material.icons.outlined.Event as NavEventOutlined
+import androidx.compose.material.icons.outlined.Groups as NavGroupsOutlined
+import androidx.compose.material.icons.outlined.PersonOutline as NavPersonOutlined
+import androidx.compose.material.icons.rounded.ChatBubble as NavChatRounded
+import androidx.compose.material.icons.rounded.Explore as NavExploreRounded
+import androidx.compose.material.icons.rounded.Event as NavEventRounded
+import androidx.compose.material.icons.rounded.Groups as NavGroupsRounded
+import androidx.compose.material.icons.rounded.Person as NavPersonRounded
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
@@ -1224,6 +1234,7 @@ private fun appTextCommonPart16(): Map<String, List<String>> = mapOf(
 )
 
 private fun appTextTPart98(): Map<String, List<String>> = mapOf(
+    "Audio" to listOf("Audio", "Sauti", "Audio", "صوت", "Áudio", "Audio", "语音", "語音", "음성", "音声"),
     "Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once." to listOf("Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once.", "Weka mojawapo ya misimbo ya urejeshaji ya herufi 10 uliyohifadhi ulipowasha uthibitishaji wa hatua mbili. Kila msimbo hutumika mara moja.", "Saisissez l’un des codes de récupération à 10 caractères enregistrés lors de l’activation de la vérification en deux étapes. Chaque code ne fonctionne qu’une fois.", "أدخل أحد رموز الاسترداد المكوّنة من 10 أحرف التي حفظتها عند تفعيل التحقق بخطوتين. يعمل كل رمز مرة واحدة فقط.", "Introduza um dos códigos de recuperação de 10 caracteres que guardou ao ativar a verificação em dois passos. Cada código funciona uma só vez.", "Introduce uno de los códigos de recuperación de 10 caracteres que guardaste al activar la verificación en dos pasos. Cada código funciona una sola vez.", "输入你在开启两步验证时保存的 10 位恢复码之一。每个恢复码只能使用一次。", "輸入你在開啟兩步驟驗證時儲存的 10 位復原碼之一。每個復原碼只能使用一次。", "2단계 인증을 켤 때 저장한 10자리 복구 코드 중 하나를 입력하세요. 각 코드는 한 번만 사용할 수 있습니다.", "2段階認証をオンにしたときに保存した10文字の復旧コードのいずれかを入力してください。各コードは1回だけ使えます。"),
     "Recovery code" to listOf("Recovery code", "Msimbo wa urejeshaji", "Code de récupération", "رمز الاسترداد", "Código de recuperação", "Código de recuperación", "恢复码", "復原碼", "복구 코드", "復旧コード"),
     "Use my authenticator app instead" to listOf("Use my authenticator app instead", "Tumia programu yangu ya uthibitishaji badala yake", "Utiliser plutôt mon application d’authentification", "استخدم تطبيق المصادقة بدلاً من ذلك", "Usar a minha aplicação autenticadora", "Usar mi aplicación de autenticación", "改用我的身份验证器应用", "改用我的驗證器 App", "대신 인증 앱 사용", "代わりに認証アプリを使う"),
@@ -1590,6 +1601,8 @@ private fun HangOwlerNativeApp(
                 // A conversation is a focused full-screen destination: hide the five-tab
                 // navigation while it is open, and restore it when the user returns to Chats.
                 if (openedConversation == null && account?.let { it.isSuccess && !it.usernameRequired } == true) {
+                  Column {
+                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(LocalOwlPalette.current.line))
                     NavigationBar(
                             modifier = Modifier.fillMaxWidth().height(68.dp),
                             containerColor = LocalOwlPalette.current.surface,
@@ -1598,14 +1611,14 @@ private fun HangOwlerNativeApp(
                             windowInsets = NavigationBarDefaults.windowInsets
                         ) {
                             BottomTabs.forEach { destination ->
-                                val icon = when (destination) {
-                                    Destination.Chats -> Icons.Filled.Chat
-                                    Destination.Discover -> Icons.Filled.Explore
-                                    Destination.Events -> Icons.Filled.Event
-                                    Destination.Groups -> Icons.Filled.Groups
-                                    else -> Icons.Filled.Person
-                                }
                                 val isSelected = selected.tab == destination
+                                val icon = when (destination) {
+                                    Destination.Chats -> if (isSelected) Icons.Rounded.NavChatRounded else Icons.Outlined.NavChatOutlined
+                                    Destination.Discover -> if (isSelected) Icons.Rounded.NavExploreRounded else Icons.Outlined.NavExploreOutlined
+                                    Destination.Events -> if (isSelected) Icons.Rounded.NavEventRounded else Icons.Outlined.NavEventOutlined
+                                    Destination.Groups -> if (isSelected) Icons.Rounded.NavGroupsRounded else Icons.Outlined.NavGroupsOutlined
+                                    else -> if (isSelected) Icons.Rounded.NavPersonRounded else Icons.Outlined.NavPersonOutlined
+                                }
                                 val iconScale by animateFloatAsState(
                                     targetValue = if (isSelected) 1.08f else 1f,
                                     animationSpec = tween(durationMillis = 190),
@@ -1631,6 +1644,7 @@ private fun HangOwlerNativeApp(
                                 )
                             }
                     }
+                  }
                 }
             },
         ) { padding ->
@@ -5903,6 +5917,7 @@ private fun ConversationDetail(
     var peerPresence by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
     var showGroupMembers by remember { mutableStateOf(false) }
+    var showPeerProfile by remember(conversationId) { mutableStateOf(false) }
     var groupInviteUsername by remember { mutableStateOf("") }
     var invitingGroupMember by remember { mutableStateOf(false) }
     var showGroupReport by remember { mutableStateOf(false) }
@@ -6267,6 +6282,26 @@ private fun ConversationDetail(
         }
     }
 
+    val presenceData = peerPresence?.json
+    val presenceVisible = peerPresence?.isSuccess == true && presenceData?.optBoolean("visible", false) == true
+    val presenceOnline = presenceVisible && presenceData?.optBoolean("online", false) == true
+    val peerStatus = presenceData?.optString("status").orEmpty()
+    val presenceLabel = when {
+        isGroup -> {
+            val members = groupMembersResult?.json?.optJSONArray("members")
+            val count = members?.length() ?: 0
+            if (groupMembersResult?.isSuccess == true) "$count members · HangOwler group" else "HangOwler group"
+        }
+        !presenceVisible -> "HangOwler conversation"
+        !presenceOnline -> "Offline"
+        peerStatus == "Busy" || peerStatus == "Idle" -> peerStatus
+        else -> "Active now"
+    }
+    val presenceColor = when {
+        isGroup || !presenceVisible || !presenceOnline || peerStatus == "Idle" -> LocalOwlPalette.current.muted
+        peerStatus == "Busy" -> LocalOwlPalette.current.danger
+        else -> OwlGreen
+    }
     Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
         Surface(color = LocalOwlPalette.current.surface, shadowElevation = 1.dp) {
             Row(
@@ -6276,42 +6311,26 @@ private fun ConversationDetail(
                 IconButton(onClick = onBack) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", activeAppLanguage), tint = LocalOwlPalette.current.ink)
                 }
-                Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                    Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
-                }
+                // Avatar and name open the profile card, the same way iOS Messages does.
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { showPeerProfile = true }.padding(vertical = 2.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                ChatAvatar(title, 42.dp, presenceOnline, isGroup)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-                    val presenceData = peerPresence?.json
-                    val presenceVisible = peerPresence?.isSuccess == true && presenceData?.optBoolean("visible", false) == true
-                    val presenceOnline = presenceVisible && presenceData?.optBoolean("online", false) == true
-                    val peerStatus = presenceData?.optString("status").orEmpty()
-                    val presenceLabel = when {
-                        isGroup -> {
-                            val members = groupMembersResult?.json?.optJSONArray("members")
-                            val count = members?.length() ?: 0
-                            if (groupMembersResult?.isSuccess == true) "$count members · HangOwler group" else "HangOwler group"
-                        }
-                        !presenceVisible -> "HangOwler conversation"
-                        !presenceOnline -> "Offline"
-                        peerStatus == "Busy" || peerStatus == "Idle" -> peerStatus
-                        else -> "Active now"
-                    }
-                    val presenceColor = when {
-                        isGroup || !presenceVisible || !presenceOnline || peerStatus == "Idle" -> LocalOwlPalette.current.muted
-                        peerStatus == "Busy" -> LocalOwlPalette.current.danger
-                        else -> OwlGreen
-                    }
+                    Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         if (!isGroup && presenceVisible) Box(Modifier.size(6.dp).clip(CircleShape).background(presenceColor))
                         Text(appText(presenceLabel, activeAppLanguage), color = presenceColor, fontSize = 11.sp)
                     }
                 }
+                }
                 val canStartChatCall = !isGroup && chatCallState.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)
                 IconButton(
                     onClick = { startChatCall(false) },
                     enabled = canStartChatCall,
-                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                    modifier = Modifier.size(42.dp).clip(CircleShape)
                         .background(if (canStartChatCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
                 ) {
                     Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", activeAppLanguage),
@@ -6320,7 +6339,7 @@ private fun ConversationDetail(
                 IconButton(
                     onClick = { startChatCall(true) },
                     enabled = canStartChatCall,
-                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                    modifier = Modifier.size(42.dp).clip(CircleShape)
                         .background(if (canStartChatCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
                 ) {
                     Icon(Icons.Filled.VideoCall, contentDescription = appText("Start video call", activeAppLanguage),
@@ -6544,22 +6563,28 @@ private fun ConversationDetail(
                         state = messageListState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                     items(visibleMessages, key = { it.optString("id") }) { message ->
                         val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
                         val mine = currentUserId.isNotBlank() && message.optString("sender_id") == currentUserId
                         Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Box {
+                                val bubbleShape = RoundedCornerShape(
+                                    topStart = 20.dp, topEnd = 20.dp,
+                                    bottomStart = if (mine) 20.dp else 6.dp,
+                                    bottomEnd = if (mine) 6.dp else 20.dp
+                                )
+                                val darkBubbles = LocalOwlPalette.current == OwlDarkPalette
+                                val outgoingBrush = Brush.linearGradient(
+                                    if (darkBubbles) listOf(Color(0xFF5B3FD9), Color(0xFF7A5CFF)) else listOf(Color(0xFF6D4AFF), Color(0xFF8A6DFF))
+                                )
                                 Surface(
-                                    color = if (mine) LocalOwlPalette.current.primary else LocalOwlPalette.current.surfaceAlt,
-                                    shape = RoundedCornerShape(
-                                        topStart = 19.dp, topEnd = 19.dp,
-                                        bottomStart = if (mine) 19.dp else 6.dp,
-                                        bottomEnd = if (mine) 6.dp else 19.dp
-                                    ),
+                                    color = if (mine) Color.Transparent else LocalOwlPalette.current.surfaceAlt,
+                                    shape = bubbleShape,
                                     border = if (mine) null else androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
-                                    modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
+                                    modifier = Modifier.widthIn(max = 300.dp).clip(bubbleShape)
+                                        .then(if (mine) Modifier.background(outgoingBrush) else Modifier).combinedClickable(
                                         onClick = { },
                                         onLongClick = {
                                             selectedMessage = message
@@ -7084,11 +7109,13 @@ private fun ConversationDetail(
                         },
                         modifier = Modifier.weight(1f),
                         placeholder = { Text(appText("Write a message…", activeAppLanguage), fontSize = 13.sp) },
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(24.dp),
                         maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = LocalOwlPalette.current.primary,
-                            unfocusedBorderColor = LocalOwlPalette.current.line
+                            focusedContainerColor = LocalOwlPalette.current.surfaceAlt,
+                            unfocusedContainerColor = LocalOwlPalette.current.surfaceAlt,
+                            focusedBorderColor = LocalOwlPalette.current.primary.copy(alpha = 0.55f),
+                            unfocusedBorderColor = Color.Transparent
                         )
                     )
                     Box {
@@ -7273,7 +7300,11 @@ private fun ConversationDetail(
                             }
                         },
                         modifier = Modifier.size(48.dp).clip(CircleShape).background(
-                            if ((draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending) LocalOwlPalette.current.primary else LocalOwlPalette.current.lilac
+                            androidx.compose.animation.animateColorAsState(
+                                targetValue = if ((draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending) Color(0xFF6D4AFF) else LocalOwlPalette.current.lilac,
+                                animationSpec = tween(durationMillis = 180),
+                                label = "send-button"
+                            ).value
                         )
                     ) {
                         if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
@@ -7286,6 +7317,41 @@ private fun ConversationDetail(
                 }
             }
         }
+    }
+    if (showPeerProfile) {
+        val canCall = !isGroup && chatCallState.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)
+        AlertDialog(
+            onDismissRequest = { showPeerProfile = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = LocalOwlPalette.current.surface,
+            title = null,
+            text = {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChatAvatar(title, 88.dp, presenceOnline, isGroup)
+                    Spacer(Modifier.height(6.dp))
+                    Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 2)
+                    Text(appText(presenceLabel, activeAppLanguage), color = presenceColor, fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            IconButton(
+                                onClick = { showPeerProfile = false; startChatCall(false) }, enabled = canCall,
+                                modifier = Modifier.size(54.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac)
+                            ) { Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", activeAppLanguage), tint = if (canCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted) }
+                            Text(appText("Audio", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            IconButton(
+                                onClick = { showPeerProfile = false; startChatCall(true) }, enabled = canCall,
+                                modifier = Modifier.size(54.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac)
+                            ) { Icon(Icons.Filled.VideoCall, contentDescription = appText("Start video call", activeAppLanguage), tint = if (canCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted) }
+                            Text(appText("Video", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPeerProfile = false }) { Text(appText("Done", activeAppLanguage), color = LocalOwlPalette.current.primary) } }
+        )
     }
     if (showLocationDialog) {
         AlertDialog(
