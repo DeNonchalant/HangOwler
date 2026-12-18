@@ -381,4 +381,4 @@ jobs:
             echo "Previous NativeBeta APK chunks were retired after the KV cache safety window."
           fi
 
-# NativeBeta release request: publish localized meetup chat card update through Orion [nativebeta-release]
+# NativeBeta release request: hide bottom navigation inside conversations through Orion [nativebeta-release]
