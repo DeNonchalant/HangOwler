@@ -5722,6 +5722,7 @@ private fun ConversationDetail(
     LaunchedEffect(conversationId, isGroup) {
         if (isGroup) {
             peerPresence = null
+            groupMembersResult = api.groupMembers(conversationId)
         } else {
             while (true) {
                 try {
@@ -5798,18 +5799,23 @@ private fun ConversationDetail(
                     val presenceOnline = presenceVisible && presenceData?.optBoolean("online", false) == true
                     val peerStatus = presenceData?.optString("status").orEmpty()
                     val presenceLabel = when {
+                        isGroup -> {
+                            val members = groupMembersResult?.json?.optJSONArray("members")
+                            val count = members?.length() ?: 0
+                            if (groupMembersResult?.isSuccess == true) "$count members · HangOwler group" else "HangOwler group"
+                        }
                         !presenceVisible -> "HangOwler conversation"
                         !presenceOnline -> "Offline"
                         peerStatus == "Busy" || peerStatus == "Idle" -> peerStatus
-                        else -> "Online"
+                        else -> "Active now"
                     }
                     val presenceColor = when {
-                        !presenceVisible || !presenceOnline || peerStatus == "Idle" -> LocalOwlPalette.current.muted
+                        isGroup || !presenceVisible || !presenceOnline || peerStatus == "Idle" -> LocalOwlPalette.current.muted
                         peerStatus == "Busy" -> LocalOwlPalette.current.danger
                         else -> OwlGreen
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        if (presenceVisible) Box(Modifier.size(6.dp).clip(CircleShape).background(presenceColor))
+                        if (!isGroup && presenceVisible) Box(Modifier.size(6.dp).clip(CircleShape).background(presenceColor))
                         Text(appText(presenceLabel, activeAppLanguage), color = presenceColor, fontSize = 11.sp)
                     }
                 }
@@ -6074,12 +6080,57 @@ private fun ConversationDetail(
                                     )
                                 ) {
                                     Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                                        if (isGroup && !mine) {
+                                            val senderLabel = message.optString("sender_display_name")
+                                                .ifBlank { message.optString("sender_username") }
+                                                .ifBlank { message.optString("display_name") }
+                                            if (senderLabel.isNotBlank()) {
+                                                Text(senderLabel, color = LocalOwlPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
                                         if (message.optString("reply_to_text").isNotBlank()) {
                                             Text(appText("Replying to: ", activeAppLanguage) + message.optString("reply_to_text").take(90),
-                                                color = LocalOwlPalette.current.primary, fontSize = 10.sp, maxLines = 1)
+                                                color = if (mine) Color.White.copy(alpha = 0.88f) else LocalOwlPalette.current.primary, fontSize = 10.sp, maxLines = 1)
                                         }
                                         val audioData = message.optString("attachment_data_url")
-                                        if (audioData.startsWith("data:audio/")) {
+                                        val eventLatitude = if (message.has("latitude")) message.optDouble("latitude", Double.NaN) else Double.NaN
+                                        val eventLongitude = if (message.has("longitude")) message.optDouble("longitude", Double.NaN) else Double.NaN
+                                        val hasEventLocation = eventLatitude.isFinite() && eventLongitude.isFinite() &&
+                                            eventLatitude in -90.0..90.0 && eventLongitude in -180.0..180.0
+                                        if (hasEventLocation) {
+                                            val venue = message.optString("location_name")
+                                                .ifBlank { message.optString("venue_name") }
+                                                .ifBlank { message.optString("event_title") }
+                                                .ifBlank { "Shared meetup location" }
+                                            Column(
+                                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                                    .background(if (mine) Color.White.copy(alpha = 0.14f) else LocalOwlPalette.current.canvas)
+                                                    .padding(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                                            ) {
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    Icon(Icons.Filled.LocationOn, contentDescription = null,
+                                                        tint = if (mine) Color.White else LocalOwlPalette.current.primary)
+                                                    Text(venue, color = if (mine) Color.White else LocalOwlPalette.current.ink,
+                                                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                                }
+                                                Text("$eventLatitude, $eventLongitude",
+                                                    color = if (mine) Color.White.copy(alpha = 0.82f) else LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        val mapUri = Uri.parse("geo:$eventLatitude,$eventLongitude?q=$eventLatitude,$eventLongitude(" + Uri.encode(venue) + ")")
+                                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, mapUri)) }
+                                                            .onFailure { sendError = appText("No map app is available to open this location.", activeAppLanguage) }
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                                        contentColor = if (mine) Color.White else LocalOwlPalette.current.primary
+                                                    )
+                                                ) {
+                                                    Text(appText("View Details", activeAppLanguage), fontSize = 11.sp)
+                                                }
+                                            }
+                                        } else if (audioData.startsWith("data:audio/")) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 IconButton(onClick = {
                                                     val messageId = message.optString("id")
