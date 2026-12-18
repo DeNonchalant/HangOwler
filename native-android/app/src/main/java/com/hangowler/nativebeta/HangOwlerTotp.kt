@@ -2,8 +2,15 @@ package com.hangowler.nativebeta
 
 import java.nio.ByteBuffer
 import java.security.SecureRandom
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
 import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 
 /**
  * RFC 6238 TOTP primitives for HangOwler's App Lock second-factor flow.
@@ -14,6 +21,9 @@ import javax.crypto.spec.SecretKeySpec
 internal object HangOwlerTotp {
     private const val BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
     private const val PERIOD_SECONDS = 30L
+    private const val KEYSTORE_ALIAS = "hangowler_app_lock_totp_v1"
+    private const val SECRET_CIPHERTEXT_KEY = "app_lock_totp_ciphertext"
+    private const val SECRET_IV_KEY = "app_lock_totp_iv"
 
     fun generateSecret(byteCount: Int = 20): String {
         require(byteCount in 16..64) { "TOTP secret must contain 16–64 random bytes." }
@@ -71,6 +81,61 @@ internal object HangOwlerTotp {
             (hash[offset + 3].toInt() and 0xff)
         val modulus = if (digits == 6) 1_000_000 else 100_000_000
         return (binary % modulus).toString().padStart(digits, '0')
+    }
+
+
+    /** Encrypts a TOTP secret with an Android Keystore AES-256-GCM key before persistence. */
+    fun saveSecret(context: android.content.Context, secret: String) {
+        decodeBase32(secret)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, keystoreKey())
+        val ciphertext = cipher.doFinal(secret.toByteArray(Charsets.UTF_8))
+        context.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString(SECRET_CIPHERTEXT_KEY, Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            .putString(SECRET_IV_KEY, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .apply()
+    }
+
+    /** Returns the decrypted secret only in memory; plaintext is never written to preferences. */
+    fun loadSecret(context: android.content.Context): String? {
+        val prefs = context.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+        val encrypted = prefs.getString(SECRET_CIPHERTEXT_KEY, null) ?: return null
+        val ivText = prefs.getString(SECRET_IV_KEY, null) ?: return null
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, keystoreKey(), GCMParameterSpec(128, Base64.decode(ivText, Base64.NO_WRAP)))
+            cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)).toString(Charsets.UTF_8).also(::decodeBase32)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun clearSecret(context: android.content.Context) {
+        context.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().remove(SECRET_CIPHERTEXT_KEY).remove(SECRET_IV_KEY).apply()
+        try {
+            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (store.containsAlias(KEYSTORE_ALIAS)) store.deleteEntry(KEYSTORE_ALIAS)
+        } catch (_: Exception) { /* A missing key is already equivalent to a cleared factor. */ }
+    }
+
+    private fun keystoreKey(): java.security.Key {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(KEYSTORE_ALIAS, null)
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                KEYSTORE_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
     }
 
     /** Accepts the current 30-second step and one adjacent step on either side for clock drift. */
