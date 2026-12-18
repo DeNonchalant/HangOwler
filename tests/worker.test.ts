@@ -1431,6 +1431,25 @@ test("nativebeta Orion serves exact byte ranges across stored KV chunk boundarie
   assert.equal(invalid.headers.get("content-range"), "bytes */8");
 });
 
+test("nativebeta Orion honors byte ranges and a BOM manifest on the legacy single-object feed", async () => {
+  const manifest = "\uFEFF" + JSON.stringify({ versionCode: 141, versionName: "2.0.141", sha256: "d".repeat(64), sizeBytes: 8 });
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? manifest : null;
+      return key === "nativebeta-latest.apk" ? new Response("12345678").body : null;
+    }
+  };
+  const env = makeEnv(fakeDb(), { APP_UPDATES_KV: kv }).env;
+  const ranged = await call(env, "/api/nativebeta/app-update/apk", { headers: { range: "bytes=2-5" } });
+  assert.equal(ranged.status, 206);
+  assert.equal(ranged.headers.get("content-range"), "bytes 2-5/8");
+  assert.equal(ranged.headers.get("content-length"), "4");
+  assert.equal(await ranged.text(), "3456");
+  const invalid = await call(env, "/api/nativebeta/app-update/apk", { headers: { range: "bytes=8-9" } });
+  assert.equal(invalid.status, 416);
+  assert.equal(invalid.headers.get("content-range"), "bytes */8");
+});
+
 test("nativebeta Orion rejects a chunkCount that disagrees with the size", async () => {
   const env = chunkedFixture({}, { chunkCount: 3 });
   assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);

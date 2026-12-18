@@ -723,7 +723,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     let legacySize: number | null = null;
     if (nativeManifestText) {
       try {
-        const legacyMetadata = JSON.parse(nativeManifestText.replace(/^\\uFEFF/, "").trim());
+        const legacyMetadata = JSON.parse(nativeManifestText.replace(/^\uFEFF/, "").trim());
         if (Number.isSafeInteger(legacyMetadata?.sizeBytes) && legacyMetadata.sizeBytes > 0) legacySize = legacyMetadata.sizeBytes;
       } catch { /* The normal manifest endpoint reports malformed metadata. */ }
     }
@@ -741,7 +741,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       return new Response(apk, { headers: nativebetaHeaders });
     }
     if (!legacySize) return error("Nativebeta APK size is unavailable for a byte-range request.", 503);
-    const match = /^bytes=(\\d+)-(\\d*)$/.exec(rangeHeader.trim());
+    const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
     if (!match) return new Response(null, { status: 416, headers: { "content-range": "bytes */" + legacySize, "cache-control": "no-store" } });
     const rangeStart = Number(match[1]);
     let rangeEnd = match[2] ? Number(match[2]) : legacySize - 1;
