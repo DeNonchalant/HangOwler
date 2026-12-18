@@ -117,7 +117,7 @@ async function createSessionToken(user: UserRow, request: Request, env: Env): Pr
 function base32Decode(value: string): Uint8Array {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0, buffer = 0; const out: number[] = [];
-  for (const char of value.toUpperCase().replace(/=+$/,"").replace(/\\s/g,"")) {
+  for (const char of value.toUpperCase().replace(/=+$/,"").replace(/\s/g,"")) {
     const n = alphabet.indexOf(char); if (n < 0) throw new Error("Invalid authenticator secret.");
     buffer = (buffer << 5) | n; bits += 5;
     if (bits >= 8) { bits -= 8; out.push((buffer >> bits) & 255); }
@@ -147,8 +147,11 @@ async function decryptAccountTotpSecret(value: string,jwtSecret: string): Promis
   } catch { return null; }
 }
 async function verifyAccountTotp(secret:string,code:string,timestamp=Date.now()):Promise<number|null> {
-  if(!/^\\d{6}$/.test(code))return null;
-  const key=await crypto.subtle.importKey("raw",base32Decode(secret),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
+  if(!/^\d{6}$/.test(code))return null;
+  const decodedSecret=base32Decode(secret);
+  const secretBuffer=new ArrayBuffer(decodedSecret.byteLength);
+  new Uint8Array(secretBuffer).set(decodedSecret);
+  const key=await crypto.subtle.importKey("raw",secretBuffer,{name:"HMAC",hash:"SHA-1"},false,["sign"]);
   const current=Math.floor(timestamp/30000);
   for(const counter of [current-1,current,current+1]){
     if(counter<0)continue; const msg=new Uint8Array(8);let n=counter;
@@ -861,7 +864,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (request.method === "POST" && path === "/api/auth/2fa/verify") {
     const input=await body(request),challengeId=typeof input?.challengeId==="string"?input.challengeId:"",code=typeof input?.code==="string"?input.code:"";
-    if(!/^[0-9a-f-]{36}$/i.test(challengeId)||!/^\\d{6}$/.test(code))return error("Enter the six-digit authenticator code.",400);
+    if(!/^[0-9a-f-]{36}$/i.test(challengeId)||!/^\d{6}$/.test(code))return error("Enter the six-digit authenticator code.",400);
     const sourceIp=request.headers.get("CF-Connecting-IP")||"unknown";
     if(!await consumeAuthThrottle(env,"account-2fa-verify",challengeId+"|"+sourceIp,5,300))return error("Too many verification attempts. Start sign-in again later.",429);
     const challenge=await env.DB.prepare("SELECT c.user_id,f.secret_ciphertext FROM auth_two_factor_challenges c JOIN account_two_factor f ON f.user_id=c.user_id WHERE c.id=? AND c.expires_at>? AND f.enabled=1").bind(challengeId,now()).first<{user_id:string;secret_ciphertext:string}>();
@@ -969,8 +972,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const loginResult = await issueAccountLogin(user, request, env);
     if (loginResult.status !== 200) return loginResult;
     const loginBody = await loginResult.json() as Record<string,unknown>;
+    const cookieHeader=loginResult.headers.get("set-cookie");
     return json({...loginBody,idToken:credentials.idToken,refreshToken:credentials.refreshToken},200,
-      Object.fromEntries(loginResult.headers.entries()));
+      cookieHeader ? {"set-cookie":cookieHeader} : {});
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
