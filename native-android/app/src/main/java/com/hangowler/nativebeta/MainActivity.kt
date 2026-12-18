@@ -3382,11 +3382,13 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     if (!signedIn.isSuccess || firebaseToken.isBlank()) {
                         error = friendlyAuthMessage(signedIn, activeAppLanguage)
                     } else {
-                        api.rememberFirebaseRefreshToken(firebaseRefreshToken)
                         val linked = api.signInWithFirebaseIdToken(firebaseToken)
                         if (!linked.isSuccess) {
                             error = friendlyAuthMessage(linked, activeAppLanguage)
                         } else {
+                            pendingFirebaseRefreshToken = firebaseRefreshToken
+                            if (requireSecondFactorIfNeeded(linked)) return@launch
+                            api.rememberFirebaseRefreshToken(firebaseRefreshToken)
                             // A brand-new Google account has no handle yet: refresh() routes it to the
                             // username screen, which can be retried without signing in with Google again.
                             refresh()
