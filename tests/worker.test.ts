@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { ChatRoom, DEFAULT_FIREBASE_API_KEY } from "../worker/index.ts";
+import { createHmac } from "node:crypto";
+import worker, { ChatRoom, DEFAULT_FIREBASE_API_KEY, normalizeRecoveryCode } from "../worker/index.ts";
 import { signToken, toBase64Url, verifyToken } from "../worker/auth.ts";
 
 const SECRET = "worker-test-secret";
@@ -14,7 +15,7 @@ const b64 = (value: unknown) => toBase64Url(encoder.encode(JSON.stringify(value)
 const idTokenFor = (project: string) => `${b64({ alg: "RS256" })}.${b64({ aud: project, iss: `https://securetoken.google.com/${project}` })}.sig`;
 
 type Row = Record<string, unknown>;
-type Rule = { match: RegExp; first?: (args: unknown[]) => Row | null | never; all?: (args: unknown[]) => Row[]; run?: (args: unknown[]) => void };
+type Rule = { match: RegExp; first?: (args: unknown[]) => Row | null | never; all?: (args: unknown[]) => Row[]; run?: (args: unknown[]) => void | { changes: number } };
 const owl: Row = { id: "11111111-1111-4111-8111-111111111111", username: "owl@example.com", public_username: "owl_one", display_name: "Owl", password_hash: "SECRET-HASH", password_salt: "SECRET-SALT", bio: "hi", created_at: "2026-01-01T00:00:00.000Z" };
 
 /** A tiny in-memory stand-in for D1 that routes statements by regular expression and records writes. */
@@ -40,7 +41,7 @@ function fakeDb(rules: Rule[] = []) {
       }
       return { results: [], success: true };
     },
-    run: async () => { writes.push({ sql, args }); find(sql, "run")?.run!(args); return { results: [], success: true, meta: { changes: 1 } }; },
+    run: async () => { writes.push({ sql, args }); const outcome = find(sql, "run")?.run!(args) as { changes?: number } | void; return { results: [], success: true, meta: { changes: outcome && typeof outcome === "object" && typeof outcome.changes === "number" ? outcome.changes : 1 } }; },
     __sql: sql, __args: args
   });
   return {
@@ -1628,4 +1629,125 @@ test("account creation failures are explained: duplicate email is 409, a databas
     assert.equal(fault.status, 503);
     assert.equal((await fault.json() as { code: string }).code, "account_create_failed");
   } finally { stub.restore(); }
+});
+
+
+// ---- Account two-factor authentication ----
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function totpNow(secret: string, offsetSteps = 0): string {
+  let bits = ""; for (const ch of secret) bits += B32.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Math.floor(Date.now() / 30000) + offsetSteps;
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(counter));
+  const digest = createHmac("sha1", key).update(msg).digest();
+  const offset = digest[digest.length - 1] & 15;
+  const value = ((digest[offset] & 127) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(value % 1000000).padStart(6, "0");
+}
+const CHALLENGE = "22222222-2222-4222-8222-222222222222";
+
+/** Runs real /2fa/setup so a genuine encrypted secret exists, and returns what later requests need. */
+async function twoFactorSetup() {
+  const db = fakeDb([userRule]);
+  const setup = await call(makeEnv(db).env, "/api/auth/2fa/setup", await authed({ method: "POST", body: "{}" }));
+  assert.equal(setup.status, 200);
+  const body = await setup.json() as { secret: string; otpauthUri: string };
+  const insert = db.writes.find((w) => /INSERT INTO account_two_factor /.test(w.sql))!;
+  return { secret: body.secret, uri: body.otpauthUri, ciphertext: insert.args[1] as string };
+}
+
+test("2FA setup returns a scannable otpauth URI and the manual secret", async () => {
+  const { secret, uri } = await twoFactorSetup();
+  assert.match(secret, /^[A-Z2-7]{32}$/);
+  assert.match(uri, /^otpauth:\/\/totp\/HangOwler:/);
+  assert.ok(uri.includes("secret=" + secret) && uri.includes("issuer=HangOwler"));
+});
+
+test("2FA enable verifies the authenticator code first and returns ten one-time recovery codes", async () => {
+  const { secret, ciphertext } = await twoFactorSetup();
+  const rules: Rule[] = [userRule, { match: /secret_ciphertext FROM account_two_factor WHERE user_id=\? AND enabled=0/, first: () => ({ secret_ciphertext: ciphertext }) }];
+  const wrong = await call(makeEnv(fakeDb(rules)).env, "/api/auth/2fa/enable", await authed({ method: "POST", body: JSON.stringify({ code: totpNow(secret, 5) }) }));
+  assert.equal(wrong.status, 401);
+  assert.equal(((await wrong.json()) as { recoveryCodes?: unknown }).recoveryCodes, undefined);
+
+  const db = fakeDb(rules);
+  const ok = await call(makeEnv(db).env, "/api/auth/2fa/enable", await authed({ method: "POST", body: JSON.stringify({ code: totpNow(secret) }) }));
+  assert.equal(ok.status, 200);
+  const result = await ok.json() as { enabled: boolean; recoveryCodes: string[] };
+  assert.equal(result.enabled, true);
+  assert.equal(result.recoveryCodes.length, 10);
+  assert.equal(new Set(result.recoveryCodes).size, 10);
+  for (const code of result.recoveryCodes) assert.match(code, /^[A-Z2-7]{5}-[A-Z2-7]{5}$/);
+  const inserted = db.writes.filter((w) => /INSERT INTO account_two_factor_recovery_codes/.test(w.sql));
+  assert.equal(inserted.length, 10);
+  // Only hashes are stored, never the plaintext code.
+  for (const row of inserted) for (const code of result.recoveryCodes) assert.ok(!row.args.includes(code) && !row.args.includes(code.replace("-", "")));
+});
+
+test("2FA sign-in challenge: wrong or expired code gets a clear message and no session", async () => {
+  const { secret, ciphertext } = await twoFactorSetup();
+  const rules: Rule[] = [{ match: /FROM auth_two_factor_challenges c JOIN account_two_factor f/, first: () => ({ user_id: owl.id, secret_ciphertext: ciphertext }) }, { match: /FROM users WHERE id=\?/, first: () => owl }];
+  const bad = await call(makeEnv(fakeDb(rules)).env, "/api/auth/2fa/verify", { method: "POST", body: JSON.stringify({ challengeId: CHALLENGE, code: totpNow(secret, 7) }) });
+  assert.equal(bad.status, 401);
+  assert.equal(bad.headers.get("set-cookie"), null);
+  assert.match(((await bad.json()) as { error: string }).error, /incorrect or expired/i);
+  const expired = await call(makeEnv(fakeDb([{ match: /FROM auth_two_factor_challenges c JOIN/, first: () => null }])).env, "/api/auth/2fa/verify", { method: "POST", body: JSON.stringify({ challengeId: CHALLENGE, code: "123456" }) });
+  assert.equal(expired.status, 401);
+  assert.match(((await expired.json()) as { error: string }).error, /expired/i);
+});
+
+test("2FA sign-in challenge: a valid authenticator code starts the session", async () => {
+  const { secret, ciphertext } = await twoFactorSetup();
+  const rules: Rule[] = [{ match: /FROM auth_two_factor_challenges c JOIN account_two_factor f/, first: () => ({ user_id: owl.id, secret_ciphertext: ciphertext }) }, { match: /FROM users WHERE id=\?/, first: () => owl }];
+  const ok = await call(makeEnv(fakeDb(rules)).env, "/api/auth/2fa/verify", { method: "POST", body: JSON.stringify({ challengeId: CHALLENGE, code: totpNow(secret) }) });
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get("set-cookie") ?? "", /HttpOnly/);
+});
+
+test("2FA recovery codes: normalized, single-use, and malformed input is rejected before any database work", async () => {
+  assert.equal(normalizeRecoveryCode("abcde-fghij"), "ABCDEFGHIJ");
+  assert.equal(normalizeRecoveryCode(" ABCDE FGHIJ "), "ABCDEFGHIJ");
+  assert.equal(normalizeRecoveryCode("ABCDE-FGHI1"), null); // 1 is not in the base32 alphabet
+  assert.equal(normalizeRecoveryCode("short"), null);
+  assert.equal(normalizeRecoveryCode(12345), null);
+
+  const challengeRule: Rule = { match: /FROM auth_two_factor_challenges c JOIN account_two_factor f/, first: () => ({ user_id: owl.id, secret_ciphertext: "unused" }) };
+  const send = (db: ReturnType<typeof fakeDb>, recoveryCode: string) => call(makeEnv(db).env, "/api/auth/2fa/verify", { method: "POST", body: JSON.stringify({ challengeId: CHALLENGE, recoveryCode }) });
+
+  const good = await send(fakeDb([challengeRule, { match: /FROM users WHERE id=\?/, first: () => owl }, { match: /UPDATE account_two_factor_recovery_codes SET used_at/, run: () => ({ changes: 1 }) }]), "abcde-fghij");
+  assert.equal(good.status, 200);
+  assert.match(good.headers.get("set-cookie") ?? "", /HttpOnly/);
+
+  const spent = await send(fakeDb([challengeRule, { match: /UPDATE account_two_factor_recovery_codes SET used_at/, run: () => ({ changes: 0 }) }]), "abcde-fghij");
+  assert.equal(spent.status, 401);
+  assert.equal(spent.headers.get("set-cookie"), null);
+  assert.match(((await spent.json()) as { error: string }).error, /not valid or was already used/i);
+
+  const db = fakeDb([challengeRule]);
+  const malformed = await send(db, "nope");
+  assert.equal(malformed.status, 400);
+  assert.equal(db.writes.filter((w) => /recovery_codes/.test(w.sql)).length, 0);
+});
+
+test("2FA disable accepts an authenticator code or a recovery code, then removes recovery codes", async () => {
+  const { secret, ciphertext } = await twoFactorSetup();
+  const enabledRule: Rule = { match: /secret_ciphertext FROM account_two_factor WHERE user_id=\? AND enabled=1/, first: () => ({ secret_ciphertext: ciphertext }) };
+  const wrong = await call(makeEnv(fakeDb([userRule, enabledRule])).env, "/api/auth/2fa/disable", await authed({ method: "POST", body: JSON.stringify({ code: totpNow(secret, 9) }) }));
+  assert.equal(wrong.status, 401);
+
+  const db = fakeDb([userRule, enabledRule]);
+  const ok = await call(makeEnv(db).env, "/api/auth/2fa/disable", await authed({ method: "POST", body: JSON.stringify({ code: totpNow(secret) }) }));
+  assert.equal(ok.status, 200);
+  assert.ok(db.writes.some((w) => /DELETE FROM account_two_factor_recovery_codes/.test(w.sql)));
+
+  const viaRecovery = fakeDb([userRule, enabledRule, { match: /UPDATE account_two_factor_recovery_codes SET used_at/, run: () => ({ changes: 1 }) }]);
+  const rec = await call(makeEnv(viaRecovery).env, "/api/auth/2fa/disable", await authed({ method: "POST", body: JSON.stringify({ recoveryCode: "ABCDE-FGHIJ" }) }));
+  assert.equal(rec.status, 200);
+  assert.ok(viaRecovery.writes.some((w) => /UPDATE account_two_factor SET enabled=0/.test(w.sql)));
+});
+
+test("2FA status reports whether it is on and how many recovery codes remain", async () => {
+  const db = fakeDb([userRule, { match: /SELECT enabled FROM account_two_factor WHERE user_id=\?/, first: () => ({ enabled: 1 }) }, { match: /COUNT\(\*\) AS remaining/, first: () => ({ remaining: 7 }) }]);
+  const response = await call(makeEnv(db).env, "/api/auth/2fa/status", await authed());
+  assert.deepEqual(await response.json(), { enabled: true, recoveryCodesRemaining: 7 });
 });

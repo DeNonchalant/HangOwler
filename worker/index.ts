@@ -161,6 +161,38 @@ async function verifyAccountTotp(secret:string,code:string,timestamp=Date.now())
     if(safeEqual(String(binary%1000000).padStart(6,"0"),code))return counter;
   } return null;
 }
+const RECOVERY_CODE_COUNT=10;
+const RECOVERY_ALPHABET="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+/** Accepts "abcde-fghij" style input; returns the canonical 10-character code or null. */
+export function normalizeRecoveryCode(value:unknown):string|null{
+  if(typeof value!=="string")return null;
+  const compact=value.toUpperCase().replace(/[\s-]/g,"");
+  return /^[A-Z2-7]{10}$/.test(compact)?compact:null;
+}
+function newRecoveryCode():string{
+  const bytes=crypto.getRandomValues(new Uint8Array(10));let out="";
+  for(const b of bytes)out+=RECOVERY_ALPHABET[b&31];
+  return out;
+}
+export function formatRecoveryCode(code:string):string{return code.slice(0,5)+"-"+code.slice(5);}
+async function recoveryCodeHash(secret:string,userId:string,code:string):Promise<string>{
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("HangOwler 2FA recovery v1:"+secret+":"+userId+":"+code));
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+/** Builds statements that replace a user's recovery codes; returns the plaintext codes to show once. */
+async function replaceRecoveryCodeStatements(env:Env,userId:string):Promise<{codes:string[];statements:D1PreparedStatement[]}>{
+  const codes=Array.from({length:RECOVERY_CODE_COUNT},newRecoveryCode);
+  const created=now();
+  const statements:D1PreparedStatement[]=[env.DB.prepare("DELETE FROM account_two_factor_recovery_codes WHERE user_id=?").bind(userId)];
+  for(const code of codes)statements.push(env.DB.prepare("INSERT INTO account_two_factor_recovery_codes (id,user_id,code_hash,created_at) VALUES (?,?,?,?)").bind(id(),userId,await recoveryCodeHash(env.JWT_SECRET,userId,code),created));
+  return {codes:codes.map(formatRecoveryCode),statements};
+}
+/** Atomically spends one unused recovery code. */
+async function consumeRecoveryCode(env:Env,userId:string,code:string):Promise<boolean>{
+  const hash=await recoveryCodeHash(env.JWT_SECRET,userId,code);
+  const spent=await env.DB.prepare("UPDATE account_two_factor_recovery_codes SET used_at=? WHERE user_id=? AND code_hash=? AND used_at IS NULL").bind(now(),userId,hash).run();
+  return (spent.meta?.changes??0)===1;
+}
 async function issueAccountLogin(user:UserRow,request:Request,env:Env):Promise<Response>{
   try {
     const factor=await env.DB.prepare("SELECT 1 AS enabled FROM account_two_factor WHERE user_id=? AND enabled=1").bind(user.id).first<{enabled:number}>();
@@ -956,17 +988,23 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (request.method === "POST" && path === "/api/auth/2fa/verify") {
     const input=await body(request),challengeId=typeof input?.challengeId==="string"?input.challengeId:"",code=typeof input?.code==="string"?input.code:"";
-    if(!/^[0-9a-f-]{36}$/i.test(challengeId)||!/^\d{6}$/.test(code))return error("Enter the six-digit authenticator code.",400);
+    const recoveryCode=input?.recoveryCode===undefined?null:normalizeRecoveryCode(input.recoveryCode);
+    if(input?.recoveryCode!==undefined&&!recoveryCode)return error("Enter the 10-character recovery code exactly as it was shown.",400);
+    if(!/^[0-9a-f-]{36}$/i.test(challengeId)||(!recoveryCode&&!/^\d{6}$/.test(code)))return error("Enter the six-digit authenticator code.",400);
     const sourceIp=request.headers.get("CF-Connecting-IP")||"unknown";
     if(!await consumeAuthThrottle(env,"account-2fa-verify-ip",sourceIp,30,300))return error("Too many verification attempts from this network. Wait a few minutes and try again.",429);
     if(!await consumeAuthThrottle(env,"account-2fa-verify",challengeId+"|"+sourceIp,5,300))return error("Too many verification attempts. Start sign-in again later.",429);
     const challenge=await env.DB.prepare("SELECT c.user_id,f.secret_ciphertext FROM auth_two_factor_challenges c JOIN account_two_factor f ON f.user_id=c.user_id WHERE c.id=? AND c.expires_at>? AND f.enabled=1").bind(challengeId,now()).first<{user_id:string;secret_ciphertext:string}>();
     if(!challenge)return error("This sign-in verification expired. Sign in again.",401);
-    const secret=await decryptAccountTotpSecret(challenge.secret_ciphertext,env.JWT_SECRET);
-    if(!secret)return error("Account verification is unavailable. Contact support.",503);
-    const counter=await verifyAccountTotp(secret,code);if(counter===null)return error("That authenticator code is incorrect. Try the current code.",401);
-    const consumed=await env.DB.prepare("UPDATE account_two_factor SET last_counter=? WHERE user_id=? AND enabled=1 AND last_counter<?").bind(counter,challenge.user_id,counter).run();
-    if((consumed.meta?.changes??0)!==1)return error("That authenticator code has already been used. Wait for a new code.",401);
+    if(recoveryCode){
+      if(!await consumeRecoveryCode(env,challenge.user_id,recoveryCode))return error("That recovery code is not valid or was already used.",401);
+    }else{
+      const secret=await decryptAccountTotpSecret(challenge.secret_ciphertext,env.JWT_SECRET);
+      if(!secret)return error("Account verification is unavailable. Contact support.",503);
+      const counter=await verifyAccountTotp(secret,code);if(counter===null)return error("That authenticator code is incorrect or expired. Check the current code in your authenticator app and that your phone's clock is set automatically.",401);
+      const consumed=await env.DB.prepare("UPDATE account_two_factor SET last_counter=? WHERE user_id=? AND enabled=1 AND last_counter<?").bind(counter,challenge.user_id,counter).run();
+      if((consumed.meta?.changes??0)!==1)return error("That authenticator code has already been used. Wait for the next code.",401);
+    }
     await env.DB.prepare("DELETE FROM auth_two_factor_challenges WHERE id=?").bind(challengeId).run();
     const user=await env.DB.prepare("SELECT id,username,public_username,display_name,password_hash,password_salt,bio,profile_visibility,status,created_at FROM users WHERE id=?").bind(challenge.user_id).first<UserRow>();
     if(!user)return error("Account not found.",401);
@@ -976,7 +1014,12 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET" && path === "/api/auth/2fa/status") {
     const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
     const factor=await env.DB.prepare("SELECT enabled FROM account_two_factor WHERE user_id=?").bind(user.id).first<{enabled:number}>();
-    return json({enabled:factor?.enabled===1});
+    let recoveryCodesRemaining=0;
+    if(factor?.enabled===1){
+      const left=await env.DB.prepare("SELECT COUNT(*) AS remaining FROM account_two_factor_recovery_codes WHERE user_id=? AND used_at IS NULL").bind(user.id).first<{remaining:number}>();
+      recoveryCodesRemaining=Number(left?.remaining??0);
+    }
+    return json({enabled:factor?.enabled===1,recoveryCodesRemaining});
   }
   if (request.method === "POST" && path === "/api/auth/2fa/setup") {
     const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
@@ -995,7 +1038,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const secret=row?await decryptAccountTotpSecret(row.secret_ciphertext,env.JWT_SECRET):null;
     if(!secret)return error("Start authenticator setup first.",409);
     const counter=await verifyAccountTotp(secret,code);if(counter===null)return error("That authenticator code is incorrect.",401);
-    await env.DB.prepare("UPDATE account_two_factor SET enabled=1,last_counter=? WHERE user_id=? AND enabled=0").bind(counter,user.id).run();
+    const recovery=await replaceRecoveryCodeStatements(env,user.id);
+    const results=await env.DB.batch([env.DB.prepare("UPDATE account_two_factor SET enabled=1,last_counter=? WHERE user_id=? AND enabled=0").bind(counter,user.id),...recovery.statements]);
+    if(((results[0] as {meta?:{changes?:number}}).meta?.changes??0)!==1)return error("Two-factor setup was already completed. Refresh and try again.",409);
     // Enabling account 2FA signs out other devices so an already-open session cannot bypass
     // the newly enabled sign-in requirement. Keep the device that completed setup signed in.
     const currentSessionId=tokenSessionId(cookieValue(request,SESSION_COOKIE));
@@ -1005,17 +1050,25 @@ async function route(request: Request, env: Env): Promise<Response> {
         .bind(now(),user.id,currentSessionId,now()).run();
       revokedSessions=revoked.meta?.changes??0;
     }
-    return json({enabled:true,revokedSessions});
+    return json({enabled:true,revokedSessions,recoveryCodes:recovery.codes});
   }
   if (request.method === "POST" && path === "/api/auth/2fa/disable") {
     const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
     const input=await body(request),code=typeof input?.code==="string"?input.code:"";
     const row=await env.DB.prepare("SELECT secret_ciphertext FROM account_two_factor WHERE user_id=? AND enabled=1").bind(user.id).first<{secret_ciphertext:string}>();
     const secret=row?await decryptAccountTotpSecret(row.secret_ciphertext,env.JWT_SECRET):null;
-    const counter=secret?await verifyAccountTotp(secret,code):null;
-    if(counter===null)return error("Enter a valid current authenticator code to disable 2FA.",401);
-    const changed=await env.DB.prepare("UPDATE account_two_factor SET enabled=0,secret_ciphertext='',last_counter=? WHERE user_id=? AND enabled=1 AND last_counter<?").bind(counter,user.id,counter).run();
-    if((changed.meta?.changes??0)!==1)return error("That authenticator code has already been used.",401);
+    const recoveryCode=input?.recoveryCode===undefined?null:normalizeRecoveryCode(input.recoveryCode);
+    if(!row)return error("Two-factor authentication is not enabled.",409);
+    if(recoveryCode){
+      if(!await consumeRecoveryCode(env,user.id,recoveryCode))return error("That recovery code is not valid or was already used.",401);
+      await env.DB.prepare("UPDATE account_two_factor SET enabled=0,secret_ciphertext='',last_counter=-1 WHERE user_id=? AND enabled=1").bind(user.id).run();
+    }else{
+      const counter=secret?await verifyAccountTotp(secret,code):null;
+      if(counter===null)return error("Enter a valid current authenticator code to disable 2FA.",401);
+      const changed=await env.DB.prepare("UPDATE account_two_factor SET enabled=0,secret_ciphertext='',last_counter=? WHERE user_id=? AND enabled=1 AND last_counter<?").bind(counter,user.id,counter).run();
+      if((changed.meta?.changes??0)!==1)return error("That authenticator code has already been used.",401);
+    }
+    await env.DB.prepare("DELETE FROM account_two_factor_recovery_codes WHERE user_id=?").bind(user.id).run();
     await env.DB.prepare("DELETE FROM auth_two_factor_challenges WHERE user_id=?").bind(user.id).run();
     return json({enabled:false});
   }
