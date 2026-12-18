@@ -2056,11 +2056,7 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation, onNewChat)
                 }
             }
-            Destination.Discover -> FeatureEmptyPanel(
-                Icons.Filled.Explore,
-                appText("Discover is on its way", appLanguage),
-                appText("Late-night spots and people nearby will appear here once this feature is ready. Nothing is shown until it is real.", appLanguage)
-            )
+            Destination.Discover -> DiscoverPanel()
             Destination.Events -> FeatureEmptyPanel(
                 Icons.Filled.Event,
                 appText("Events are on their way", appLanguage),
@@ -5056,6 +5052,129 @@ private fun ConversationRow(
 }
 
 @Composable
+
+@Composable
+private fun DiscoverPanel() {
+    var filters by rememberSaveable { mutableStateOf(false) }
+    var map by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("All") }
+    var vibe by rememberSaveable { mutableStateOf("Chill") }
+    var noise by rememberSaveable { mutableStateOf("Moderate") }
+    var hours by rememberSaveable { mutableStateOf("Open Now") }
+    var activity by rememberSaveable { mutableFloatStateOf(70f) }
+    var distance by rememberSaveable { mutableFloatStateOf(10f) }
+    val purple = Color(0xFF6D4AFF)
+    val ink = LocalOwlPalette.current.ink
+    val muted = LocalOwlPalette.current.muted
+    val surface = LocalOwlPalette.current.surface
+    val venues = listOf("Moonlight Café" to "Cafes · Chill · 4.6 ★", "Night Owl Lounge" to "Live Music · Social · 4.5 ★", "Pixel Arcade" to "Arcades · Gaming · 4.6 ★", "Late Night Diner" to "Diners · Foodie · 4.4 ★")
+    Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
+        if (filters) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { filters = false }) { Icon(Icons.Filled.ArrowBack, null) }
+                Text("Filter Discoveries", Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                TextButton(onClick = { hours = "Any time"; vibe = "Any"; noise = "Any"; activity = 0f; distance = 25f }) { Text("Reset", color = purple) }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Hours", color = ink, fontWeight = FontWeight.Bold)
+                listOf("Open Now", "24/7 Only", "Open past 2:00 AM", "Open past 4:00 AM").forEach { item -> FilterChip(selected = hours == item, onClick = { hours = item }, label = { Text(item) }) }
+                Divider()
+                Text("Vibe / Activity", color = ink, fontWeight = FontWeight.Bold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Chill", "Party", "Study", "Gaming", "Music", "Foodie", "Social").forEach { item -> FilterChip(selected = vibe == item, onClick = { vibe = item }, label = { Text(item) }) }
+                }
+                Divider()
+                Text("Atmosphere / Noise", color = ink, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("Quiet", "Moderate", "Loud", "Very Loud").forEach { item -> FilterChip(selected = noise == item, onClick = { noise = item }, label = { Text(item) }) }
+                }
+                Text("Night-Owl Activity Level: " + activity.toInt() + "%+", color = ink, fontWeight = FontWeight.Bold)
+                Slider(value = activity, onValueChange = { activity = it }, valueRange = 0f..100f)
+                Text("Distance: Up to " + distance.toInt() + " km", color = ink, fontWeight = FontWeight.Bold)
+                Slider(value = distance, onValueChange = { distance = it }, valueRange = 1f..25f)
+            }
+            Button(onClick = { filters = false }, Modifier.fillMaxWidth().padding(16.dp).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text("Show Night-Owl Spots") }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Discover", Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 25.sp)
+                IconButton(onClick = { map = !map }) { Icon(Icons.Filled.Explore, "Map view", tint = purple) }
+                IconButton(onClick = { filters = true }) { Icon(Icons.Filled.Settings, "Filters", tint = purple) }
+            }
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text(if (map) "Search places near you…" else "Where are you hanging out tonight?") }, leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(18.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("All", "Cafes", "Bars & Diners", "Live Music", "Arcades", "Night Markets").forEach { item -> FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) }) }
+            }
+            if (map) {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF202A3A))) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val road = Color(0xFF526078)
+                        for (i in 1..8) {
+                            drawLine(road, Offset(size.width * i / 9f, 0f), Offset(size.width * i / 9f, size.height), 2.dp.toPx())
+                            drawLine(road, Offset(0f, size.height * i / 9f), Offset(size.width, size.height * i / 9f), 2.dp.toPx())
+                        }
+                    }
+                    Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
+                        Text("Map & Live Hotspots", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Illustrative map · live location data not connected", color = Color.LightGray, fontSize = 11.sp)
+                    }
+                    listOf("12 owls", "28 owls", "9 owls").forEachIndexed { i, label ->
+                        Surface(color = purple, shape = RoundedCornerShape(18.dp), modifier = Modifier.align(listOf(Alignment.CenterStart, Alignment.Center, Alignment.BottomEnd)[i]).padding(16.dp)) { Text(label, color = Color.White, modifier = Modifier.padding(10.dp), fontWeight = FontWeight.Bold) }
+                    }
+                    Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), color = surface, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Moonlight Café · Preview", color = ink, fontWeight = FontWeight.Bold)
+                            Text("Sample rating · live check-ins unavailable", color = muted, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = {}) { Text("Get Directions") }
+                                Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text("Join Hangout") }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Happening Right Now · Active Hotspots", color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Sample venue cards — live hotspot data is not connected.", color = muted, fontSize = 11.sp)
+                    venues.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { venue ->
+                                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(surface).padding(10.dp)) {
+                                    Box(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(purple, Color(0xFF241A48))))) { Icon(Icons.Filled.Explore, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(34.dp)) }
+                                    Spacer(Modifier.height(7.dp))
+                                    Text(venue.first, color = ink, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(venue.second, color = muted, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
+                    Text("Curated Late-Night Guides", color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Surface(color = Color(0xFF241A48), shape = RoundedCornerShape(18.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Explore, null, tint = Color.White, modifier = Modifier.size(36.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Top Late-Night Spots in Your City", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("Eat · Drink · Hang Out", color = Color.LightGray, fontSize = 12.sp)
+                            }
+                            Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
+                        }
+                    }
+                    Text("Trending Nearby", color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    venues.take(3).forEach { venue ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Explore, null, tint = purple)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) { Text(venue.first, color = ink, fontWeight = FontWeight.SemiBold); Text(venue.second, color = muted, fontSize = 11.sp) }
+                            Text("Preview", color = purple, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi, chats: ApiResult? = null, openSettings: () -> Unit = {}) {
     // Profile is a first-class entry point, so handle the same authentication and username
     // gates as Chats and Calls instead of showing a generic "H" error state.
