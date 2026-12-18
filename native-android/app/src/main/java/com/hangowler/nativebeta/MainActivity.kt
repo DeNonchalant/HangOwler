@@ -285,9 +285,24 @@ class MainActivity : FragmentActivity() {
     private var screenOffReceiver: BroadcastReceiver? = null
     private fun appLockAvailable(): Boolean = true
 
+    private fun setAppLockWindowProtection(enabled: Boolean) {
+        if (enabled) {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE
+            )
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     // Unlock is handled by HangOwler's own PIN screen, never by the phone's lock screen.
+    // FLAG_SECURE also hides the locked app snapshot from screenshots and the Recents screen.
     private fun requestAppUnlock() {
-        if (appLockEnabledState.value) appLockedState.value = true
+        if (appLockEnabledState.value) {
+            appLockedState.value = true
+            setAppLockWindowProtection(true)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -306,6 +321,7 @@ class MainActivity : FragmentActivity() {
                 if (intent?.action == Intent.ACTION_SCREEN_OFF && appLockEnabledState.value &&
                     securityPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) {
                     appLockedState.value = true
+                    setAppLockWindowProtection(true)
                 }
             }
         }
@@ -323,6 +339,7 @@ class MainActivity : FragmentActivity() {
                 securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)
             })
         appLockedState.value = appLockEnabledState.value
+        setAppLockWindowProtection(appLockedState.value)
         OrionUpdateScheduler.schedule(this)
         setContent {
             HangOwlerNativeApp(
@@ -336,6 +353,7 @@ class MainActivity : FragmentActivity() {
                             securityPrefs.edit().putBoolean("app_lock_enabled", false).apply()
                             appLockEnabledState.value = false
                             appLockedState.value = false
+                            setAppLockWindowProtection(false)
                         } else if (if (securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") == "password") {
                             securityPrefs.contains(APP_LOCK_PASSWORD_KEY) && securityPrefs.contains(APP_LOCK_PASSWORD_SALT_KEY)
                         } else {
@@ -344,12 +362,19 @@ class MainActivity : FragmentActivity() {
                             securityPrefs.edit().putBoolean("app_lock_enabled", true).apply()
                             appLockEnabledState.value = true
                             appLockedState.value = true
+                            setAppLockWindowProtection(true)
                         }
                     }
                 },
                 onUnlockRequest = { requestAppUnlock() },
-                onUnlockSuccess = { appLockedState.value = false },
-                onLockNow = { appLockedState.value = true }
+                onUnlockSuccess = {
+                    appLockedState.value = false
+                    setAppLockWindowProtection(false)
+                },
+                onLockNow = {
+                    appLockedState.value = true
+                    setAppLockWindowProtection(true)
+                }
             )
         }
     }
@@ -363,6 +388,7 @@ class MainActivity : FragmentActivity() {
         val lockPrefs = getSharedPreferences("hangowler_security_preferences", MODE_PRIVATE)
         if (appLockEnabledState.value && lockPrefs.getBoolean(APP_LOCK_ON_SCREEN_OFF_KEY, true)) {
             appLockedState.value = true
+            setAppLockWindowProtection(true)
         }
         super.onStop()
     }
