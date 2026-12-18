@@ -198,35 +198,73 @@ object OrionUpdateEngine {
                     connection.setRequestProperty("Range", "bytes=$startByte-$endByte")
                     val status = connection.responseCode
                     if (status in 500..599) throw IOException("APK segment request failed (HTTP $status).")
-                    if (status != 206) throw SecurityException("The update server did not honor the requested APK range.")
-                    val expectedLength = endByte - startByte + 1L
-                    val expectedRange = "bytes $startByte-$endByte/${release.sizeBytes}"
-                    if (connection.getHeaderField("Content-Range") != expectedRange ||
-                        (connection.contentLengthLong >= 0L && connection.contentLengthLong != expectedLength)) {
-                        throw SecurityException("The APK segment range or size did not match the release manifest.")
-                    }
-                    var segmentBytes = 0L
-                    connection.inputStream.use { input ->
-                        FileOutputStream(segment).use { output ->
-                            val buffer = ByteArray(32 * 1024)
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                segmentBytes += count
-                                if (segmentBytes > expectedLength) throw SecurityException("An APK segment exceeded its requested size.")
-                                output.write(buffer, 0, count)
+                    if (status == HttpURLConnection.HTTP_OK) {
+                        // Some CDN/cache paths ignore Range and return the complete APK (200).
+                        // Accept that response only as a full replacement, never append it to a
+                        // partially downloaded file. The final SHA-256 and signer checks still run.
+                        var fullBytes = 0L
+                        connection.readTimeout = 120000
+                        connection.inputStream.use { input ->
+                            FileOutputStream(segment).use { output ->
+                                val buffer = ByteArray(32 * 1024)
+                                while (true) {
+                                    coroutineContext.ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    fullBytes += count
+                                    if (fullBytes > release.sizeBytes || fullBytes > MAX_APK_BYTES) {
+                                        throw SecurityException("The full APK response exceeded the release manifest size.")
+                                    }
+                                    output.write(buffer, 0, count)
+                                }
+                                output.fd.sync()
                             }
+                        }
+                        if (fullBytes != release.sizeBytes) {
+                            throw IOException("The server returned an incomplete full APK; retrying the download.")
+                        }
+                        if (apk.exists() && !apk.delete()) {
+                            throw IOException("Could not replace the incomplete APK download.")
+                        }
+                        FileOutputStream(apk).use { output ->
+                            segment.inputStream().use { input -> input.copyTo(output) }
                             output.fd.sync()
                         }
+                        segment.delete()
+                        received = fullBytes
+                    } else {
+                        if (status != HttpURLConnection.HTTP_PARTIAL) {
+                            throw SecurityException("The update server did not honor the requested APK range (HTTP $status).")
+                        }
+                        val expectedLength = endByte - startByte + 1L
+                        val expectedRange = "bytes $startByte-$endByte/${release.sizeBytes}"
+                        if (connection.getHeaderField("Content-Range") != expectedRange ||
+                            (connection.contentLengthLong >= 0L && connection.contentLengthLong != expectedLength)) {
+                            throw SecurityException("The APK segment range or size did not match the release manifest.")
+                        }
+                        var segmentBytes = 0L
+                        connection.inputStream.use { input ->
+                            FileOutputStream(segment).use { output ->
+                                val buffer = ByteArray(32 * 1024)
+                                while (true) {
+                                    coroutineContext.ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    segmentBytes += count
+                                    if (segmentBytes > expectedLength) throw SecurityException("An APK segment exceeded its requested size.")
+                                    output.write(buffer, 0, count)
+                                }
+                                output.fd.sync()
+                            }
+                        }
+                        if (segmentBytes != expectedLength) throw IOException("An APK segment ended early; retrying only that segment.")
+                        FileOutputStream(apk, true).use { output ->
+                            segment.inputStream().use { input -> input.copyTo(output) }
+                            output.fd.sync()
+                        }
+                        segment.delete()
+                        received += expectedLength
                     }
-                    if (segmentBytes != expectedLength) throw IOException("An APK segment ended early; retrying only that segment.")
-                    FileOutputStream(apk, true).use { output ->
-                        segment.inputStream().use { input -> input.copyTo(output) }
-                        output.fd.sync()
-                    }
-                    segment.delete()
-                    received += expectedLength
                     val progress = ((received * 100L) / release.sizeBytes).toInt().coerceIn(0, 99)
                     if (progress != lastProgress) {
                         lastProgress = progress
