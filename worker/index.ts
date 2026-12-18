@@ -866,6 +866,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input=await body(request),challengeId=typeof input?.challengeId==="string"?input.challengeId:"",code=typeof input?.code==="string"?input.code:"";
     if(!/^[0-9a-f-]{36}$/i.test(challengeId)||!/^\d{6}$/.test(code))return error("Enter the six-digit authenticator code.",400);
     const sourceIp=request.headers.get("CF-Connecting-IP")||"unknown";
+    if(!await consumeAuthThrottle(env,"account-2fa-verify-ip",sourceIp,30,300))return error("Too many verification attempts from this network. Wait a few minutes and try again.",429);
     if(!await consumeAuthThrottle(env,"account-2fa-verify",challengeId+"|"+sourceIp,5,300))return error("Too many verification attempts. Start sign-in again later.",429);
     const challenge=await env.DB.prepare("SELECT c.user_id,f.secret_ciphertext FROM auth_two_factor_challenges c JOIN account_two_factor f ON f.user_id=c.user_id WHERE c.id=? AND c.expires_at>? AND f.enabled=1").bind(challengeId,now()).first<{user_id:string;secret_ciphertext:string}>();
     if(!challenge)return error("This sign-in verification expired. Sign in again.",401);
