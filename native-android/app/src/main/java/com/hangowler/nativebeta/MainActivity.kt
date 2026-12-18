@@ -4703,7 +4703,10 @@ private fun SettingsPanel(
                         if (!accountTwoFactorEnabled) {
                             Text(appText("Add this secret to your authenticator app, then enter the six-digit code to confirm setup.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                             Text(accountTwoFactorSecret, color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { GenUI.copy(accountTwoFactorSecret) }) { Text(appText("Copy setup key", activeAppLanguage)) }
+                            TextButton(onClick = {
+                                val clipboard = settingsContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HangOwler authenticator setup key", accountTwoFactorSecret))
+                            }) { Text(appText("Copy setup key", activeAppLanguage)) }
                         } else {
                             Text(appText("Enter a current authenticator code to disable account sign-in verification.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                         }
