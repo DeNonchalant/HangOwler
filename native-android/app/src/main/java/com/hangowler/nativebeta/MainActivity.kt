@@ -1201,7 +1201,7 @@ private fun appTextTPart99(): Map<String, List<String>> = mapOf(
 )
 
 
-private fun appTextAccountTwoFactorPart(): Map<String, List<String>> = mapOf(
+private fun appTextCommonPart16(): Map<String, List<String>> = mapOf(
     "Two-step verification" to listOf("Two-step verification", "Uthibitishaji wa hatua mbili", "Vérification en deux étapes", "التحقق بخطوتين", "Verificação em duas etapas", "Verificación en dos pasos", "两步验证", "兩步驗證", "2단계 인증", "2段階認証"),
     "Enter the six-digit code from your authenticator app to finish signing in." to listOf("Enter the six-digit code from your authenticator app to finish signing in.", "Weka msimbo wa tarakimu sita kutoka kwenye programu yako ya uthibitishaji ili ukamilishe kuingia.", "Saisissez le code à six chiffres de votre application d’authentification pour terminer la connexion.", "أدخل الرمز المكوّن من ستة أرقام من تطبيق المصادقة لإكمال تسجيل الدخول.", "Introduz o código de seis dígitos da aplicação autenticadora para concluir a sessão.", "Introduce el código de seis dígitos de tu aplicación de autenticación para terminar de iniciar sesión.", "输入身份验证器应用中的六位数代码以完成登录。", "輸入驗證器應用程式中的六位數代碼以完成登入。", "로그인을 완료하려면 인증 앱의 6자리 코드를 입력하세요.", "ログインを完了するには認証アプリの6桁コードを入力してください。"),
     "Verify and sign in" to listOf("Verify and sign in", "Thibitisha na uingie", "Vérifier et se connecter", "تحقق وسجّل الدخول", "Verificar e iniciar sessão", "Verificar e iniciar sesión", "验证并登录", "驗證並登入", "확인하고 로그인", "確認してログイン"),
@@ -1231,7 +1231,7 @@ private val appTextTranslations: Map<String, List<String>> by lazy {
         appTextCommonPart9() + appTextCommonPart10() + appTextCommonPart11() +
         appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14() +
         appTextCommonPart15() +
-        appTextAccountTwoFactorPart()
+        appTextCommonPart16()
 }
 
 internal fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
