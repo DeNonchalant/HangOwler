@@ -138,13 +138,44 @@ internal object HangOwlerTotp {
         return generator.generateKey()
     }
 
-    /** Accepts the current 30-second step and one adjacent step on either side for clock drift. */
-    fun verify(secret: String, candidate: String, unixTimeSeconds: Long, window: Int = 1): Boolean {
-        if (candidate.length != 6 || !candidate.all(Char::isDigit) || window !in 0..2) return false
-        if (unixTimeSeconds < 0) return false
-        return (-window..window).any { step ->
-            val adjusted = unixTimeSeconds + step * PERIOD_SECONDS
-            adjusted >= 0 && constantTimeEquals(code(secret, adjusted), candidate)
+    /**
+     * Returns the matched 30-second counter, accepting the current step and a bounded
+     * adjacent window for clock drift. A counter (rather than a boolean) lets callers
+     * reject reuse of an already accepted authenticator code.
+     */
+    fun matchingTimeStep(secret: String, candidate: String, unixTimeSeconds: Long, window: Int = 1): Long? {
+        if (candidate.length != 6 || !candidate.all(Char::isDigit) || window !in 0..2) return null
+        if (unixTimeSeconds < 0) return null
+        val currentCounter = unixTimeSeconds / PERIOD_SECONDS
+        for (offset in -window..window) {
+            val counter = currentCounter + offset
+            if (counter < 0) continue
+            if (constantTimeEquals(code(secret, counter * PERIOD_SECONDS), candidate)) return counter
+        }
+        return null
+    }
+
+    /** Non-consuming validation for first-time enrollment only. */
+    fun verify(secret: String, candidate: String, unixTimeSeconds: Long, window: Int = 1): Boolean =
+        matchingTimeStep(secret, candidate, unixTimeSeconds, window) != null
+
+    /**
+     * Validates and atomically consumes a time step so the same TOTP cannot unlock twice.
+     * This is local-device replay protection; the accepted counter is not synced to a server.
+     */
+    fun verifyAndConsume(
+        context: android.content.Context,
+        secret: String,
+        candidate: String,
+        unixTimeSeconds: Long,
+        window: Int = 1
+    ): Boolean {
+        val matchedCounter = matchingTimeStep(secret, candidate, unixTimeSeconds, window) ?: return false
+        val prefs = context.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+        synchronized(this) {
+            val lastAccepted = prefs.getLong("app_lock_totp_last_accepted_counter", -1L)
+            if (matchedCounter <= lastAccepted) return false
+            return prefs.edit().putLong("app_lock_totp_last_accepted_counter", matchedCounter).commit()
         }
     }
 
