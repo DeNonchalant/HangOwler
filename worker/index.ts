@@ -904,7 +904,16 @@ async function route(request: Request, env: Env): Promise<Response> {
     if(!secret)return error("Start authenticator setup first.",409);
     const counter=await verifyAccountTotp(secret,code);if(counter===null)return error("That authenticator code is incorrect.",401);
     await env.DB.prepare("UPDATE account_two_factor SET enabled=1,last_counter=? WHERE user_id=? AND enabled=0").bind(counter,user.id).run();
-    return json({enabled:true});
+    // Enabling account 2FA signs out other devices so an already-open session cannot bypass
+    // the newly enabled sign-in requirement. Keep the device that completed setup signed in.
+    const currentSessionId=tokenSessionId(cookieValue(request,SESSION_COOKIE));
+    let revokedSessions=0;
+    if(currentSessionId){
+      const revoked=await env.DB.prepare("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND id!=? AND revoked_at IS NULL AND expires_at>?")
+        .bind(now(),user.id,currentSessionId,now()).run();
+      revokedSessions=revoked.meta?.changes??0;
+    }
+    return json({enabled:true,revokedSessions});
   }
   if (request.method === "POST" && path === "/api/auth/2fa/disable") {
     const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
