@@ -5053,8 +5053,6 @@ private fun ConversationRow(
 }
 
 @Composable
-
-@Composable
 private fun DiscoverPanel() {
     var filters by rememberSaveable { mutableStateOf(false) }
     var map by rememberSaveable { mutableStateOf(false) }
@@ -5176,6 +5174,7 @@ private fun DiscoverPanel() {
     }
 }
 
+@Composable
 private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi, chats: ApiResult? = null, openSettings: () -> Unit = {}) {
     // Profile is a first-class entry point, so handle the same authentication and username
     // gates as Chats and Calls instead of showing a generic "H" error state.
