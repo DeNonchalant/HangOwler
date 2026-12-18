@@ -40,7 +40,7 @@ import {
 
 type TabKey = "chats" | "calls" | "contacts" | "settings" | "profile";
 type FilterType = "all" | "private" | "group" | "archived";
-type SettingsSubView = "menu" | "notifications" | "sounds" | "privacy" | "appearance" | "language" | "advanced" | "support" | "updates";
+type SettingsSubView = "menu" | "notifications" | "sounds" | "privacy" | "appearance" | "language" | "advanced" | "support" | "updates" | "appLock";
 type CallHistoryEntry = { callId:string; conversationId:string; peerId:string; peerName:string; media:"audio"|"video"; direction:"incoming"|"outgoing"; startedAt:number; endedAt:number; connectedAt:number|null; error:string|null };
 type CallHistoryFilter = "all" | "missed" | "recent";
 class ApiError extends Error {
@@ -334,6 +334,14 @@ export function HangOwlerApp() {
   const [authPasswordVisible, setAuthPasswordVisible] = useState(false);
   const [authDisplayName, setAuthDisplayName] = useState("");
   const [authError, setAuthError] = useState("");
+  const [twoFactorChallengeId, setTwoFactorChallengeId] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [twoFactorBusy, setTwoFactorBusy] = useState(false);
+  const [accountTwoFactorEnabled, setAccountTwoFactorEnabled] = useState(false);
+  const [twoFactorSetupSecret, setTwoFactorSetupSecret] = useState("");
+  const [twoFactorSetupCode, setTwoFactorSetupCode] = useState("");
+  const [twoFactorSettingsError, setTwoFactorSettingsError] = useState("");
+  const [twoFactorSettingsBusy, setTwoFactorSettingsBusy] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [usernameRequired, setUsernameRequired] = useState(false);
   const [usernameDraft, setUsernameDraft] = useState("");
@@ -572,6 +580,9 @@ export function HangOwlerApp() {
       }
       throw new Error(data.error || "Could not finish Firebase sign-in.");
     }
+    if (data?.twoFactorRequired === true && typeof data.challengeId === "string") {
+      setTwoFactorChallengeId(data.challengeId); setTwoFactorCode(""); setAuthError(""); return;
+    }
     if (!data?.user?.id) throw new Error("Firebase sign-in returned no HangOwler account.");
     setPendingGoogleLinkToken("");
     identityLoadedRef.current = true;
@@ -582,6 +593,50 @@ export function HangOwlerApp() {
     setUsernameRequired(Boolean(data.usernameRequired));
     setUsernameDraft(data.user.username || window.localStorage.getItem("hangowler_pending_username") || "");
     if (!data.usernameRequired) await loadRemoteConversations("cookie-session", data.user.id);
+  }
+
+  async function handleTwoFactorSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    if (!twoFactorChallengeId || !/^\\d{6}$/.test(twoFactorCode)) return;
+    setTwoFactorBusy(true); setAuthError("");
+    try {
+      const response = await fetch(apiUrl("/api/auth/2fa/verify"), { method:"POST", credentials:"include", headers:{"content-type":"application/json"}, body:JSON.stringify({challengeId:twoFactorChallengeId,code:twoFactorCode}) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not verify your authenticator code.");
+      if (!data?.user?.id) throw new Error("Two-factor verification returned no HangOwler account.");
+      setTwoFactorChallengeId(""); setTwoFactorCode(""); identityLoadedRef.current = true;
+      window.localStorage.removeItem("hangowler_token"); setConversations([]);
+      setAuthToken("cookie-session"); setUserId(data.user.id);
+      setProfile({displayName:data.user.displayName,username:data.user.username,bio:data.user.bio,profileVisibility:data.user.profileVisibility??"public",status:data.user.status??"Online",isAuthenticated:true});
+      setUsernameRequired(Boolean(data.usernameRequired)); setUsernameDraft(data.user.username || window.localStorage.getItem("hangowler_pending_username") || "");
+      if (!data.usernameRequired) await loadRemoteConversations("cookie-session",data.user.id);
+    } catch(error) { setAuthError(error instanceof Error ? error.message : "Two-factor verification failed."); }
+    finally { setTwoFactorBusy(false); }
+  }
+
+  async function openAccountTwoFactorSettings() {
+    setSettingsView("appLock"); setTwoFactorSettingsError(""); setTwoFactorSetupSecret(""); setTwoFactorSettingsBusy(true);
+    try { const status=await api("/api/auth/2fa/status"); setAccountTwoFactorEnabled(Boolean(status.enabled)); }
+    catch(error) { setTwoFactorSettingsError(error instanceof Error ? error.message : "Could not load two-factor settings."); }
+    finally { setTwoFactorSettingsBusy(false); }
+  }
+  async function startAccountTwoFactorSetup() {
+    setTwoFactorSettingsBusy(true); setTwoFactorSettingsError("");
+    try { const data=await api("/api/auth/2fa/setup",{method:"POST"}); if(!data.secret)throw new Error("The server did not return an authenticator setup key."); setTwoFactorSetupSecret(String(data.secret)); setTwoFactorSetupCode(""); }
+    catch(error) { setTwoFactorSettingsError(error instanceof Error ? error.message : "Could not start two-factor setup."); }
+    finally { setTwoFactorSettingsBusy(false); }
+  }
+  async function enableAccountTwoFactor(e: React.FormEvent) {
+    e.preventDefault(); setTwoFactorSettingsBusy(true); setTwoFactorSettingsError("");
+    try { await api("/api/auth/2fa/enable",{method:"POST",body:JSON.stringify({code:twoFactorSetupCode})}); setAccountTwoFactorEnabled(true); setTwoFactorSetupSecret(""); setTwoFactorSetupCode(""); }
+    catch(error) { setTwoFactorSettingsError(error instanceof Error ? error.message : "Could not enable two-factor authentication."); }
+    finally { setTwoFactorSettingsBusy(false); }
+  }
+  async function disableAccountTwoFactor(e: React.FormEvent) {
+    e.preventDefault(); setTwoFactorSettingsBusy(true); setTwoFactorSettingsError("");
+    try { await api("/api/auth/2fa/disable",{method:"POST",body:JSON.stringify({code:twoFactorSetupCode})}); setAccountTwoFactorEnabled(false); setTwoFactorSetupCode(""); }
+    catch(error) { setTwoFactorSettingsError(error instanceof Error ? error.message : "Could not disable two-factor authentication."); }
+    finally { setTwoFactorSettingsBusy(false); }
   }
 
   async function restoreSessionFromFirebase(): Promise<boolean> {
@@ -1592,6 +1647,16 @@ export function HangOwlerApp() {
     </div>
   );
 
+  if (twoFactorChallengeId && !profile.isAuthenticated) {
+    return <div className="hangowler-signed-out auth-figma auth-flow">
+      <header className="auth-flow-brand"><div className="auth-flow-owl" aria-hidden="true"><img src="/icon.svg" alt="" /></div><div className="auth-flow-wordmark"><span>Hang</span><strong>Owler</strong></div><p>Extra protection for your account</p></header>
+      <main className="auth-flow-card"><div className="auth-flow-eyebrow">TWO-FACTOR AUTHENTICATION</div><h1>Verify it's you</h1><p className="auth-flow-subtitle">Enter the six-digit code from your authenticator app to finish signing in.</p>
+        <form className="auth-flow-form" onSubmit={handleTwoFactorSignIn}><label className="auth-flow-field"><span>Authenticator code</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={twoFactorCode} onChange={e=>setTwoFactorCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="000000" required /></label>
+          {authError && <p className="auth-error" role="alert">{authError}</p>}<button className="auth-flow-primary" type="submit" disabled={twoFactorBusy || twoFactorCode.length!==6}>{twoFactorBusy ? "Verifying…" : "Verify and Sign In"} <b aria-hidden="true">→</b></button></form>
+        <button className="auth-forgot-button" type="button" disabled={twoFactorBusy} onClick={()=>{setTwoFactorChallengeId("");setTwoFactorCode("");setAuthError("Sign-in canceled. Please sign in again to retry.");}}>Cancel and return to sign in</button>
+      </main></div>;
+  }
+
   if (!profile.isAuthenticated) {
     const identityValid = authMode === "register" ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authUsername.trim()) : authUsername.trim().length >= 3;
     return (
@@ -2150,10 +2215,18 @@ export function HangOwlerApp() {
           <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>{appText.settings}</h1><p>{appText.settingsSubtitle}</p></div></header>
           {settingsView==="menu" && <>
           <div className="settings-preferences-label">{appText.preferencesLabel}</div>
-          <div className="settings-menu-list"><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("notifications")}><span><strong>{appText.notifications}</strong><small>{appText.notificationInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("sounds")}><span><strong>Sounds</strong><small>In-chat sound and sound preview</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("privacy")}><span><strong>{appText.privacy}</strong><small>{appText.privacyInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("appearance")}><span><strong>{appText.appearance}</strong><small>{appText.appearanceInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("language")}><span><strong>{appText.language}</strong><small>{APP_LANGUAGES.length} languages</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("support")}><span><strong>{appText.help}</strong><small>{appText.supportInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("advanced")}><span><strong>{appText.advanced}</strong><small>{appText.advancedInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("updates")}><span><strong>App updates</strong><small>Version, update checks and download preferences</small></span><b aria-hidden="true">›</b></button></div><section className="settings-quick-appearance"><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></section>
+          <div className="settings-menu-list"><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("notifications")}><span><strong>{appText.notifications}</strong><small>{appText.notificationInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("sounds")}><span><strong>Sounds</strong><small>In-chat sound and sound preview</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>void openAccountTwoFactorSettings()}><span><strong>App Lock & 2FA</strong><small>Protect your app and secure account sign-ins</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("privacy")}><span><strong>{appText.privacy}</strong><small>{appText.privacyInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("appearance")}><span><strong>{appText.appearance}</strong><small>{appText.appearanceInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("language")}><span><strong>{appText.language}</strong><small>{APP_LANGUAGES.length} languages</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("support")}><span><strong>{appText.help}</strong><small>{appText.supportInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("advanced")}><span><strong>{appText.advanced}</strong><small>{appText.advancedInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("updates")}><span><strong>App updates</strong><small>Version, update checks and download preferences</small></span><b aria-hidden="true">›</b></button></div><section className="settings-quick-appearance"><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></section>
           </>}
           {settingsView==="updates" && <UpdateCenter onBack={()=>setSettingsView("menu")} />}
           {settingsView!=="menu" && settingsView!=="support" && settingsView!=="updates" && <button type="button" className="settings-back" aria-label={appText.settings} onClick={()=>setSettingsView("menu")}>‹ <span>{appText.settings}</span></button>}
+{settingsView==="appLock" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♙</span><div><h2>Account two-factor authentication</h2><p>Require an authenticator code after your password or Google sign-in on new sign-ins.</p></div></div>
+      {twoFactorSettingsBusy && <p className="settings-footnote" role="status">Loading security settings…</p>}
+      {!twoFactorSettingsBusy && <div className="settings-option"><div><strong>{accountTwoFactorEnabled ? "Two-factor authentication is on" : "Two-factor authentication is off"}</strong><small>{accountTwoFactorEnabled ? "New sign-ins require your authenticator code." : "Add a second step to protect password and Google sign-ins."}</small></div><span>{accountTwoFactorEnabled ? "ON" : "OFF"}</span></div>}
+      {twoFactorSettingsError && <p className="auth-error" role="alert">{twoFactorSettingsError}</p>}
+      {!twoFactorSettingsBusy && !accountTwoFactorEnabled && !twoFactorSetupSecret && <button type="button" className="settings-update-check" onClick={()=>void startAccountTwoFactorSetup()}>Set up authenticator</button>}
+      {!twoFactorSettingsBusy && twoFactorSetupSecret && <form className="auth-flow-form" onSubmit={enableAccountTwoFactor}><p className="settings-footnote">Add this key manually in your authenticator app, then enter the six-digit code it generates.</p><div className="settings-option"><strong>Setup key</strong><code style={{overflowWrap:"anywhere",userSelect:"all"}}>{twoFactorSetupSecret}</code></div><label className="auth-flow-field"><span>Authenticator code</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={twoFactorSetupCode} onChange={e=>setTwoFactorSetupCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="000000" required /></label><button className="auth-flow-primary" type="submit" disabled={twoFactorSettingsBusy || twoFactorSetupCode.length!==6}>Confirm and enable</button></form>}
+      {!twoFactorSettingsBusy && accountTwoFactorEnabled && <form className="auth-flow-form" onSubmit={disableAccountTwoFactor}><p className="settings-footnote">To turn this off, confirm with a current authenticator code.</p><label className="auth-flow-field"><span>Authenticator code</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={twoFactorSetupCode} onChange={e=>setTwoFactorSetupCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="000000" required /></label><button type="submit" className="settings-inline-button" disabled={twoFactorSettingsBusy || twoFactorSetupCode.length!==6}>Disable 2FA</button></form>}
+      <p className="settings-footnote">This account security setting applies to both email/password and Google sign-in. It is separate from the on-device App Lock.</p></section></div>}
 {settingsView==="notifications" && <div className="settings-content notification-center">
               <section className="settings-card notification-hero-card">
                 <div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>Make every alert yours</h2><p>Choose how HangOwler reaches you. Android controls sound, vibration and lock-screen behaviour for each category.</p></div></div>
