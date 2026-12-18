@@ -684,7 +684,7 @@ async function route(request: Request, env: Env): Promise<Response> {
           let rangeEnd = totalBytes - 1;
           const rangeHeader = request.headers.get("range");
           if (rangeHeader) {
-            const match = /^bytes=(\\d+)-(\\d*)$/.exec(rangeHeader.trim());
+            const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
             if (!match) return new Response(null, { status: 416, headers: { "content-range": "bytes */" + totalBytes, "cache-control": "no-store" } });
             rangeStart = Number(match[1]);
             rangeEnd = match[2] ? Number(match[2]) : totalBytes - 1;
@@ -694,7 +694,7 @@ async function route(request: Request, env: Env): Promise<Response> {
             rangeEnd = Math.min(rangeEnd, totalBytes - 1);
           }
           const partial = !!rangeHeader;
-          const headers = {
+          const headers: Record<string, string> = {
             "content-type": "application/vnd.android.package-archive",
             "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"',
             "content-length": String(rangeEnd - rangeStart + 1),
