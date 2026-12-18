@@ -482,10 +482,14 @@ function isNativeApkChunkManifest(value: any): boolean {
 }
 
 /** Streams bounded KV values in order, keeping APK downloads below the 25 MiB/value limit. */
-function nativeApkChunksStream(env: Env, prefix: string, count: number, totalBytes: number, rangeStart = 0, rangeEnd = totalBytes - 1): ReadableStream<Uint8Array> | null {
+function nativeApkChunksStream(env: Env, prefix: string, count: number, totalBytes: number, chunkSizeBytes: number, rangeStart = 0, rangeEnd = totalBytes - 1): ReadableStream<Uint8Array> | null {
   if (!env.APP_UPDATES_KV) return null;
-  let nextChunk = 0;
-  let absoluteOffset = 0;
+  // Start at the KV object containing the requested byte range. Starting at
+  // chunk zero for every 1 MiB HTTP range made later segments reread and discard
+  // an ever-growing prefix of the 58 MiB APK, causing mobile downloads to stall.
+  const firstChunk = Math.floor(rangeStart / chunkSizeBytes);
+  let nextChunk = firstChunk;
+  let absoluteOffset = firstChunk * chunkSizeBytes;
   let sent = 0;
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   const expectedBytes = rangeEnd - rangeStart + 1;
@@ -707,7 +711,7 @@ async function route(request: Request, env: Env): Promise<Response> {
           };
           if (partial) headers["content-range"] = "bytes " + rangeStart + "-" + rangeEnd + "/" + totalBytes;
           if (request.method === "HEAD") return new Response(null, { headers });
-          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number, totalBytes, rangeStart, rangeEnd);
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number, totalBytes, metadata.chunkSizeBytes as number, rangeStart, rangeEnd);
           if (!stream) return error("Nativebeta APK storage is unavailable.", 503);
           return new Response(stream, { status: partial ? 206 : 200, headers });
         }
