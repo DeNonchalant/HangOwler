@@ -718,15 +718,68 @@ async function route(request: Request, env: Env): Promise<Response> {
         }
       }
     }
-    const nativebetaHeaders = { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS };
+    const nativebetaHeaders: Record<string, string> = { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"', "cache-control": "no-store", "accept-ranges": "bytes", ...SECURITY_HEADERS };
+    const nativeManifestText = env.APP_UPDATES_KV ? await env.APP_UPDATES_KV.get("nativebeta-latest.json", "text") : null;
+    let legacySize: number | null = null;
+    if (nativeManifestText) {
+      try {
+        const legacyMetadata = JSON.parse(nativeManifestText.replace(/^\\uFEFF/, "").trim());
+        if (Number.isSafeInteger(legacyMetadata?.sizeBytes) && legacyMetadata.sizeBytes > 0) legacySize = legacyMetadata.sizeBytes;
+      } catch { /* The normal manifest endpoint reports malformed metadata. */ }
+    }
+    const legacyHead = env.APP_UPDATES ? await env.APP_UPDATES.head("nativebeta-latest.apk") : null;
+    if (legacyHead?.size) legacySize = legacyHead.size;
     if (request.method === "HEAD") {
-      const head = env.APP_UPDATES ? await env.APP_UPDATES.head("nativebeta-latest.apk") : null;
-      if (!head) return error("No nativebeta APK has been published.", 404);
-      return new Response(null, { headers: { ...nativebetaHeaders, "content-length": String(head.size) } });
+      if (!legacySize) return error("No nativebeta APK has been published.", 404);
+      return new Response(null, { headers: { ...nativebetaHeaders, "content-length": String(legacySize) } });
     }
     const apk = await readUpdateObject(env, "nativebeta-latest.apk");
     if (!apk) return error("No nativebeta APK has been published.", 404);
-    return new Response(apk, { headers: nativebetaHeaders });
+    const rangeHeader = request.headers.get("range");
+    if (!rangeHeader) {
+      if (legacySize) nativebetaHeaders["content-length"] = String(legacySize);
+      return new Response(apk, { headers: nativebetaHeaders });
+    }
+    if (!legacySize) return error("Nativebeta APK size is unavailable for a byte-range request.", 503);
+    const match = /^bytes=(\\d+)-(\\d*)$/.exec(rangeHeader.trim());
+    if (!match) return new Response(null, { status: 416, headers: { "content-range": "bytes */" + legacySize, "cache-control": "no-store" } });
+    const rangeStart = Number(match[1]);
+    let rangeEnd = match[2] ? Number(match[2]) : legacySize - 1;
+    if (!Number.isSafeInteger(rangeStart) || !Number.isSafeInteger(rangeEnd) || rangeStart < 0 || rangeStart >= legacySize || rangeEnd < rangeStart) {
+      return new Response(null, { status: 416, headers: { "content-range": "bytes */" + legacySize, "cache-control": "no-store" } });
+    }
+    rangeEnd = Math.min(rangeEnd, legacySize - 1);
+    const expectedLength = rangeEnd - rangeStart + 1;
+    const rangedBody = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const reader = apk.getReader();
+        let offset = 0;
+        let remaining = expectedLength;
+        try {
+          while (remaining > 0) {
+            const part = await reader.read();
+            if (part.done) throw new Error("Nativebeta legacy APK ended before the requested byte range.");
+            const bytes = part.value;
+            const partEnd = offset + bytes.byteLength;
+            if (partEnd > rangeStart && offset <= rangeEnd) {
+              const from = Math.max(0, rangeStart - offset);
+              const to = Math.min(bytes.byteLength, rangeEnd + 1 - offset);
+              if (to > from) {
+                const slice = bytes.subarray(from, to);
+                controller.enqueue(slice);
+                remaining -= slice.byteLength;
+              }
+            }
+            offset = partEnd;
+          }
+          controller.close();
+        } catch (cause) { controller.error(cause); }
+        finally { try { await reader.cancel(); } catch { /* stream already closed */ } }
+      }
+    });
+    nativebetaHeaders["content-length"] = String(expectedLength);
+    nativebetaHeaders["content-range"] = "bytes " + rangeStart + "-" + rangeEnd + "/" + legacySize;
+    return new Response(rangedBody, { status: 206, headers: nativebetaHeaders });
   }
   if (request.method === "POST" && path === "/api/ai/chat") {
     const user = await authUser(request, env);
