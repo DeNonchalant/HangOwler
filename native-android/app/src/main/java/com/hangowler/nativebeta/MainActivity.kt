@@ -1938,7 +1938,7 @@ private fun HangOwlerNativeApp(
                         enabled = enteredTotp.length == 6 && lockoutRemaining == 0,
                         onClick = {
                             val secret = HangOwlerTotp.loadSecret(lockContext)
-                            if (secret != null && HangOwlerTotp.verify(secret, enteredTotp, System.currentTimeMillis() / 1000L)) {
+                            if (secret != null && HangOwlerTotp.verifyAndConsume(lockContext, secret, enteredTotp, System.currentTimeMillis() / 1000L)) {
                                 securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
                                 enteredTotp = ""
                                 secondFactorPending = false
@@ -4257,7 +4257,7 @@ private fun SettingsPanel(
                             )
                             TextButton(onClick = {
                                 val secret = HangOwlerTotp.loadSecret(settingsContext)
-                                if (secret != null && HangOwlerTotp.verify(secret, totpVerificationCode, System.currentTimeMillis() / 1000L)) {
+                                if (secret != null && HangOwlerTotp.verifyAndConsume(settingsContext, secret, totpVerificationCode, System.currentTimeMillis() / 1000L)) {
                                     HangOwlerTotp.clearSecret(settingsContext)
                                     settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
                                         .edit().putBoolean("app_lock_totp_enabled", false).apply()
@@ -4353,11 +4353,19 @@ private fun SettingsPanel(
                         if (!valid) {
                             appLockSetupError = appText("Enter your current credential to turn off App Lock.", activeAppLanguage)
                         } else {
+                            // 2FA belongs to App Lock: disabling the lock securely clears its
+                            // encrypted authenticator secret and replay-prevention counter as well.
+                            HangOwlerTotp.clearSecret(settingsContext)
                             securityPrefs.edit()
                                 .remove(APP_LOCK_PIN_KEY).remove(APP_LOCK_SALT_KEY)
                                 .remove(APP_LOCK_PASSWORD_KEY).remove(APP_LOCK_PASSWORD_SALT_KEY)
                                 .remove(APP_LOCK_METHOD_KEY)
+                                .remove("app_lock_totp_last_accepted_counter")
+                                .putBoolean("app_lock_totp_enabled", false)
                                 .putBoolean("app_lock_enabled", false).apply()
+                            totpEnabled = false
+                            totpSetupSecret = null
+                            totpVerificationCode = ""
                             onAppLockChange(false)
                             appLockPin = ""; appLockPinConfirm = ""
                             appLockPassword = ""; appLockPasswordConfirm = ""; appLockCurrentCredential = ""
