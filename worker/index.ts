@@ -494,6 +494,9 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number, totalByt
       try {
         while (true) {
           if (absoluteOffset > rangeEnd) {
+            if (rangeStart === 0 && rangeEnd === totalBytes - 1 && absoluteOffset !== totalBytes) {
+              throw new Error("NativeBeta APK chunks exceed the published manifest size.");
+            }
             if (sent !== expectedBytes) throw new Error("NativeBeta APK range did not match its requested length.");
             controller.close();
             return;
