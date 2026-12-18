@@ -8,7 +8,7 @@ MIN=${2:-228}
 PACKAGE=com.hangowler.beta
 # Public certificate fingerprint of the new Expo release key. Not a secret.
 # This key creates a fresh-install identity; it cannot update APKs signed with the lost old key.
-CERT=1890a40c73fe1aae6ff51644eeef39e1c9a797246c21ffae48d8edbf69ff459c
+CERT=e892f1288a971555bd8712e9052332127be304628681af9db986743dbc2d0896
 
 certs=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
 badging=$(aapt2 dump badging "$APK")
