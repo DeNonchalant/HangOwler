@@ -34,7 +34,7 @@ class HangOwlerTotpTest {
         assertTrue(HangOwlerTotp.verify(rfcSecret, current, 1_700_000_030))
         assertFalse(HangOwlerTotp.verify(rfcSecret, "12345", 1_700_000_000))
         assertFalse(HangOwlerTotp.verify(rfcSecret, "abcdef", 1_700_000_000))
-        assertFalse(HangOwlerTotp.verify(rfcSecret, current, 1_700_000_000, window = 0).not() && current != HangOwlerTotp.code(rfcSecret, 1_700_000_000))
+        assertFalse(HangOwlerTotp.verify(rfcSecret, "000000", 1_700_000_000))
     }
 
     @Test fun generatedSecretsAreRandomAndValid() {
