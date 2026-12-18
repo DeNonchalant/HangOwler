@@ -1223,8 +1223,30 @@ private fun appTextCommonPart16(): Map<String, List<String>> = mapOf(
     "HangOwler authenticator setup key" to listOf("HangOwler authenticator setup key", "Ufunguo wa usanidi wa uthibitishaji wa HangOwler", "Clé de configuration de l’authentification HangOwler", "مفتاح إعداد مصادقة HangOwler", "Chave de configuração do autenticador HangOwler", "Clave de configuración del autenticador de HangOwler", "HangOwler 身份验证器设置密钥", "HangOwler 驗證器設定金鑰", "HangOwler 인증 앱 설정 키", "HangOwler 認証アプリ設定キー"),
 )
 
+private fun appTextTPart98(): Map<String, List<String>> = mapOf(
+    "Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once." to listOf("Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once.", "Weka mojawapo ya misimbo ya urejeshaji ya herufi 10 uliyohifadhi ulipowasha uthibitishaji wa hatua mbili. Kila msimbo hutumika mara moja.", "Saisissez l’un des codes de récupération à 10 caractères enregistrés lors de l’activation de la vérification en deux étapes. Chaque code ne fonctionne qu’une fois.", "أدخل أحد رموز الاسترداد المكوّنة من 10 أحرف التي حفظتها عند تفعيل التحقق بخطوتين. يعمل كل رمز مرة واحدة فقط.", "Introduza um dos códigos de recuperação de 10 caracteres que guardou ao ativar a verificação em dois passos. Cada código funciona uma só vez.", "Introduce uno de los códigos de recuperación de 10 caracteres que guardaste al activar la verificación en dos pasos. Cada código funciona una sola vez.", "输入你在开启两步验证时保存的 10 位恢复码之一。每个恢复码只能使用一次。", "輸入你在開啟兩步驟驗證時儲存的 10 位復原碼之一。每個復原碼只能使用一次。", "2단계 인증을 켤 때 저장한 10자리 복구 코드 중 하나를 입력하세요. 각 코드는 한 번만 사용할 수 있습니다.", "2段階認証をオンにしたときに保存した10文字の復旧コードのいずれかを入力してください。各コードは1回だけ使えます。"),
+    "Recovery code" to listOf("Recovery code", "Msimbo wa urejeshaji", "Code de récupération", "رمز الاسترداد", "Código de recuperação", "Código de recuperación", "恢复码", "復原碼", "복구 코드", "復旧コード"),
+    "Use my authenticator app instead" to listOf("Use my authenticator app instead", "Tumia programu yangu ya uthibitishaji badala yake", "Utiliser plutôt mon application d’authentification", "استخدم تطبيق المصادقة بدلاً من ذلك", "Usar a minha aplicação autenticadora", "Usar mi aplicación de autenticación", "改用我的身份验证器应用", "改用我的驗證器 App", "대신 인증 앱 사용", "代わりに認証アプリを使う"),
+    "Lost your phone? Use a recovery code" to listOf("Lost your phone? Use a recovery code", "Umepoteza simu yako? Tumia msimbo wa urejeshaji", "Téléphone perdu ? Utilisez un code de récupération", "فقدت هاتفك؟ استخدم رمز استرداد", "Perdeu o telemóvel? Use um código de recuperação", "¿Perdiste el teléfono? Usa un código de recuperación", "手机丢了？使用恢复码", "手機遺失了？使用復原碼", "휴대폰을 잃어버리셨나요? 복구 코드를 사용하세요", "スマートフォンを紛失しましたか？復旧コードを使う"),
+    "App Lock: two-step verification" to listOf("App Lock: two-step verification", "App Lock: uthibitishaji wa hatua mbili", "App Lock : vérification en deux étapes", "قفل التطبيق: التحقق بخطوتين", "App Lock: verificação em dois passos", "App Lock: verificación en dos pasos", "应用锁：两步验证", "App Lock：兩步驟驗證", "앱 잠금: 2단계 인증", "アプリロック：2段階認証"),
+    "Part of App Lock. Your PIN or password protects this device; two-step verification adds an authenticator-app code when someone signs in to your account on a new device." to listOf("Part of App Lock. Your PIN or password protects this device; two-step verification adds an authenticator-app code when someone signs in to your account on a new device.", "Sehemu ya App Lock. PIN au nenosiri lako hulinda kifaa hiki; uthibitishaji wa hatua mbili huongeza msimbo wa programu ya uthibitishaji mtu anapoingia kwenye akaunti yako kwenye kifaa kipya.", "Fait partie d’App Lock. Votre code PIN ou mot de passe protège cet appareil ; la vérification en deux étapes ajoute un code d’application d’authentification lorsqu’on se connecte à votre compte sur un nouvel appareil.", "جزء من قفل التطبيق. يحمي رمز PIN أو كلمة المرور هذا الجهاز، ويضيف التحقق بخطوتين رمزًا من تطبيق المصادقة عند تسجيل الدخول إلى حسابك على جهاز جديد.", "Faz parte do App Lock. O PIN ou a palavra-passe protege este dispositivo; a verificação em dois passos acrescenta um código de autenticação quando alguém inicia sessão na sua conta num novo dispositivo.", "Forma parte de App Lock. Tu PIN o contraseña protege este dispositivo; la verificación en dos pasos añade un código de autenticación cuando alguien inicia sesión en tu cuenta desde un dispositivo nuevo.", "属于应用锁。PIN 或密码保护此设备；两步验证会在有人从新设备登录你的账户时额外要求验证器应用中的验证码。", "屬於 App Lock。PIN 或密碼保護此裝置；兩步驟驗證會在有人從新裝置登入你的帳戶時，額外要求驗證器 App 的驗證碼。", "앱 잠금의 일부입니다. PIN 또는 비밀번호는 이 기기를 보호하고, 2단계 인증은 새 기기에서 계정에 로그인할 때 인증 앱 코드를 추가로 요구합니다.", "アプリロックの一部です。PIN またはパスワードはこの端末を保護し、2段階認証は新しい端末でアカウントにログインするときに認証アプリのコードを追加で求めます。"),
+    "Recovery codes left:" to listOf("Recovery codes left:", "Misimbo ya urejeshaji iliyobaki:", "Codes de récupération restants :", "رموز الاسترداد المتبقية:", "Códigos de recuperação restantes:", "Códigos de recuperación restantes:", "剩余恢复码：", "剩餘復原碼：", "남은 복구 코드:", "残りの復旧コード："),
+    "No recovery codes left. Turn two-step verification off and on again to get new ones." to listOf("No recovery codes left. Turn two-step verification off and on again to get new ones.", "Hakuna misimbo ya urejeshaji iliyobaki. Zima na uwashe tena uthibitishaji wa hatua mbili ili kupata mipya.", "Plus aucun code de récupération. Désactivez puis réactivez la vérification en deux étapes pour en obtenir de nouveaux.", "لا توجد رموز استرداد متبقية. أوقف التحقق بخطوتين ثم فعّله مجددًا للحصول على رموز جديدة.", "Não restam códigos de recuperação. Desative e volte a ativar a verificação em dois passos para obter novos.", "No quedan códigos de recuperación. Desactiva y vuelve a activar la verificación en dos pasos para obtener nuevos.", "没有剩余的恢复码。请关闭后重新开启两步验证以获取新的恢复码。", "沒有剩餘的復原碼。請關閉後重新開啟兩步驟驗證以取得新的復原碼。", "남은 복구 코드가 없습니다. 2단계 인증을 껐다가 다시 켜서 새 코드를 받으세요.", "復旧コードが残っていません。2段階認証をオフにしてからオンにし直すと新しいコードを取得できます。"),
+    "1. Scan this QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and similar)." to listOf("1. Scan this QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and similar).", "1. Changanua msimbo huu wa QR kwa programu yako ya uthibitishaji (Google Authenticator, Microsoft Authenticator, Aegis, 1Password na kadhalika).", "1. Scannez ce code QR avec votre application d’authentification (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, etc.).", "1. امسح رمز QR هذا ضوئيًا بتطبيق المصادقة لديك (مثل Google Authenticator وMicrosoft Authenticator وAegis و1Password).", "1. Leia este código QR com a sua aplicação autenticadora (Google Authenticator, Microsoft Authenticator, Aegis, 1Password e semelhantes).", "1. Escanea este código QR con tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator, Aegis, 1Password y similares).", "1. 使用身份验证器应用（如 Google Authenticator、Microsoft Authenticator、Aegis、1Password）扫描此二维码。", "1. 使用驗證器 App（如 Google Authenticator、Microsoft Authenticator、Aegis、1Password）掃描此 QR 碼。", "1. 인증 앱(Google Authenticator, Microsoft Authenticator, Aegis, 1Password 등)으로 이 QR 코드를 스캔하세요.", "1. 認証アプリ（Google Authenticator、Microsoft Authenticator、Aegis、1Password など）でこの QR コードをスキャンしてください。"),
+    "Authenticator setup QR code" to listOf("Authenticator setup QR code", "Msimbo wa QR wa usanidi wa uthibitishaji", "Code QR de configuration de l’authentificateur", "رمز QR لإعداد المصادقة", "Código QR de configuração do autenticador", "Código QR de configuración del autenticador", "身份验证器设置二维码", "驗證器設定 QR 碼", "인증 앱 설정 QR 코드", "認証アプリ設定用 QR コード"),
+    "The QR code could not be drawn. Use the setup key below instead." to listOf("The QR code could not be drawn. Use the setup key below instead.", "Msimbo wa QR haukuweza kuchorwa. Tumia ufunguo wa usanidi hapa chini badala yake.", "Le code QR n’a pas pu être affiché. Utilisez plutôt la clé de configuration ci-dessous.", "تعذّر رسم رمز QR. استخدم مفتاح الإعداد أدناه بدلاً من ذلك.", "Não foi possível desenhar o código QR. Use a chave de configuração abaixo.", "No se pudo dibujar el código QR. Usa la clave de configuración que aparece abajo.", "无法显示二维码。请改用下方的设置密钥。", "無法顯示 QR 碼。請改用下方的設定金鑰。", "QR 코드를 표시할 수 없습니다. 아래 설정 키를 대신 사용하세요.", "QR コードを表示できませんでした。代わりに下の設定キーを使用してください。"),
+    "Can't scan? Enter this setup key manually (time-based, 6 digits):" to listOf("Can't scan? Enter this setup key manually (time-based, 6 digits):", "Huwezi kuchanganua? Weka ufunguo huu wa usanidi mwenyewe (unaotegemea muda, tarakimu 6):", "Impossible de scanner ? Saisissez cette clé manuellement (basée sur l’heure, 6 chiffres) :", "لا يمكنك المسح؟ أدخل مفتاح الإعداد هذا يدويًا (يعتمد على الوقت، 6 أرقام):", "Não consegue ler? Introduza esta chave manualmente (baseada no tempo, 6 dígitos):", "¿No puedes escanear? Introduce esta clave manualmente (basada en tiempo, 6 dígitos):", "无法扫描？请手动输入此设置密钥（基于时间，6 位数字）：", "無法掃描？請手動輸入此設定金鑰（以時間為基礎，6 位數）：", "스캔할 수 없나요? 이 설정 키를 직접 입력하세요(시간 기반, 6자리):", "スキャンできませんか？この設定キーを手動で入力してください（時間ベース、6桁）："),
+    "2. Enter the six-digit code your app shows to confirm. Two-step verification is only turned on after this check passes." to listOf("2. Enter the six-digit code your app shows to confirm. Two-step verification is only turned on after this check passes.", "2. Weka msimbo wa tarakimu sita unaoonyeshwa na programu yako ili kuthibitisha. Uthibitishaji wa hatua mbili huwashwa tu baada ya ukaguzi huu kufaulu.", "2. Saisissez le code à six chiffres affiché par votre application pour confirmer. La vérification en deux étapes n’est activée qu’après cette vérification.", "2. أدخل الرمز المكوّن من ستة أرقام الذي يعرضه تطبيقك للتأكيد. لا يُفعَّل التحقق بخطوتين إلا بعد نجاح هذا الفحص.", "2. Introduza o código de seis dígitos mostrado pela aplicação para confirmar. A verificação em dois passos só é ativada depois de esta verificação passar.", "2. Introduce el código de seis dígitos que muestra tu aplicación para confirmar. La verificación en dos pasos solo se activa tras superar esta comprobación.", "2. 输入应用显示的六位数字验证码进行确认。只有通过此验证后才会开启两步验证。", "2. 輸入 App 顯示的六位數驗證碼進行確認。通過此驗證後才會開啟兩步驟驗證。", "2. 앱에 표시된 6자리 코드를 입력해 확인하세요. 이 확인이 통과된 후에만 2단계 인증이 켜집니다.", "2. アプリに表示される6桁のコードを入力して確認してください。この確認に成功した後にのみ2段階認証がオンになります。"),
+    "Enter one of your unused recovery codes to turn off two-step verification." to listOf("Enter one of your unused recovery codes to turn off two-step verification.", "Weka mojawapo ya misimbo yako ya urejeshaji ambayo haijatumika ili kuzima uthibitishaji wa hatua mbili.", "Saisissez l’un de vos codes de récupération non utilisés pour désactiver la vérification en deux étapes.", "أدخل أحد رموز الاسترداد غير المستخدمة لإيقاف التحقق بخطوتين.", "Introduza um dos seus códigos de recuperação não utilizados para desativar a verificação em dois passos.", "Introduce uno de tus códigos de recuperación sin usar para desactivar la verificación en dos pasos.", "输入一个未使用的恢复码以关闭两步验证。", "輸入一個未使用的復原碼以關閉兩步驟驗證。", "2단계 인증을 끄려면 사용하지 않은 복구 코드 중 하나를 입력하세요.", "2段階認証をオフにするには、未使用の復旧コードのいずれかを入力してください。"),
+    "Save your recovery codes" to listOf("Save your recovery codes", "Hifadhi misimbo yako ya urejeshaji", "Enregistrez vos codes de récupération", "احفظ رموز الاسترداد", "Guarde os seus códigos de recuperação", "Guarda tus códigos de recuperación", "保存你的恢复码", "儲存你的復原碼", "복구 코드를 저장하세요", "復旧コードを保存してください"),
+    "Two-step verification is on. If you lose your phone, each of these codes lets you sign in once. They are shown only now, so store them somewhere safe and private." to listOf("Two-step verification is on. If you lose your phone, each of these codes lets you sign in once. They are shown only now, so store them somewhere safe and private.", "Uthibitishaji wa hatua mbili umewashwa. Ukipoteza simu yako, kila msimbo hapa hukuruhusu kuingia mara moja. Unaonyeshwa sasa tu, kwa hivyo uhifadhi mahali salama na faragha.", "La vérification en deux étapes est activée. Si vous perdez votre téléphone, chacun de ces codes permet une connexion. Ils ne sont affichés qu’une fois : conservez-les en lieu sûr et privé.", "التحقق بخطوتين مفعّل. إذا فقدت هاتفك، يتيح لك كل رمز من هذه الرموز تسجيل الدخول مرة واحدة. تُعرض الآن فقط، لذا احفظها في مكان آمن وخاص.", "A verificação em dois passos está ativa. Se perder o telemóvel, cada um destes códigos permite iniciar sessão uma vez. São mostrados apenas agora, por isso guarde-os num local seguro e privado.", "La verificación en dos pasos está activada. Si pierdes el teléfono, cada uno de estos códigos te permite iniciar sesión una vez. Solo se muestran ahora, así que guárdalos en un lugar seguro y privado.", "两步验证已开启。如果你丢失手机，每个恢复码可让你登录一次。它们只会显示这一次，请妥善保存在安全且私密的地方。", "兩步驟驗證已開啟。如果你遺失手機，每個復原碼都可讓你登入一次。這些代碼只會顯示這一次，請妥善保存在安全且私密的地方。", "2단계 인증이 켜졌습니다. 휴대폰을 잃어버리면 이 코드로 각각 한 번씩 로그인할 수 있습니다. 지금만 표시되므로 안전하고 비공개인 곳에 보관하세요.", "2段階認証がオンになりました。スマートフォンを紛失した場合、これらのコードでそれぞれ1回ログインできます。表示されるのは今回だけなので、安全で非公開の場所に保管してください。"),
+    "HangOwler recovery codes" to listOf("HangOwler recovery codes", "Misimbo ya urejeshaji ya HangOwler", "Codes de récupération HangOwler", "رموز استرداد HangOwler", "Códigos de recuperação do HangOwler", "Códigos de recuperación de HangOwler", "HangOwler 恢复码", "HangOwler 復原碼", "HangOwler 복구 코드", "HangOwler 復旧コード"),
+    "Copy codes" to listOf("Copy codes", "Nakili misimbo", "Copier les codes", "نسخ الرموز", "Copiar códigos", "Copiar códigos", "复制恢复码", "複製復原碼", "코드 복사", "コードをコピー"),
+    "I saved them" to listOf("I saved them", "Nimeihifadhi", "Je les ai enregistrés", "لقد حفظتها", "Já os guardei", "Ya los guardé", "我已保存", "我已儲存", "저장했습니다", "保存しました")
+)
+
 private val appTextTranslations: Map<String, List<String>> by lazy {
-    appTextTPart0() + appTextTPart1() + appTextCommonPart16() +
+    appTextTPart0() + appTextTPart1() + appTextTPart98() + appTextTPart99() + appTextCommonPart16() +
         appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
         appTextCommonPart3() + appTextCommonPart4() + appTextCommonPart5() +
         appTextCommonPart6() + appTextCommonPart7() + appTextCommonPart8() +
@@ -3318,6 +3340,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var doneUsername by remember { mutableStateOf("") }
     var twoFactorChallengeId by remember { mutableStateOf("") }
     var twoFactorCode by remember { mutableStateOf("") }
+    var twoFactorUseRecovery by remember { mutableStateOf(false) }
     var pendingFirebaseRefreshToken by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
@@ -3942,29 +3965,38 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     }
 
                     AuthScreen.TwoFactor -> {
+                        val recoveryMode = twoFactorUseRecovery
+                        val codeReady = if (recoveryMode) twoFactorCode.length == 10 else twoFactorCode.length == 6
                         AuthHeading(
                             appText("Two-step verification", activeAppLanguage),
-                            appText("Enter the six-digit code from your authenticator app to finish signing in.", activeAppLanguage)
+                            if (recoveryMode) appText("Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once.", activeAppLanguage)
+                            else appText("Enter the six-digit code from your authenticator app to finish signing in.", activeAppLanguage)
                         )
                         AuthTextField(
                             value = twoFactorCode,
-                            onValueChange = { twoFactorCode = it.filter(Char::isDigit).take(6); error = null },
-                            label = appText("Authenticator code", activeAppLanguage),
+                            onValueChange = {
+                                twoFactorCode = if (recoveryMode) normalizeRecoveryCodeInput(it) else it.filter(Char::isDigit).take(6)
+                                error = null
+                            },
+                            label = if (recoveryMode) appText("Recovery code", activeAppLanguage) else appText("Authenticator code", activeAppLanguage),
                             enabled = !busy,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = if (recoveryMode) KeyboardType.Ascii else KeyboardType.Number,
+                                imeAction = ImeAction.Done
+                            ),
                             keyboardActions = KeyboardActions(onDone = { /* Use the button below. */ })
                         )
                         if (error != null) AuthBanner(error!!, true)
                         AuthPrimaryButton(
                             if (busy) appText("Please wait…", activeAppLanguage) else appText("Verify and sign in", activeAppLanguage),
                             onClick = {
-                                if (!busy && twoFactorCode.length == 6) scope.launch {
+                                if (!busy && codeReady) scope.launch {
                                     busy = true; error = null
                                     try {
-                                        val verified = api.verifyAccountTwoFactor(twoFactorChallengeId, twoFactorCode)
+                                        val verified = api.verifyAccountTwoFactor(twoFactorChallengeId, twoFactorCode, recovery = recoveryMode)
                                         if (verified.isSuccess) {
                                             if (pendingFirebaseRefreshToken.isNotBlank()) api.rememberFirebaseRefreshToken(pendingFirebaseRefreshToken)
-                                            pendingFirebaseRefreshToken = ""; twoFactorChallengeId = ""; twoFactorCode = ""; refresh()
+                                            pendingFirebaseRefreshToken = ""; twoFactorChallengeId = ""; twoFactorCode = ""; twoFactorUseRecovery = false; refresh()
                                         }
                                         else error = friendlyAuthMessage(verified, activeAppLanguage)
                                     } catch (failure: Exception) {
@@ -3972,10 +4004,16 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     } finally { busy = false }
                                 }
                             },
-                            enabled = !busy && twoFactorCode.length == 6
+                            enabled = !busy && codeReady
                         )
+                        TextButton(onClick = { twoFactorUseRecovery = !twoFactorUseRecovery; twoFactorCode = ""; error = null }, enabled = !busy) {
+                            Text(
+                                if (recoveryMode) appText("Use my authenticator app instead", activeAppLanguage) else appText("Lost your phone? Use a recovery code", activeAppLanguage),
+                                color = SignupViolet
+                            )
+                        }
                         TextButton(onClick = {
-                            twoFactorChallengeId = ""; twoFactorCode = ""; password = ""; screen = AuthScreen.SignIn
+                            twoFactorChallengeId = ""; twoFactorCode = ""; twoFactorUseRecovery = false; password = ""; screen = AuthScreen.SignIn
                         }, enabled = !busy) {
                             Text(appText("Cancel sign in", activeAppLanguage), color = SignupViolet)
                         }
@@ -4097,9 +4135,18 @@ private fun SettingsPanel(
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
     var accountTwoFactorEnabled by remember { mutableStateOf(false) }
+    var accountTwoFactorStatusLoaded by remember { mutableStateOf(false) }
+    var accountRecoveryRemaining by remember { mutableStateOf(0) }
+    var accountTwoFactorUri by remember { mutableStateOf("") }
+    var accountTwoFactorUseRecovery by remember { mutableStateOf(false) }
+    var accountRecoveryCodes by remember { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(api) {
         val status = runCatching { api.accountTwoFactorStatus() }.getOrNull()
-        if (status?.isSuccess == true) accountTwoFactorEnabled = status.json?.optBoolean("enabled", false) == true
+        if (status?.isSuccess == true) {
+            accountTwoFactorEnabled = status.json?.optBoolean("enabled", false) == true
+            accountRecoveryRemaining = status.json?.optInt("recoveryCodesRemaining", 0) ?: 0
+            accountTwoFactorStatusLoaded = true
+        }
     }
     var accountTwoFactorDialog by remember { mutableStateOf(false) }
     var accountTwoFactorSecret by remember { mutableStateOf("") }
@@ -4687,12 +4734,20 @@ private fun SettingsPanel(
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Account two-factor authentication", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Protect account sign-in with an authenticator app. When disabled, sign-in works normally without a code. This is separate from App Lock.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText("App Lock: two-step verification", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Part of App Lock. Your PIN or password protects this device; two-step verification adds an authenticator-app code when someone signs in to your account on a new device.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(if (accountTwoFactorEnabled) appText("Two-factor authentication is on", activeAppLanguage) else appText("Two-factor authentication is off", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (accountTwoFactorEnabled) appText("An authenticator code is required at every new sign-in.", activeAppLanguage) else appText("No additional sign-in step is required.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        if (accountTwoFactorEnabled && accountTwoFactorStatusLoaded) {
+                            Text(
+                                if (accountRecoveryRemaining > 0) "${appText("Recovery codes left:", activeAppLanguage)} $accountRecoveryRemaining"
+                                else appText("No recovery codes left. Turn two-step verification off and on again to get new ones.", activeAppLanguage),
+                                color = if (accountRecoveryRemaining > 2) LocalOwlPalette.current.muted else LocalOwlPalette.current.danger,
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                     Switch(checked = accountTwoFactorEnabled, enabled = !accountTwoFactorBusy, onCheckedChange = { turnOn ->
                         scope.launch {
@@ -4702,11 +4757,15 @@ private fun SettingsPanel(
                                     val setup = api.beginAccountTwoFactorSetup()
                                     if (setup.isSuccess) {
                                         accountTwoFactorSecret = setup.json?.optString("secret").orEmpty()
+                                        accountTwoFactorUri = setup.json?.optString("otpauthUri").orEmpty()
+                                        accountTwoFactorUseRecovery = false
                                         accountTwoFactorDialog = accountTwoFactorSecret.isNotBlank()
                                         if (!accountTwoFactorDialog) accountTwoFactorError = appText("Could not start authenticator setup.", activeAppLanguage)
                                     } else accountTwoFactorError = localizedApiError(setup, activeAppLanguage)
                                 } else {
                                     accountTwoFactorSecret = ""
+                                    accountTwoFactorUri = ""
+                                    accountTwoFactorUseRecovery = false
                                     accountTwoFactorDialog = true
                                 }
                             } catch (failure: Exception) {
@@ -4719,48 +4778,115 @@ private fun SettingsPanel(
             }
         }
         if (accountTwoFactorDialog) {
+            val closeTwoFactorDialog = { accountTwoFactorDialog = false; accountTwoFactorCode = ""; accountTwoFactorError = null; accountTwoFactorUseRecovery = false }
+            val disabling = accountTwoFactorEnabled
+            val codeReady = if (disabling && accountTwoFactorUseRecovery) accountTwoFactorCode.length == 10 else accountTwoFactorCode.length == 6
             AlertDialog(
-                onDismissRequest = { if (!accountTwoFactorBusy) { accountTwoFactorDialog = false; accountTwoFactorCode = ""; accountTwoFactorError = null } },
-                title = { Text(if (accountTwoFactorEnabled) appText("Turn off account 2FA", activeAppLanguage) else appText("Set up account 2FA", activeAppLanguage)) },
+                onDismissRequest = { if (!accountTwoFactorBusy) closeTwoFactorDialog() },
+                title = { Text(if (disabling) appText("Turn off account 2FA", activeAppLanguage) else appText("Set up account 2FA", activeAppLanguage)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (!accountTwoFactorEnabled) {
-                            Text(appText("Add this secret to your authenticator app, then enter the six-digit code to confirm setup.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                            Text(accountTwoFactorSecret, color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (!disabling) {
+                            Text(appText("1. Scan this QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password and similar).", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                            val qr = remember(accountTwoFactorUri) { runCatching { qrCodeBitmap(accountTwoFactorUri) }.getOrNull() }
+                            if (qr != null) {
+                                Image(
+                                    bitmap = qr,
+                                    contentDescription = appText("Authenticator setup QR code", activeAppLanguage),
+                                    modifier = Modifier.size(188.dp).align(Alignment.CenterHorizontally).background(Color.White).padding(6.dp)
+                                )
+                            } else {
+                                Text(appText("The QR code could not be drawn. Use the setup key below instead.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+                            }
+                            Text(appText("Can't scan? Enter this setup key manually (time-based, 6 digits):", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                            Text(accountTwoFactorSecret.chunked(4).joinToString(" "), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
                             TextButton(onClick = {
                                 val clipboard = settingsContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText(appText("HangOwler authenticator setup key", activeAppLanguage), accountTwoFactorSecret))
                             }) { Text(appText("Copy setup key", activeAppLanguage)) }
+                            Text(appText("2. Enter the six-digit code your app shows to confirm. Two-step verification is only turned on after this check passes.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                         } else {
-                            Text(appText("Enter a current authenticator code to disable account sign-in verification.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                            Text(
+                                if (accountTwoFactorUseRecovery) appText("Enter one of your unused recovery codes to turn off two-step verification.", activeAppLanguage)
+                                else appText("Enter a current authenticator code to disable account sign-in verification.", activeAppLanguage),
+                                color = LocalOwlPalette.current.muted, fontSize = 12.sp
+                            )
                         }
                         OutlinedTextField(
                             value = accountTwoFactorCode,
-                            onValueChange = { accountTwoFactorCode = it.filter(Char::isDigit).take(6); accountTwoFactorError = null },
-                            label = { Text(appText("Six-digit code", activeAppLanguage)) },
+                            onValueChange = {
+                                accountTwoFactorCode = if (disabling && accountTwoFactorUseRecovery) normalizeRecoveryCodeInput(it) else it.filter(Char::isDigit).take(6)
+                                accountTwoFactorError = null
+                            },
+                            label = { Text(if (disabling && accountTwoFactorUseRecovery) appText("Recovery code", activeAppLanguage) else appText("Six-digit code", activeAppLanguage)) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            enabled = !accountTwoFactorBusy,
+                            keyboardOptions = KeyboardOptions(keyboardType = if (disabling && accountTwoFactorUseRecovery) KeyboardType.Ascii else KeyboardType.Number)
                         )
+                        if (disabling) {
+                            TextButton(enabled = !accountTwoFactorBusy, onClick = { accountTwoFactorUseRecovery = !accountTwoFactorUseRecovery; accountTwoFactorCode = ""; accountTwoFactorError = null }) {
+                                Text(if (accountTwoFactorUseRecovery) appText("Use my authenticator app instead", activeAppLanguage) else appText("Lost your phone? Use a recovery code", activeAppLanguage))
+                            }
+                        }
+                        if (accountTwoFactorBusy) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                                Text(appText("Checking…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                            }
+                        }
                         accountTwoFactorError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
                     }
                 },
                 confirmButton = {
-                    TextButton(enabled = !accountTwoFactorBusy && accountTwoFactorCode.length == 6, onClick = {
+                    TextButton(enabled = !accountTwoFactorBusy && codeReady, onClick = {
                         scope.launch {
                             accountTwoFactorBusy = true; accountTwoFactorError = null
                             try {
-                                val result = if (accountTwoFactorEnabled) api.disableAccountTwoFactor(accountTwoFactorCode) else api.enableAccountTwoFactor(accountTwoFactorCode)
+                                val result = if (disabling) api.disableAccountTwoFactor(accountTwoFactorCode, recovery = accountTwoFactorUseRecovery) else api.enableAccountTwoFactor(accountTwoFactorCode)
                                 if (result.isSuccess) {
-                                    accountTwoFactorEnabled = !accountTwoFactorEnabled
-                                    accountTwoFactorDialog = false; accountTwoFactorSecret = ""; accountTwoFactorCode = ""
+                                    if (disabling) {
+                                        accountTwoFactorEnabled = false
+                                        accountRecoveryRemaining = 0
+                                    } else {
+                                        val codes = result.json?.optJSONArray("recoveryCodes")
+                                        accountRecoveryCodes = if (codes == null) emptyList() else (0 until codes.length()).map { codes.optString(it) }.filter { it.isNotBlank() }
+                                        accountRecoveryRemaining = accountRecoveryCodes.size
+                                        accountTwoFactorEnabled = true
+                                    }
+                                    accountTwoFactorDialog = false; accountTwoFactorSecret = ""; accountTwoFactorUri = ""; accountTwoFactorCode = ""; accountTwoFactorUseRecovery = false
                                 } else accountTwoFactorError = localizedApiError(result, activeAppLanguage)
                             } catch (failure: Exception) {
                                 accountTwoFactorError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
                             } finally { accountTwoFactorBusy = false }
                         }
-                    }) { Text(if (accountTwoFactorEnabled) appText("Disable 2FA", activeAppLanguage) else appText("Verify and enable", activeAppLanguage)) }
+                    }) { Text(if (disabling) appText("Disable 2FA", activeAppLanguage) else appText("Verify and enable", activeAppLanguage)) }
                 },
-                dismissButton = { TextButton(enabled = !accountTwoFactorBusy, onClick = { accountTwoFactorDialog = false; accountTwoFactorCode = ""; accountTwoFactorError = null }) { Text(appText("Cancel", activeAppLanguage)) } }
+                dismissButton = { TextButton(enabled = !accountTwoFactorBusy, onClick = closeTwoFactorDialog) { Text(appText("Cancel", activeAppLanguage)) } }
+            )
+        }
+        if (accountRecoveryCodes.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { /* Require an explicit confirmation: these codes are shown only once. */ },
+                title = { Text(appText("Save your recovery codes", activeAppLanguage)) },
+                text = {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(appText("Two-step verification is on. If you lose your phone, each of these codes lets you sign in once. They are shown only now, so store them somewhere safe and private.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        accountRecoveryCodes.chunked(2).forEach { pair ->
+                            Text(pair.joinToString("    "), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                        TextButton(onClick = {
+                            val clipboard = settingsContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(appText("HangOwler recovery codes", activeAppLanguage), accountRecoveryCodes.joinToString("\n")))
+                        }) { Text(appText("Copy codes", activeAppLanguage)) }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { accountRecoveryCodes = emptyList() }) { Text(appText("I saved them", activeAppLanguage)) } }
             )
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {

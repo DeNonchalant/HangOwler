@@ -99,12 +99,13 @@ class HangOwlerApi(
     suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
         request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
 
-    suspend fun verifyAccountTwoFactor(challengeId: String, code: String): ApiResult =
-        request("/api/auth/2fa/verify", "POST", JSONObject().put("challengeId", challengeId).put("code", code))
+    suspend fun verifyAccountTwoFactor(challengeId: String, code: String, recovery: Boolean = false): ApiResult =
+        request("/api/auth/2fa/verify", "POST", JSONObject().put("challengeId", challengeId).put(if (recovery) "recoveryCode" else "code", code))
     suspend fun accountTwoFactorStatus(): ApiResult = request("/api/auth/2fa/status")
     suspend fun beginAccountTwoFactorSetup(): ApiResult = request("/api/auth/2fa/setup", "POST", JSONObject())
     suspend fun enableAccountTwoFactor(code: String): ApiResult = request("/api/auth/2fa/enable", "POST", JSONObject().put("code", code))
-    suspend fun disableAccountTwoFactor(code: String): ApiResult = request("/api/auth/2fa/disable", "POST", JSONObject().put("code", code))
+    suspend fun disableAccountTwoFactor(code: String, recovery: Boolean = false): ApiResult =
+        request("/api/auth/2fa/disable", "POST", JSONObject().put(if (recovery) "recoveryCode" else "code", code))
 
     /** Store Firebase's rotating refresh token encrypted with the Android Keystore key. */
     fun rememberFirebaseRefreshToken(refreshToken: String) {
