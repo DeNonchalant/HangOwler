@@ -1416,6 +1416,14 @@ test("nativebeta Orion serves exact byte ranges across stored KV chunk boundarie
   assert.equal(response.headers.get("content-length"), "4");
   assert.equal(await response.text(), "4567");
 
+  // A later range must begin at its containing KV object, not reread all earlier APK chunks.
+  const later = await call(env, "/api/nativebeta/app-update/apk", {
+    headers: { range: "bytes=5-7" }
+  });
+  assert.equal(later.status, 206);
+  assert.equal(later.headers.get("content-range"), "bytes 5-7/8");
+  assert.equal(await later.text(), "678");
+
   const invalid = await call(env, "/api/nativebeta/app-update/apk", {
     headers: { range: "bytes=8-9" }
   });
