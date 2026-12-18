@@ -3914,10 +3914,10 @@ private fun SettingsPanel(
     var appLockPasswordVisible by remember { mutableStateOf(false) }
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
+    val settingsContext = LocalContext.current
     var totpSetupSecret by remember { mutableStateOf<String?>(null) }
     var totpVerificationCode by remember { mutableStateOf("") }
     var totpEnabled by remember(settingsContext) { mutableStateOf(settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE).getBoolean("app_lock_totp_enabled", false)) }
-    val settingsContext = LocalContext.current
     val notificationPrefs = remember(settingsContext) { HangOwlerNotifications.prefs(settingsContext) }
     var messageAlerts by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("messages", true)) }
     var groupAlerts by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("groups", true)) }
