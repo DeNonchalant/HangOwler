@@ -112,6 +112,66 @@ async function createSessionToken(user: UserRow, request: Request, env: Env): Pr
  * (migration 0032 not applied) used to escape as an unhandled exception and surface as a bare HTTP 500
  * on every sign-in route; it is now a logged 503 with a stable code.
  */
+
+/** Account-level TOTP. Secrets are AES-GCM encrypted with a key derived from the Worker JWT secret. */
+function base32Decode(value: string): Uint8Array {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, buffer = 0; const out: number[] = [];
+  for (const char of value.toUpperCase().replace(/=+$/,"").replace(/\\s/g,"")) {
+    const n = alphabet.indexOf(char); if (n < 0) throw new Error("Invalid authenticator secret.");
+    buffer = (buffer << 5) | n; bits += 5;
+    if (bits >= 8) { bits -= 8; out.push((buffer >> bits) & 255); }
+  }
+  return new Uint8Array(out);
+}
+function base32Encode(bytes: Uint8Array): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; let bits=0,buffer=0,out="";
+  for (const byte of bytes) { buffer=(buffer<<8)|byte; bits+=8; while(bits>=5){bits-=5;out+=alphabet[(buffer>>bits)&31];} }
+  if(bits) out+=alphabet[(buffer<<(5-bits))&31]; return out;
+}
+async function accountTotpKey(secret: string): Promise<CryptoKey> {
+  const material=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("HangOwler account 2FA v1:"+secret));
+  return crypto.subtle.importKey("raw",material,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+}
+async function encryptAccountTotpSecret(value: string,jwtSecret: string): Promise<string> {
+  const iv=crypto.getRandomValues(new Uint8Array(12)); const key=await accountTotpKey(jwtSecret);
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));
+  return base64Url(new Uint8Array([...iv,...new Uint8Array(encrypted)]));
+}
+async function decryptAccountTotpSecret(value: string,jwtSecret: string): Promise<string|null> {
+  try {
+    const raw=Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));
+    if(raw.length<29)return null;
+    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:raw.slice(0,12)},await accountTotpKey(jwtSecret),raw.slice(12));
+    return new TextDecoder().decode(plain);
+  } catch { return null; }
+}
+async function verifyAccountTotp(secret:string,code:string,timestamp=Date.now()):Promise<number|null> {
+  if(!/^\\d{6}$/.test(code))return null;
+  const key=await crypto.subtle.importKey("raw",base32Decode(secret),{name:"HMAC",hash:"SHA-1"},false,["sign"]);
+  const current=Math.floor(timestamp/30000);
+  for(const counter of [current-1,current,current+1]){
+    if(counter<0)continue; const msg=new Uint8Array(8);let n=counter;
+    for(let i=7;i>=0;i--){msg[i]=n&255;n=Math.floor(n/256);}
+    const digest=new Uint8Array(await crypto.subtle.sign("HMAC",key,msg));const offset=digest[digest.length-1]&15;
+    const binary=((digest[offset]&127)<<24)|((digest[offset+1]&255)<<16)|((digest[offset+2]&255)<<8)|(digest[offset+3]&255);
+    if(safeEqual(String(binary%1000000).padStart(6,"0"),code))return counter;
+  } return null;
+}
+async function issueAccountLogin(user:UserRow,request:Request,env:Env):Promise<Response>{
+  try {
+    const factor=await env.DB.prepare("SELECT 1 AS enabled FROM account_two_factor WHERE user_id=? AND enabled=1").bind(user.id).first<{enabled:number}>();
+    if(factor){
+      const challengeId=id(),created=now();
+      await env.DB.prepare("INSERT INTO auth_two_factor_challenges (id,user_id,created_at,expires_at) VALUES (?,?,?,?)")
+        .bind(challengeId,user.id,created,new Date(Date.now()+300000).toISOString()).run();
+      return json({twoFactorRequired:true,challengeId,expiresIn:300});
+    }
+  } catch(cause){console.error("Account 2FA status lookup failed",cause);return errorCode("Sign-in is temporarily unavailable while account security is checked.",503,"two_factor_check_failed");}
+  const session=await startSession(user,request,env);if("failure" in session)return session.failure;
+  return json({user:publicUser(user),usernameRequired:!validUsername(user.public_username)},200,{"set-cookie":sessionCookie(session.token)});
+}
+
 async function startSession(user: UserRow, request: Request, env: Env): Promise<{ token: string } | { failure: Response }> {
   try {
     return { token: await createSessionToken(user, request, env) };
@@ -795,10 +855,62 @@ async function route(request: Request, env: Env): Promise<Response> {
     // The Firebase identity may already be linked at this point. Keep session
     // creation failures explicit so clients do not mistake a schema/deployment
     // problem for a failed identity link and repeatedly create or relink accounts.
-    const session = await startSession(user, request, env);
-    if ("failure" in session) return session.failure;
-    const sessionToken = session.token;
-    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(sessionToken) });
+    return issueAccountLogin(user, request, env);
+  }
+
+
+  if (request.method === "POST" && path === "/api/auth/2fa/verify") {
+    const input=await body(request),challengeId=typeof input?.challengeId==="string"?input.challengeId:"",code=typeof input?.code==="string"?input.code:"";
+    if(!/^[0-9a-f-]{36}$/i.test(challengeId)||!/^\\d{6}$/.test(code))return error("Enter the six-digit authenticator code.",400);
+    const challenge=await env.DB.prepare("SELECT c.user_id,f.secret_ciphertext FROM auth_two_factor_challenges c JOIN account_two_factor f ON f.user_id=c.user_id WHERE c.id=? AND c.expires_at>? AND f.enabled=1").bind(challengeId,now()).first<{user_id:string;secret_ciphertext:string}>();
+    if(!challenge)return error("This sign-in verification expired. Sign in again.",401);
+    const secret=await decryptAccountTotpSecret(challenge.secret_ciphertext,env.JWT_SECRET);
+    if(!secret)return error("Account verification is unavailable. Contact support.",503);
+    const counter=await verifyAccountTotp(secret,code);if(counter===null)return error("That authenticator code is incorrect. Try the current code.",401);
+    const consumed=await env.DB.prepare("UPDATE account_two_factor SET last_counter=? WHERE user_id=? AND enabled=1 AND last_counter<?").bind(counter,challenge.user_id,counter).run();
+    if((consumed.meta?.changes??0)!==1)return error("That authenticator code has already been used. Wait for a new code.",401);
+    await env.DB.prepare("DELETE FROM auth_two_factor_challenges WHERE id=?").bind(challengeId).run();
+    const user=await env.DB.prepare("SELECT id,username,public_username,display_name,password_hash,password_salt,bio,profile_visibility,status,created_at FROM users WHERE id=?").bind(challenge.user_id).first<UserRow>();
+    if(!user)return error("Account not found.",401);
+    const session=await startSession(user,request,env);if("failure" in session)return session.failure;
+    return json({user:publicUser(user),usernameRequired:!validUsername(user.public_username)},200,{"set-cookie":sessionCookie(session.token)});
+  }
+  if (request.method === "GET" && path === "/api/auth/2fa/status") {
+    const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
+    const factor=await env.DB.prepare("SELECT enabled FROM account_two_factor WHERE user_id=?").bind(user.id).first<{enabled:number}>();
+    return json({enabled:factor?.enabled===1});
+  }
+  if (request.method === "POST" && path === "/api/auth/2fa/setup") {
+    const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
+    const current=await env.DB.prepare("SELECT enabled FROM account_two_factor WHERE user_id=?").bind(user.id).first<{enabled:number}>();
+    if(current?.enabled===1)return error("Two-factor authentication is already enabled.",409);
+    const secret=base32Encode(crypto.getRandomValues(new Uint8Array(20)));
+    const ciphertext=await encryptAccountTotpSecret(secret,env.JWT_SECRET);
+    await env.DB.prepare("INSERT INTO account_two_factor (user_id,secret_ciphertext,enabled,last_counter,created_at) VALUES (?,?,0,-1,?) ON CONFLICT(user_id) DO UPDATE SET secret_ciphertext=excluded.secret_ciphertext,enabled=0,last_counter=-1,created_at=excluded.created_at").bind(user.id,ciphertext,now()).run();
+    const label=encodeURIComponent(user.public_username||"HangOwler account");
+    return json({secret,otpauthUri:"otpauth://totp/HangOwler:"+label+"?secret="+secret+"&issuer=HangOwler&algorithm=SHA1&digits=6&period=30"});
+  }
+  if (request.method === "POST" && path === "/api/auth/2fa/enable") {
+    const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
+    const input=await body(request),code=typeof input?.code==="string"?input.code:"";
+    const row=await env.DB.prepare("SELECT secret_ciphertext FROM account_two_factor WHERE user_id=? AND enabled=0").bind(user.id).first<{secret_ciphertext:string}>();
+    const secret=row?await decryptAccountTotpSecret(row.secret_ciphertext,env.JWT_SECRET):null;
+    if(!secret)return error("Start authenticator setup first.",409);
+    const counter=await verifyAccountTotp(secret,code);if(counter===null)return error("That authenticator code is incorrect.",401);
+    await env.DB.prepare("UPDATE account_two_factor SET enabled=1,last_counter=? WHERE user_id=? AND enabled=0").bind(counter,user.id).run();
+    return json({enabled:true});
+  }
+  if (request.method === "POST" && path === "/api/auth/2fa/disable") {
+    const user=await authUser(request,env);if(!user)return error("Sign in required.",401);
+    const input=await body(request),code=typeof input?.code==="string"?input.code:"";
+    const row=await env.DB.prepare("SELECT secret_ciphertext FROM account_two_factor WHERE user_id=? AND enabled=1").bind(user.id).first<{secret_ciphertext:string}>();
+    const secret=row?await decryptAccountTotpSecret(row.secret_ciphertext,env.JWT_SECRET):null;
+    const counter=secret?await verifyAccountTotp(secret,code):null;
+    if(counter===null)return error("Enter a valid current authenticator code to disable 2FA.",401);
+    const changed=await env.DB.prepare("UPDATE account_two_factor SET enabled=0,secret_ciphertext='',last_counter=? WHERE user_id=? AND enabled=1 AND last_counter<?").bind(counter,user.id,counter).run();
+    if((changed.meta?.changes??0)!==1)return error("That authenticator code has already been used.",401);
+    await env.DB.prepare("DELETE FROM auth_two_factor_challenges WHERE user_id=?").bind(user.id).run();
+    return json({enabled:false});
   }
 
   if (request.method === "POST" && path === "/api/auth/username-login") {
@@ -852,11 +964,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       return error("Incorrect username or password.", 401);
     }
     const { firebase_uid: _firebaseUid, email: _email, provider: _provider, ...user } = identity;
-    const session = await startSession(user, request, env);
-    if ("failure" in session) return session.failure;
-    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username),
-      idToken: credentials.idToken, refreshToken: credentials.refreshToken }, 200,
-      { "set-cookie": sessionCookie(session.token) });
+    const loginResult = await issueAccountLogin(user, request, env);
+    if (loginResult.status !== 200) return loginResult;
+    const loginBody = await loginResult.json() as Record<string,unknown>;
+    return json({...loginBody,idToken:credentials.idToken,refreshToken:credentials.refreshToken},200,
+      Object.fromEntries(loginResult.headers.entries()));
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
@@ -882,9 +994,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // before Firebase migration. Firebase-only accounts receive a random, unusable
     // legacy password hash, so this only succeeds when the user proves the original
     // password already stored for this account. Never expose the private email.
-    const session = await startSession(user, request, env);
-    if ("failure" in session) return session.failure;
-    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(session.token) });
+    return issueAccountLogin(user, request, env);
   }
 
   // Logout must always clear a stale/expired cookie; it must not require a valid session.
