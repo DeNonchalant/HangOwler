@@ -81,7 +81,7 @@ jobs:
       - name: Verify session-revocation route requires authentication
         run: |
           set -euo pipefail
-          status=$(curl --silent --show-error --output /tmp/hangowler-auth-smoke.json --write-out '%{http_code}' \\
+          status=$(curl --silent --show-error --output /tmp/hangowler-auth-smoke.json --write-out '%{http_code}' \
             --request POST https://hangowler.iamdebrizzy.workers.dev/api/auth/sessions/revoke-others \\
             --header 'content-type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
