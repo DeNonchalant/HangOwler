@@ -181,7 +181,7 @@ jobs:
           const required = query(`
             SELECT CASE WHEN
               (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN
-                ('firebase_identities','attachment_uploads','attachments','call_history','call_invitations','auth_sessions','auth_login_attempts')) = 7
+                ('firebase_identities','attachment_uploads','attachments','call_history','call_invitations','auth_sessions','auth_login_attempts','account_two_factor','auth_two_factor_challenges')) = 9
               AND (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name IN
                 ('public_username','profile_visibility','status')) = 3
               AND (SELECT COUNT(*) FROM pragma_table_info('conversations') WHERE name='participant_limit') = 1
