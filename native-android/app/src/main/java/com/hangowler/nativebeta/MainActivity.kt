@@ -4296,7 +4296,7 @@ private fun SettingsPanel(
                                 )
                                 Button(onClick = {
                                     val secret = totpSetupSecret
-                                    if (secret != null && HangOwlerTotp.verify(secret, totpVerificationCode, System.currentTimeMillis() / 1000L)) {
+                                    if (secret != null && HangOwlerTotp.verifyAndConsume(settingsContext, secret, totpVerificationCode, System.currentTimeMillis() / 1000L)) {
                                         HangOwlerTotp.saveSecret(settingsContext, secret)
                                         settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
                                             .edit().putBoolean("app_lock_totp_enabled", true).apply()
