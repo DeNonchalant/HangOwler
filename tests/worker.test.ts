@@ -1402,6 +1402,27 @@ test("nativebeta Orion serves exact bytes and answers HEAD without a body", asyn
   assert.equal((await call(env, "/api/nativebeta/app-update", { method: "HEAD" })).status, 200);
 });
 
+test("nativebeta Orion serves exact byte ranges across stored KV chunk boundaries", async () => {
+  const env = chunkedFixture({
+    "nativebeta-release-140-part-0000": "12345",
+    "nativebeta-release-140-part-0001": "678"
+  });
+  const response = await call(env, "/api/nativebeta/app-update/apk", {
+    headers: { range: "bytes=3-6" }
+  });
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("accept-ranges"), "bytes");
+  assert.equal(response.headers.get("content-range"), "bytes 3-6/8");
+  assert.equal(response.headers.get("content-length"), "4");
+  assert.equal(await response.text(), "4567");
+
+  const invalid = await call(env, "/api/nativebeta/app-update/apk", {
+    headers: { range: "bytes=8-9" }
+  });
+  assert.equal(invalid.status, 416);
+  assert.equal(invalid.headers.get("content-range"), "bytes */8");
+});
+
 test("nativebeta Orion rejects a chunkCount that disagrees with the size", async () => {
   const env = chunkedFixture({}, { chunkCount: 3 });
   assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);
