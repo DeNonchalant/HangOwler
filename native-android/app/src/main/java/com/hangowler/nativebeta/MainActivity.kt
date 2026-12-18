@@ -6058,9 +6058,13 @@ private fun ConversationDetail(
                         Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Box {
                                 Surface(
-                                    color = if (mine) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface,
-                                    shape = RoundedCornerShape(18.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                                    color = if (mine) LocalOwlPalette.current.primary else LocalOwlPalette.current.surfaceAlt,
+                                    shape = RoundedCornerShape(
+                                        topStart = 19.dp, topEnd = 19.dp,
+                                        bottomStart = if (mine) 19.dp else 6.dp,
+                                        bottomEnd = if (mine) 6.dp else 19.dp
+                                    ),
+                                    border = if (mine) null else androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
                                     modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
                                         onClick = { },
                                         onLongClick = {
@@ -6193,7 +6197,7 @@ private fun ConversationDetail(
                                                 }) { Text(appText("Download", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
                                             }
                                         } else {
-                                            Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                            Text(bubbleText, color = if (mine) Color.White else LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                         }
                                         if (message.optString("edited_at").isNotBlank()) {
                                             Text(appText("Edited", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
@@ -6218,7 +6222,7 @@ private fun ConversationDetail(
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 if (messageTime.isNotBlank()) {
-                                                    Text(messageTime, color = LocalOwlPalette.current.muted, fontSize = 9.sp)
+                                                    Text(messageTime, color = if (mine) Color.White.copy(alpha = 0.82f) else LocalOwlPalette.current.muted, fontSize = 9.sp)
                                                 }
                                                 if (mine) {
                                                     Text(
@@ -6227,7 +6231,7 @@ private fun ConversationDetail(
                                                             readByCount > 0 -> "✓✓"
                                                             else -> "✓"
                                                         },
-                                                        color = if (readByCount > 0) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted,
+                                                        color = if (mine) Color.White.copy(alpha = 0.9f) else if (readByCount > 0) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted,
                                                         fontSize = 9.sp,
                                                         fontWeight = FontWeight.SemiBold
                                                     )
