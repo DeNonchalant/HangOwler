@@ -37,6 +37,14 @@ class HangOwlerTotpTest {
         assertFalse(HangOwlerTotp.verify(rfcSecret, "000000", 1_700_000_000))
     }
 
+    @Test fun matchingTimeStepIdentifiesAcceptedCounterForReplayProtection() {
+        val now = 1_700_000_000L
+        val currentCode = HangOwlerTotp.code(rfcSecret, now)
+        assertEquals(now / 30L, HangOwlerTotp.matchingTimeStep(rfcSecret, currentCode, now))
+        assertEquals(null, HangOwlerTotp.matchingTimeStep(rfcSecret, "12x456", now))
+        assertEquals(null, HangOwlerTotp.matchingTimeStep(rfcSecret, currentCode, -1L))
+    }
+
     @Test fun generatedSecretsAreRandomAndValid() {
         val first = HangOwlerTotp.generateSecret()
         val second = HangOwlerTotp.generateSecret()
