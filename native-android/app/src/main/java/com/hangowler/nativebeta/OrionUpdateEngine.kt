@@ -138,10 +138,11 @@ object OrionUpdateEngine {
                 downloadVerified(context, release, apk, onPhase, onProgress)
                 break
             } catch (failure: Exception) {
-                if (apk.exists()) apk.delete()
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
-                if (attempt >= OrionPolicy.MAX_ATTEMPTS || !OrionPolicy.isRetryable(failure)) {
-                    throw OrionUpdateException(OrionPolicy.friendlyMessage(failure), OrionPolicy.isRetryable(failure), failure)
+                val retryable = OrionPolicy.isRetryable(failure)
+                if (!retryable || attempt >= OrionPolicy.MAX_ATTEMPTS) {
+                    if (apk.exists()) apk.delete()
+                    throw OrionUpdateException(OrionPolicy.friendlyMessage(failure), retryable, failure)
                 }
                 delay(OrionPolicy.backoffMillis(attempt))
             }
@@ -166,68 +167,95 @@ object OrionUpdateEngine {
 
     private suspend fun downloadVerified(context: Context, release: OrionRelease, apk: File,
                                          onPhase: (String) -> Unit, onProgress: (Int) -> Unit) {
-        withContext(Dispatchers.Main) { onPhase("download"); onProgress(0) }
-        val connection = (URL(APK_FEED).openConnection() as HttpURLConnection)
-        try {
-            connection.connectTimeout = 20000
-            connection.readTimeout = 90000
-            connection.instanceFollowRedirects = true
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            connection.setRequestProperty("Cache-Control", "no-cache")
-            connection.setRequestProperty("User-Agent", "HangOwler-OrionStore/1")
-            val status = connection.responseCode
-            if (status in 500..599) throw IOException("APK download failed (HTTP $status).")
-            if (status != 200) throw OrionUpdateException("The update file is not available right now. Try again later.")
-            val contentLength = connection.contentLengthLong
-            if (contentLength >= 0L && contentLength != release.sizeBytes) {
-                throw SecurityException("The APK download size does not match the Orion release manifest.")
-            }
-            // Some valid R2 responses are streamed without Content-Length. The
-            // signed-off manifest already supplies the exact expected byte count,
-            // so keep progress accurate instead of leaving the UI at 0% throughout.
-            val progressTotal = if (contentLength > 0L) contentLength else release.sizeBytes
-            var received = 0L
-            var lastProgress = -1
-            connection.inputStream.use { input ->
-                FileOutputStream(apk).use { output ->
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        received += count
-                        if (received > release.sizeBytes || received > MAX_APK_BYTES) {
-                            throw SecurityException("The APK download exceeded its verified size limit.")
-                        }
-                        output.write(buffer, 0, count)
-                        val progress = ((received * 100) / progressTotal).toInt().coerceIn(0, 99)
-                        if (progress != lastProgress) {
-                            lastProgress = progress
-                            withContext(Dispatchers.Main) { onProgress(progress) }
+        withContext(Dispatchers.Main) { onPhase("download") }
+        if (release.sizeBytes <= 0L || release.sizeBytes > MAX_APK_BYTES) {
+            throw SecurityException("The APK size is outside the allowed update limit.")
+        }
+        val segment = File(context.cacheDir, "orion-hangowler-${release.versionCode}.segment")
+        val chunkBytes = 1024L * 1024L
+        var received = if (apk.exists()) apk.length() else 0L
+        if (received > release.sizeBytes) {
+            apk.delete()
+            received = 0L
+        }
+        var lastProgress = -1
+        while (received < release.sizeBytes) {
+            coroutineContext.ensureActive()
+            val startByte = received
+            val endByte = minOf(startByte + chunkBytes - 1L, release.sizeBytes - 1L)
+            var chunkAttempt = 0
+            while (true) {
+                chunkAttempt += 1
+                if (segment.exists()) segment.delete()
+                val connection = URL(APK_FEED).openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 20000
+                    connection.readTimeout = 30000
+                    connection.instanceFollowRedirects = true
+                    connection.setRequestProperty("Accept-Encoding", "identity")
+                    connection.setRequestProperty("Cache-Control", "no-cache")
+                    connection.setRequestProperty("User-Agent", "HangOwler-OrionStore/2")
+                    connection.setRequestProperty("Range", "bytes=$startByte-$endByte")
+                    val status = connection.responseCode
+                    if (status in 500..599) throw IOException("APK segment request failed (HTTP $status).")
+                    if (status != 206) throw SecurityException("The update server did not honor the requested APK range.")
+                    val expectedLength = endByte - startByte + 1L
+                    val expectedRange = "bytes $startByte-$endByte/${release.sizeBytes}"
+                    if (connection.getHeaderField("Content-Range") != expectedRange ||
+                        (connection.contentLengthLong >= 0L && connection.contentLengthLong != expectedLength)) {
+                        throw SecurityException("The APK segment range or size did not match the release manifest.")
+                    }
+                    var segmentBytes = 0L
+                    connection.inputStream.use { input ->
+                        FileOutputStream(segment).use { output ->
+                            val buffer = ByteArray(32 * 1024)
+                            while (true) {
+                                coroutineContext.ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                segmentBytes += count
+                                if (segmentBytes > expectedLength) throw SecurityException("An APK segment exceeded its requested size.")
+                                output.write(buffer, 0, count)
+                            }
+                            output.fd.sync()
                         }
                     }
-                    output.fd.sync()
+                    if (segmentBytes != expectedLength) throw IOException("An APK segment ended early; retrying only that segment.")
+                    FileOutputStream(apk, true).use { output ->
+                        segment.inputStream().use { input -> input.copyTo(output) }
+                        output.fd.sync()
+                    }
+                    segment.delete()
+                    received += expectedLength
+                    val progress = ((received * 100L) / release.sizeBytes).toInt().coerceIn(0, 99)
+                    if (progress != lastProgress) {
+                        lastProgress = progress
+                        withContext(Dispatchers.Main) { onProgress(progress) }
+                    }
+                    break
+                } catch (failure: Exception) {
+                    if (failure is kotlinx.coroutines.CancellationException) throw failure
+                    if (failure !is IOException || chunkAttempt >= 4) throw failure
+                    delay(750L * chunkAttempt)
+                } finally {
+                    connection.disconnect()
                 }
             }
-            if (received != release.sizeBytes) {
-                apk.delete()
-                // A short read is a dropped connection, not tampering: allow a retry.
-                throw IOException("The APK download ended before the complete file was received.")
-            }
-            withContext(Dispatchers.Main) { onPhase("verify") }
-            val digest = MessageDigest.getInstance("SHA-256")
-            apk.inputStream().use { input ->
-                val buffer = ByteArray(32 * 1024)
-                while (true) { val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count) }
-            }
-            val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            if (!actual.equals(release.sha256, ignoreCase = true)) {
-                apk.delete()
-                throw SecurityException("The downloaded APK failed its SHA-256 integrity check.")
-            }
-            verifyNativeBetaPackageAndSigner(context, apk, release)
-            // Compose observes progress on the UI thread; completion must use Main too.
-        } finally { connection.disconnect() }
+        }
+        if (apk.length() != release.sizeBytes) throw IOException("The downloaded APK is incomplete.")
+        segment.delete()
+        withContext(Dispatchers.Main) { onPhase("verify") }
+        val digest = MessageDigest.getInstance("SHA-256")
+        apk.inputStream().use { input ->
+            val buffer = ByteArray(32 * 1024)
+            while (true) { val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count) }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        if (!actual.equals(release.sha256, ignoreCase = true)) {
+            apk.delete()
+            throw SecurityException("The downloaded APK failed its SHA-256 integrity check.")
+        }
+        verifyNativeBetaPackageAndSigner(context, apk, release)
     }
 
     /**
