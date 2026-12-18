@@ -1470,7 +1470,9 @@ private fun HangOwlerNativeApp(
             // Authentication and account-setup screens must not expose the app's
             // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
-                if (account?.let { it.isSuccess && !it.usernameRequired } == true) {
+                // A conversation is a focused full-screen destination: hide the five-tab
+                // navigation while it is open, and restore it when the user returns to Chats.
+                if (openedConversation == null && account?.let { it.isSuccess && !it.usernameRequired } == true) {
                     NavigationBar(
                             modifier = Modifier.fillMaxWidth().height(68.dp),
                             containerColor = LocalOwlPalette.current.surface,
