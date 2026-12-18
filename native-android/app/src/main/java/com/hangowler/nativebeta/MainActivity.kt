@@ -3914,6 +3914,9 @@ private fun SettingsPanel(
     var appLockPasswordVisible by remember { mutableStateOf(false) }
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
+    var totpSetupSecret by remember { mutableStateOf<String?>(null) }
+    var totpVerificationCode by remember { mutableStateOf("") }
+    var totpEnabled by remember(settingsContext) { mutableStateOf(settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE).getBoolean("app_lock_totp_enabled", false)) }
     val settingsContext = LocalContext.current
     val notificationPrefs = remember(settingsContext) { HangOwlerNotifications.prefs(settingsContext) }
     var messageAlerts by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("messages", true)) }
@@ -4163,6 +4166,82 @@ private fun SettingsPanel(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true
                         )
+                    }
+                    if (appLockEnabled) {
+                        HorizontalDivider()
+                        Text(appText("Two-factor authentication", activeAppLanguage), fontWeight = FontWeight.SemiBold, color = LocalOwlPalette.current.ink)
+                        Text(
+                            appText("Add an authenticator code as a second step inside App Lock. Use an authenticator app that supports standard TOTP codes.", activeAppLanguage),
+                            color = LocalOwlPalette.current.muted, fontSize = 12.sp
+                        )
+                        if (totpEnabled) {
+                            Text(appText("Authenticator verification is enabled on this device.", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                            OutlinedTextField(
+                                value = totpVerificationCode,
+                                onValueChange = { totpVerificationCode = it.filter(Char::isDigit).take(6) },
+                                label = { Text(appText("Current authenticator code", activeAppLanguage)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                singleLine = true
+                            )
+                            TextButton(onClick = {
+                                val secret = HangOwlerTotp.loadSecret(settingsContext)
+                                if (secret != null && HangOwlerTotp.verify(secret, totpVerificationCode, System.currentTimeMillis() / 1000L)) {
+                                    HangOwlerTotp.clearSecret(settingsContext)
+                                    settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+                                        .edit().putBoolean("app_lock_totp_enabled", false).apply()
+                                    totpEnabled = false
+                                    totpVerificationCode = ""
+                                    totpSetupSecret = null
+                                    appLockSetupError = null
+                                } else {
+                                    appLockSetupError = appText("Enter a valid current authenticator code to disable 2FA.", activeAppLanguage)
+                                }
+                            }) { Text(appText("Disable 2FA", activeAppLanguage), color = LocalOwlPalette.current.danger) }
+                        } else {
+                            if (totpSetupSecret == null) {
+                                OutlinedButton(onClick = {
+                                    totpSetupSecret = HangOwlerTotp.generateSecret()
+                                    totpVerificationCode = ""
+                                    appLockSetupError = null
+                                }) { Text(appText("Set up authenticator app", activeAppLanguage)) }
+                            } else {
+                                Text(appText("Add this key manually in your authenticator app:", activeAppLanguage), fontSize = 12.sp)
+                                SelectionContainer {
+                                    Text(totpSetupSecret!!, color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
+                                }
+                                TextButton(onClick = {
+                                    val uri = HangOwlerTotp.provisioningUri(totpSetupSecret!!, "HangOwler account")
+                                    val clipboard = settingsContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HangOwler authenticator setup", uri))
+                                    appLockSetupError = appText("Authenticator setup link copied. Keep the secret private.", activeAppLanguage)
+                                }) { Text(appText("Copy setup link", activeAppLanguage)) }
+                                OutlinedTextField(
+                                    value = totpVerificationCode,
+                                    onValueChange = { totpVerificationCode = it.filter(Char::isDigit).take(6); appLockSetupError = null },
+                                    label = { Text(appText("Enter the 6-digit code to confirm", activeAppLanguage)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                    singleLine = true
+                                )
+                                Button(onClick = {
+                                    val secret = totpSetupSecret
+                                    if (secret != null && HangOwlerTotp.verify(secret, totpVerificationCode, System.currentTimeMillis() / 1000L)) {
+                                        HangOwlerTotp.saveSecret(settingsContext, secret)
+                                        settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+                                            .edit().putBoolean("app_lock_totp_enabled", true).apply()
+                                        totpEnabled = true
+                                        totpSetupSecret = null
+                                        totpVerificationCode = ""
+                                        appLockSetupError = null
+                                    } else {
+                                        appLockSetupError = appText("That code is not valid yet. Check your authenticator app and try again.", activeAppLanguage)
+                                    }
+                                }, enabled = totpVerificationCode.length == 6) {
+                                    Text(appText("Verify and enable 2FA", activeAppLanguage))
+                                }
+                            }
+                        }
+                    } else {
+                        Text(appText("Enable App Lock before setting up two-factor authentication.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     if (appLockSetupError != null) Text(appLockSetupError!!, color = LocalOwlPalette.current.danger, fontSize = 12.sp)
                     Text(appText("Your credential is protected with a salted PBKDF2 hash on this device, not stored as readable text.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
