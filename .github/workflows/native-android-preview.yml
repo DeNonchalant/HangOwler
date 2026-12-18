@@ -326,7 +326,7 @@ jobs:
               "apkKeyPrefix": os.environ["APK_PREFIX"],
               "chunkCount": int(os.environ["CHUNK_COUNT"]),
               "chunkSizeBytes": int(os.environ["CHUNK_SIZE"]),
-              "releaseNotes": "HangOwler NativeBeta 2.0: refreshes chat conversations with crisp iOS-inspired message bubbles, HangOwler purple outgoing messages, softer incoming bubbles, and cleaner message metadata while preserving existing messaging features.",
+              "releaseNotes": "HangOwler NativeBeta 2.0: refreshes direct and group chats with iOS-inspired purple and soft-gray message bubbles, clearer group member and sender details, shared media previews, and tappable meetup location cards that open the map app.",
               "publishedAt": datetime.now(timezone.utc).isoformat()
           }
           with open(os.environ["UPDATE_JSON"], "w", encoding="utf-8") as f:
