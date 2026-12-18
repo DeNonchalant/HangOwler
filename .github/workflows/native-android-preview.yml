@@ -1,5 +1,5 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
-# Release trigger: publish a verified APK signed with the currently installed EAS certificate [nativebeta-release].
+# Release trigger: publish a verified APK signed with the currently installed EAS certificate [nativebeta-release] (in-place upgrade signing).
 
 on:
   # NativeBeta is release-only: every branch push builds and verifies the signed release APK.
