@@ -115,18 +115,18 @@ jobs:
                   if not isinstance(value, str) or not value:
                       raise SystemExit("EAS keystore metadata is incomplete.")
                   print(f"::add-mask::{value}")
-                  shell.write(f"export {key}={shlex.quote(value)}\\n")
+                  shell.write(f"export {key}={shlex.quote(value)}\n")
           os.chmod(shell_file, 0o600)
           with env_file.open("a", encoding="utf-8") as env:
               for key, value in values.items():
                   delimiter = "NATIVEBETA_" + uuid.uuid4().hex
                   while delimiter in value:
                       delimiter = "NATIVEBETA_" + uuid.uuid4().hex
-                  env.write(f"{key}<<{delimiter}\\n{value}\\n{delimiter}\\n")
+                  env.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
           PY
           source "$RUNNER_TEMP/nativebeta-signing/signing-env.sh"
           CERT_OUTPUT=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS")
-          ACTUAL=$(printf '%s\\n' "$CERT_OUTPUT" | sed -n 's/.*SHA256: //p' | head -1)
+          ACTUAL=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA256: //p' | head -1)
           NORMAL_ACTUAL=$(printf '%s' "$ACTUAL" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           echo "EAS signing certificate expected: $EXPECTED_CERT_SHA256"
