@@ -482,19 +482,25 @@ function isNativeApkChunkManifest(value: any): boolean {
 }
 
 /** Streams bounded KV values in order, keeping APK downloads below the 25 MiB/value limit. */
-function nativeApkChunksStream(env: Env, prefix: string, count: number, expectedBytes: number): ReadableStream<Uint8Array> | null {
+function nativeApkChunksStream(env: Env, prefix: string, count: number, totalBytes: number, rangeStart = 0, rangeEnd = totalBytes - 1): ReadableStream<Uint8Array> | null {
   if (!env.APP_UPDATES_KV) return null;
   let nextChunk = 0;
+  let absoluteOffset = 0;
   let sent = 0;
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  const expectedBytes = rangeEnd - rangeStart + 1;
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         while (true) {
+          if (absoluteOffset > rangeEnd) {
+            if (sent !== expectedBytes) throw new Error("NativeBeta APK range did not match its requested length.");
+            controller.close();
+            return;
+          }
           if (!reader) {
             if (nextChunk >= count) {
-              // Fail loudly instead of delivering a truncated or padded APK as if it were complete.
-              if (sent !== expectedBytes) throw new Error("NativeBeta APK chunks do not add up to the published size.");
+              if (sent !== expectedBytes) throw new Error("NativeBeta APK chunks do not add up to the requested range.");
               controller.close();
               return;
             }
@@ -510,9 +516,17 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number, expected
             reader = null;
             continue;
           }
-          sent += part.value.byteLength;
-          if (sent > expectedBytes) throw new Error("NativeBeta APK chunks exceed the published size.");
-          controller.enqueue(part.value);
+          const bytes = part.value;
+          const partStart = absoluteOffset;
+          const partEnd = partStart + bytes.byteLength - 1;
+          absoluteOffset += bytes.byteLength;
+          const from = Math.max(rangeStart, partStart);
+          const to = Math.min(rangeEnd, partEnd);
+          if (to < from) continue;
+          const slice = bytes.subarray(from - partStart, to - partStart + 1);
+          sent += slice.byteLength;
+          if (sent > expectedBytes) throw new Error("NativeBeta APK range exceeded its requested length.");
+          controller.enqueue(slice);
           return;
         }
       } catch (cause) {
@@ -665,17 +679,34 @@ async function route(request: Request, env: Env): Promise<Response> {
         catch { return error("Published nativebeta update metadata is invalid.", 503); }
         if (metadata.apkStorage === "kv-chunks") {
           if (!isNativeApkChunkManifest(metadata)) return error("Published nativebeta APK chunk metadata is invalid.", 503);
+          const totalBytes = metadata.sizeBytes as number;
+          let rangeStart = 0;
+          let rangeEnd = totalBytes - 1;
+          const rangeHeader = request.headers.get("range");
+          if (rangeHeader) {
+            const match = /^bytes=(\\d+)-(\\d*)$/.exec(rangeHeader.trim());
+            if (!match) return new Response(null, { status: 416, headers: { "content-range": "bytes */" + totalBytes, "cache-control": "no-store" } });
+            rangeStart = Number(match[1]);
+            rangeEnd = match[2] ? Number(match[2]) : totalBytes - 1;
+            if (!Number.isSafeInteger(rangeStart) || !Number.isSafeInteger(rangeEnd) || rangeStart < 0 || rangeStart >= totalBytes || rangeEnd < rangeStart) {
+              return new Response(null, { status: 416, headers: { "content-range": "bytes */" + totalBytes, "cache-control": "no-store" } });
+            }
+            rangeEnd = Math.min(rangeEnd, totalBytes - 1);
+          }
+          const partial = !!rangeHeader;
           const headers = {
             "content-type": "application/vnd.android.package-archive",
             "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"',
-            "content-length": String(metadata.sizeBytes),
+            "content-length": String(rangeEnd - rangeStart + 1),
+            "accept-ranges": "bytes",
             "cache-control": "no-store",
             ...SECURITY_HEADERS
           };
+          if (partial) headers["content-range"] = "bytes " + rangeStart + "-" + rangeEnd + "/" + totalBytes;
           if (request.method === "HEAD") return new Response(null, { headers });
-          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number, metadata.sizeBytes as number);
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number, totalBytes, rangeStart, rangeEnd);
           if (!stream) return error("Nativebeta APK storage is unavailable.", 503);
-          return new Response(stream, { headers });
+          return new Response(stream, { status: partial ? 206 : 200, headers });
         }
       }
     }
