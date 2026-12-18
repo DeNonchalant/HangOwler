@@ -487,6 +487,7 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number, totalByt
   // Start at the KV object containing the requested byte range. This keeps
   // every 1 MiB HTTP segment local to its relevant 20 MiB storage chunk and
   // avoids rereading an ever-growing APK prefix on slower mobile connections.
+  // The default chunk size preserves compatibility with the legacy beta feed.
   const firstChunk = Math.floor(rangeStart / chunkSizeBytes);
   let nextChunk = firstChunk;
   let absoluteOffset = firstChunk * chunkSizeBytes;
