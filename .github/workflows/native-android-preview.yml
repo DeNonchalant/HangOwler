@@ -381,4 +381,4 @@ jobs:
             echo "Previous NativeBeta APK chunks were retired after the KV cache safety window."
           fi
 
-# NativeBeta release request: rerun all December 18 NativeBeta changes through Orion [nativebeta-release]
+# NativeBeta release request: localized Discover screens and Compose fixes through Orion [nativebeta-release]
