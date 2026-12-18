@@ -106,7 +106,7 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
           echo "Verified original HangOwler release key and private-key password."
-                - name: Set NativeBeta version
+      - name: Set NativeBeta version
         run: |
           echo "HANGOWLER_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "HANGOWLER_VERSION_NAME=2.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
