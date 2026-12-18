@@ -3294,6 +3294,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var doneUsername by remember { mutableStateOf("") }
     var twoFactorChallengeId by remember { mutableStateOf("") }
     var twoFactorCode by remember { mutableStateOf("") }
+    var pendingFirebaseRefreshToken by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -3500,13 +3501,15 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     } else if (!firebaseUser.optBoolean("emailVerified", false)) {
                         error = appText("Your email isn’t verified yet. Open the link in your inbox, then try again.", activeAppLanguage)
                     } else {
-                        api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
+                        val refreshToken = signed.json?.optString("refreshToken").orEmpty()
                         val linked = api.signInWithFirebaseIdToken(token)
                         if (!linked.isSuccess) {
                             error = friendlyAuthMessage(linked, activeAppLanguage)
                         } else if (requireSecondFactorIfNeeded(linked)) {
+                            pendingFirebaseRefreshToken = refreshToken
                             // Finish account setup only after the required sign-in factor succeeds.
                         } else {
+                            api.rememberFirebaseRefreshToken(refreshToken)
                             val pendingUsername = authPreferences.getString(PENDING_USERNAME_KEY, null)
                             val pendingEmail = authPreferences.getString(PENDING_EMAIL_KEY, null)
                             // A username chosen during signup belongs only to that exact Firebase email.
@@ -3613,10 +3616,12 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                 if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage)
                                 else error = friendlyAuthMessage(sent, activeAppLanguage)
                             } else {
-                                api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
+                                val refreshToken = signed.json?.optString("refreshToken").orEmpty()
                                 val linked = api.signInWithFirebaseIdToken(token)
                                 if (linked.isSuccess) {
+                                    pendingFirebaseRefreshToken = refreshToken
                                     if (requireSecondFactorIfNeeded(linked)) return@launch
+                                    api.rememberFirebaseRefreshToken(refreshToken)
                                     val pendingUsername = authPreferences.getString(PENDING_USERNAME_KEY, null)
                                     val pendingEmail = authPreferences.getString(PENDING_EMAIL_KEY, null)
                                     // A username chosen during signup belongs only to that exact
@@ -3931,7 +3936,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     busy = true; error = null
                                     try {
                                         val verified = api.verifyAccountTwoFactor(twoFactorChallengeId, twoFactorCode)
-                                        if (verified.isSuccess) { twoFactorChallengeId = ""; twoFactorCode = ""; refresh() }
+                                        if (verified.isSuccess) {
+                                            if (pendingFirebaseRefreshToken.isNotBlank()) api.rememberFirebaseRefreshToken(pendingFirebaseRefreshToken)
+                                            pendingFirebaseRefreshToken = ""; twoFactorChallengeId = ""; twoFactorCode = ""; refresh()
+                                        }
                                         else error = friendlyAuthMessage(verified, activeAppLanguage)
                                     } catch (failure: Exception) {
                                         error = localizedExceptionError(failure, activeAppLanguage)
