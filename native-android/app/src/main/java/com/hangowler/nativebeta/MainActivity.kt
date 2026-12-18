@@ -1698,6 +1698,8 @@ private fun HangOwlerNativeApp(
     if (appLocked) {
         var enteredPin by remember { mutableStateOf("") }
         var enteredPassword by remember { mutableStateOf("") }
+        var enteredTotp by remember { mutableStateOf("") }
+        var secondFactorPending by remember { mutableStateOf(false) }
         var passwordVisible by remember { mutableStateOf(false) }
         var pinError by remember { mutableStateOf(false) }
         var lockoutRemaining by remember { mutableIntStateOf(0) }
@@ -1807,7 +1809,7 @@ private fun HangOwlerNativeApp(
                                         securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
                                         vibrateAppLock(lockContext)
                                         enteredPassword = ""
-                                        onUnlockSuccess()
+                                        if (securityPrefs.getBoolean("app_lock_totp_enabled", false) && HangOwlerTotp.loadSecret(lockContext) != null) secondFactorPending = true else onUnlockSuccess()
                                     } else {
                                         val attempts = securityPrefs.getInt("app_lock_failed_attempts", 0) + 1
                                         val lockDuration = when {
@@ -1850,7 +1852,7 @@ private fun HangOwlerNativeApp(
                                                                 securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
                                                                 vibrateAppLock(lockContext)
                                                                 enteredPin = ""
-                                                                onUnlockSuccess()
+                                                                if (securityPrefs.getBoolean("app_lock_totp_enabled", false) && HangOwlerTotp.loadSecret(lockContext) != null) secondFactorPending = true else onUnlockSuccess()
                                                             } else {
                                                                 val attempts = securityPrefs.getInt("app_lock_failed_attempts", 0) + 1
                                                                 val lockDuration = when {
@@ -1891,6 +1893,53 @@ private fun HangOwlerNativeApp(
                     )
                 }
             }
+        }
+        if (secondFactorPending) {
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text(appText("Two-factor verification", activeAppLanguage)) },
+                text = {
+                    Column {
+                        Text(appText("Enter the six-digit code from your authenticator app to finish unlocking HangOwler.", activeAppLanguage))
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = enteredTotp,
+                            onValueChange = { enteredTotp = it.filter(Char::isDigit).take(6) },
+                            label = { Text(appText("Authenticator code", activeAppLanguage)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = enteredTotp.length == 6 && lockoutRemaining == 0,
+                        onClick = {
+                            val secret = HangOwlerTotp.loadSecret(lockContext)
+                            if (secret != null && HangOwlerTotp.verify(secret, enteredTotp, System.currentTimeMillis() / 1000L)) {
+                                securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
+                                enteredTotp = ""
+                                secondFactorPending = false
+                                onUnlockSuccess()
+                            } else {
+                                val attempts = securityPrefs.getInt("app_lock_failed_attempts", 0) + 1
+                                val duration = when {
+                                    attempts >= 10 -> 5 * 60_000L
+                                    attempts >= 5 -> 30_000L
+                                    else -> 0L
+                                }
+                                securityPrefs.edit()
+                                    .putInt("app_lock_failed_attempts", attempts)
+                                    .putLong("app_lock_blocked_until", if (duration > 0L) System.currentTimeMillis() + duration else 0L)
+                                    .apply()
+                                lockoutRemaining = (duration / 1000L).toInt()
+                                enteredTotp = ""
+                                vibrateAppLock(lockContext, strong = true)
+                            }
+                        }
+                    ) { Text(appText("Verify and unlock", activeAppLanguage)) }
+                }
+            )
         }
             }
         }
