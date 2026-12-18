@@ -1653,7 +1653,7 @@ export function HangOwlerApp() {
       <main className="auth-flow-card"><div className="auth-flow-eyebrow">TWO-FACTOR AUTHENTICATION</div><h1>Verify it's you</h1><p className="auth-flow-subtitle">Enter the six-digit code from your authenticator app to finish signing in.</p>
         <form className="auth-flow-form" onSubmit={handleTwoFactorSignIn}><label className="auth-flow-field"><span>Authenticator code</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={twoFactorCode} onChange={e=>setTwoFactorCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" required /></label>
           {authError && <p className="auth-error" role="alert">{authError}</p>}<button className="auth-flow-primary" type="submit" disabled={twoFactorBusy || twoFactorCode.length!==6}>{twoFactorBusy ? "Verifying…" : "Verify and Sign In"} <b aria-hidden="true">→</b></button></form>
-        <button className="auth-forgot-button" type="button" disabled={twoFactorBusy} onClick={()=>{setTwoFactorChallengeId("");setTwoFactorCode("");setAuthError("Sign-in canceled. Please sign in again to retry.");}}>Cancel and return to sign in</button>
+        <button className="auth-forgot-button" type="button" disabled={twoFactorBusy} onClick={()=>{setTwoFactorChallengeId("");setTwoFactorCode("");setAuthError("Sign-in canceled. Please sign in again to retry.");void signOut(firebaseAuth).catch(()=>undefined);void FirebaseAuthentication.signOut().catch(()=>undefined);}}>Cancel and return to sign in</button>
       </main></div>;
   }
 
