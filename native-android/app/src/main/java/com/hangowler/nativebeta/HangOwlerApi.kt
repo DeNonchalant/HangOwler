@@ -179,10 +179,7 @@ class HangOwlerApi(
     suspend fun legacySignIn(identifier: String, password: String): ApiResult {
         val payload = JSONObject().put("username", identifier.trim()).put("password", password)
         val firebase = request("/api/auth/username-login", "POST", payload)
-        if (firebase.isSuccess) {
-            rememberFirebaseRefreshToken(firebase.json?.optString("refreshToken").orEmpty())
-            return firebase
-        }
+        if (firebase.isSuccess) return firebase
         // Preserve access to pre-Firebase accounts. A throttled or unavailable Firebase
         // username endpoint must not be bypassed by falling back to legacy password auth.
         if (firebase.status != 401) return firebase
