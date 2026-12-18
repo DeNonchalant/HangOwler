@@ -393,6 +393,27 @@ internal enum class AppLanguage(val code: String, val nativeName: String) {
     companion object { fun fromCode(code: String) = entries.firstOrNull { it.code == code } ?: English }
 }
 private fun appTextTPart0(): Map<String, List<String>> = mapOf(
+    "Filter Discoveries" to listOf("Filter Discoveries", "Chuja Ugunduzi", "Filtrer les découvertes", "تصفية الاكتشافات", "Filtrar descobertas", "Filtrar descubrimientos", "筛选发现", "篩選探索", "발견 필터", "発見を絞り込む"),
+    "Reset" to listOf("Reset", "Weka upya", "Réinitialiser", "إعادة ضبط", "Redefinir", "Restablecer", "重置", "重設", "초기화", "リセット"),
+    "Hours" to listOf("Hours", "Saa za kazi", "Horaires", "ساعات العمل", "Horários", "Horarios", "营业时间", "營業時間", "운영 시간", "営業時間"),
+    "Vibe / Activity" to listOf("Vibe / Activity", "Mazingira / Shughuli", "Ambiance / Activité", "الأجواء / النشاط", "Clima / Atividade", "Ambiente / Actividad", "氛围 / 活动", "氛圍 / 活動", "분위기 / 활동", "雰囲気 / アクティビティ"),
+    "Atmosphere / Noise" to listOf("Atmosphere / Noise", "Mazingira / Kelele", "Ambiance / Bruit", "الأجواء / الضوضاء", "Ambiente / Ruído", "Ambiente / Ruido", "氛围 / 噪音", "氛圍 / 噪音", "분위기 / 소음", "雰囲気 / 音量"),
+    "Night-Owl Activity Level: " to listOf("Night-Owl Activity Level: ", "Kiwango cha shughuli za Night-Owl: ", "Niveau d’activité nocturne : ", "مستوى نشاط الساهرين: ", "Nível de atividade noturna: ", "Nivel de actividad nocturna: ", "夜猫子活跃度：", "夜貓子活躍度：", "심야 활동 수준: ", "夜型アクティビティレベル: "),
+    "Distance: Up to " to listOf("Distance: Up to ", "Umbali: hadi ", "Distance : jusqu’à ", "المسافة: حتى ", "Distância: até ", "Distancia: hasta ", "距离：最多 ", "距離：最多 ", "거리: 최대 ", "距離: 最大 "),
+    "Show Night-Owl Spots" to listOf("Show Night-Owl Spots", "Onyesha maeneo ya Night-Owl", "Afficher les lieux nocturnes", "عرض أماكن الساهرين", "Mostrar locais noturnos", "Mostrar lugares nocturnos", "显示夜猫子地点", "顯示夜貓子地點", "심야 명소 보기", "夜型スポットを表示"),
+    "Map & Live Hotspots" to listOf("Map & Live Hotspots", "Ramani na maeneo yenye shughuli", "Carte et lieux actifs", "الخريطة والأماكن النشطة", "Mapa e locais ativos", "Mapa y lugares activos", "地图与实时热门地点", "地圖與即時熱門地點", "지도 및 실시간 핫스팟", "地図とライブスポット"),
+    "Illustrative map · live location data not connected" to listOf("Illustrative map · live location data not connected", "Ramani ya mfano · data ya eneo haijaunganishwa", "Carte illustrative · données de localisation non connectées", "خريطة توضيحية · بيانات الموقع غير متصلة", "Mapa ilustrativo · dados de localização não conectados", "Mapa ilustrativo · datos de ubicación no conectados", "示意地图 · 实时位置数据尚未连接", "示意地圖 · 即時位置資料尚未連接", "예시 지도 · 실시간 위치 데이터가 연결되지 않음", "イメージ地図 · ライブ位置情報は未接続"),
+    "Moonlight Café · Preview" to listOf("Moonlight Café · Preview", "Moonlight Café · Hakiki", "Moonlight Café · Aperçu", "Moonlight Café · معاينة", "Moonlight Café · Prévia", "Moonlight Café · Vista previa", "Moonlight Café · 预览", "Moonlight Café · 預覽", "Moonlight Café · 미리보기", "Moonlight Café · プレビュー"),
+    "Sample rating · live check-ins unavailable" to listOf("Sample rating · live check-ins unavailable", "Ukadiriaji wa mfano · usajili wa moja kwa moja haupatikani", "Note indicative · arrivées en direct indisponibles", "تقييم تجريبي · تسجيلات الوصول المباشرة غير متاحة", "Classificação de exemplo · check-ins ao vivo indisponíveis", "Valoración de muestra · registros en vivo no disponibles", "示例评分 · 暂无实时签到", "示例評分 · 暫無即時簽到", "샘플 평점 · 실시간 체크인 사용 불가", "サンプル評価 · ライブチェックインは利用できません"),
+    "Get Directions" to listOf("Get Directions", "Pata maelekezo", "Itinéraire", "الاتجاهات", "Obter direções", "Cómo llegar", "获取路线", "取得路線", "길찾기", "道順"),
+    "Join Hangout" to listOf("Join Hangout", "Jiunge na Hangout", "Rejoindre la sortie", "انضم إلى اللقاء", "Participar do encontro", "Unirse al encuentro", "加入聚会", "加入聚會", "모임 참여", "ハングアウトに参加"),
+    "Happening Right Now · Active Hotspots" to listOf("Happening Right Now · Active Hotspots", "Yanayoendelea sasa · maeneo yenye shughuli", "En ce moment · lieux actifs", "يحدث الآن · أماكن نشطة", "Acontecendo agora · locais ativos", "Ocurriendo ahora · lugares activos", "正在发生 · 热门地点", "正在發生 · 熱門地點", "지금 진행 중 · 활성 핫스팟", "開催中 · アクティブスポット"),
+    "Sample venue cards — live hotspot data is not connected." to listOf("Sample venue cards — live hotspot data is not connected.", "Kadi za mfano — data ya maeneo haijaunganishwa.", "Cartes de lieux d’exemple — données en direct non connectées.", "بطاقات أماكن تجريبية — بيانات المواقع المباشرة غير متصلة.", "Cartões de locais de exemplo — dados ao vivo não conectados.", "Tarjetas de lugares de muestra — datos en vivo no conectados.", "示例地点卡片 — 实时热门地点数据尚未连接。", "示例地點卡片 — 即時熱門地點資料尚未連接。", "샘플 장소 카드 — 실시간 핫스팟 데이터가 연결되지 않았습니다.", "サンプルスポットカード — ライブデータは未接続です。"),
+    "Curated Late-Night Guides" to listOf("Curated Late-Night Guides", "Mwongozo wa maeneo ya usiku", "Guides nocturnes sélectionnés", "أدلة مختارة للحياة الليلية", "Guias noturnos selecionados", "Guías nocturnas seleccionadas", "精选深夜指南", "精選深夜指南", "엄선된 심야 가이드", "厳選ナイトガイド"),
+    "Top Late-Night Spots in Your City" to listOf("Top Late-Night Spots in Your City", "Maeneo bora ya usiku katika jiji lako", "Meilleurs lieux nocturnes de votre ville", "أفضل الأماكن الليلية في مدينتك", "Melhores lugares noturnos da sua cidade", "Mejores lugares nocturnos de tu ciudad", "你所在城市的深夜好去处", "你所在城市的深夜好去處", "내 도시의 인기 심야 명소", "街で人気の深夜スポット"),
+    "Eat · Drink · Hang Out" to listOf("Eat · Drink · Hang Out", "Kula · Kunywa · Pumzika", "Manger · Boire · Sortir", "تناول الطعام · اشرب · استمتع", "Comer · Beber · Curtir", "Comer · Beber · Pasar el rato", "美食 · 饮品 · 聚会", "美食 · 飲品 · 聚會", "먹기 · 마시기 · 어울리기", "食べる · 飲む · 集まる"),
+    "Trending Nearby" to listOf("Trending Nearby", "Vinavyovuma karibu", "Tendances à proximité", "الرائج بالقرب منك", "Em alta por perto", "Tendencias cercanas", "附近热门", "附近熱門", "주변 인기", "近くのトレンド"),
+    "Preview" to listOf("Preview", "Hakiki", "Aperçu", "معاينة", "Prévia", "Vista previa", "预览", "預覽", "미리보기", "プレビュー"),
     "View Details" to listOf("View Details","Tazama maelezo","Voir les détails","عرض التفاصيل","Ver detalhes","Ver detalles","查看详情","查看詳細資料","세부정보 보기","詳細を見る"),
     "No map app is available to open this location." to listOf("No map app is available to open this location.","Hakuna programu ya ramani inayopatikana kufungua eneo hili.","Aucune application de cartographie n'est disponible pour ouvrir cet emplacement.","لا يتوفر تطبيق خرائط لفتح هذا الموقع.","Não há aplicativo de mapas disponível para abrir este local.","No hay ninguna aplicación de mapas disponible para abrir esta ubicación.","没有可用于打开此位置的地图应用。","沒有可用來開啟此位置的地圖應用程式。","이 위치를 열 수 있는 지도 앱이 없습니다.","この場所を開く地図アプリがありません。"),
     "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats", "聊天", "聊天", "채팅", "チャット"),
@@ -5072,31 +5093,31 @@ private fun DiscoverPanel() {
         if (filters) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { filters = false }) { Icon(Icons.Filled.ArrowBack, null) }
-                Text("Filter Discoveries", Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                TextButton(onClick = { hours = "Any time"; vibe = "Any"; noise = "Any"; activity = 0f; distance = 25f }) { Text("Reset", color = purple) }
+                Text(appText("Filter Discoveries", activeAppLanguage), Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                TextButton(onClick = { hours = "Any time"; vibe = "Any"; noise = "Any"; activity = 0f; distance = 25f }) { Text(appText("Reset", activeAppLanguage), color = purple) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Hours", color = ink, fontWeight = FontWeight.Bold)
+                Text(appText("Hours", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
                 listOf("Open Now", "24/7 Only", "Open past 2:00 AM", "Open past 4:00 AM").forEach { item -> FilterChip(selected = hours == item, onClick = { hours = item }, label = { Text(item) }) }
                 Divider()
-                Text("Vibe / Activity", color = ink, fontWeight = FontWeight.Bold)
+                Text(appText("Vibe / Activity", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Chill", "Party", "Study", "Gaming", "Music", "Foodie", "Social").forEach { item -> FilterChip(selected = vibe == item, onClick = { vibe = item }, label = { Text(item) }) }
                 }
                 Divider()
-                Text("Atmosphere / Noise", color = ink, fontWeight = FontWeight.Bold)
+                Text(appText("Atmosphere / Noise", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("Quiet", "Moderate", "Loud", "Very Loud").forEach { item -> FilterChip(selected = noise == item, onClick = { noise = item }, label = { Text(item) }) }
                 }
-                Text("Night-Owl Activity Level: " + activity.toInt() + "%+", color = ink, fontWeight = FontWeight.Bold)
+                Text(appText("Night-Owl Activity Level: ", activeAppLanguage) + activity.toInt() + "%+", color = ink, fontWeight = FontWeight.Bold)
                 Slider(value = activity, onValueChange = { activity = it }, valueRange = 0f..100f)
-                Text("Distance: Up to " + distance.toInt() + " km", color = ink, fontWeight = FontWeight.Bold)
+                Text(appText("Distance: Up to ", activeAppLanguage) + distance.toInt() + " km", color = ink, fontWeight = FontWeight.Bold)
                 Slider(value = distance, onValueChange = { distance = it }, valueRange = 1f..25f)
             }
-            Button(onClick = { filters = false }, Modifier.fillMaxWidth().padding(16.dp).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text("Show Night-Owl Spots") }
+            Button(onClick = { filters = false }, Modifier.fillMaxWidth().padding(16.dp).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text(appText("Show Night-Owl Spots", activeAppLanguage)) }
         } else {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Discover", Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 25.sp)
+                Text(appText("Discover", activeAppLanguage), Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 25.sp)
                 IconButton(onClick = { map = !map }) { Icon(Icons.Filled.Explore, "Map view", tint = purple) }
                 IconButton(onClick = { filters = true }) { Icon(Icons.Filled.Settings, "Filters", tint = purple) }
             }
@@ -5114,27 +5135,27 @@ private fun DiscoverPanel() {
                         }
                     }
                     Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
-                        Text("Map & Live Hotspots", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Illustrative map · live location data not connected", color = Color.LightGray, fontSize = 11.sp)
+                        Text(appText("Map & Live Hotspots", activeAppLanguage), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(appText("Illustrative map · live location data not connected", activeAppLanguage), color = Color.LightGray, fontSize = 11.sp)
                     }
                     listOf("12 owls", "28 owls", "9 owls").forEachIndexed { i, label ->
                         Surface(color = purple, shape = RoundedCornerShape(18.dp), modifier = Modifier.align(listOf(Alignment.CenterStart, Alignment.Center, Alignment.BottomEnd)[i]).padding(16.dp)) { Text(label, color = Color.White, modifier = Modifier.padding(10.dp), fontWeight = FontWeight.Bold) }
                     }
                     Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), color = surface, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("Moonlight Café · Preview", color = ink, fontWeight = FontWeight.Bold)
-                            Text("Sample rating · live check-ins unavailable", color = muted, fontSize = 12.sp)
+                            Text(appText("Moonlight Café · Preview", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
+                            Text(appText("Sample rating · live check-ins unavailable", activeAppLanguage), color = muted, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = {}) { Text("Get Directions") }
-                                Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text("Join Hangout") }
+                                OutlinedButton(onClick = {}) { Text(appText("Get Directions", activeAppLanguage)) }
+                                Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text(appText("Join Hangout", activeAppLanguage)) }
                             }
                         }
                     }
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("Happening Right Now · Active Hotspots", color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("Sample venue cards — live hotspot data is not connected.", color = muted, fontSize = 11.sp)
+                    Text(appText("Happening Right Now · Active Hotspots", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(appText("Sample venue cards — live hotspot data is not connected.", activeAppLanguage), color = muted, fontSize = 11.sp)
                     venues.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             pair.forEach { venue ->
@@ -5147,25 +5168,25 @@ private fun DiscoverPanel() {
                             }
                         }
                     }
-                    Text("Curated Late-Night Guides", color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(appText("Curated Late-Night Guides", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Surface(color = Color(0xFF241A48), shape = RoundedCornerShape(18.dp)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Explore, null, tint = Color.White, modifier = Modifier.size(36.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Top Late-Night Spots in Your City", color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("Eat · Drink · Hang Out", color = Color.LightGray, fontSize = 12.sp)
+                                Text(appText("Top Late-Night Spots in Your City", activeAppLanguage), color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(appText("Eat · Drink · Hang Out", activeAppLanguage), color = Color.LightGray, fontSize = 12.sp)
                             }
                             Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
                         }
                     }
-                    Text("Trending Nearby", color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(appText("Trending Nearby", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     venues.take(3).forEach { venue ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Explore, null, tint = purple)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) { Text(venue.first, color = ink, fontWeight = FontWeight.SemiBold); Text(venue.second, color = muted, fontSize = 11.sp) }
-                            Text("Preview", color = purple, fontSize = 11.sp)
+                            Text(appText("Preview", activeAppLanguage), color = purple, fontSize = 11.sp)
                         }
                     }
                 }
