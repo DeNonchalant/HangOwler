@@ -137,7 +137,7 @@ test("NativeBeta Firebase Messaging config matches the preserved Android applica
 test("Firebase email and Google sign-in persist refresh tokens for session recovery", () => {
   assert.ok(api.includes("fun rememberFirebaseRefreshToken(refreshToken: String)"));
   assert.ok(activity.includes("api.rememberFirebaseRefreshToken(firebaseRefreshToken)"));
-  assert.ok(activity.includes('api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())'));
+  assert.ok(activity.includes("api.rememberFirebaseRefreshToken(refreshToken)"));
 });
 test("call ringtone is independent and signed-out devices stop showing FCM alerts", () => {
   assert.ok(notifications.includes("fun callSoundMode(context: Context)"));
