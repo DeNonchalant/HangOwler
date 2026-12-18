@@ -1224,7 +1224,7 @@ private fun appTextCommonPart16(): Map<String, List<String>> = mapOf(
 )
 
 private val appTextTranslations: Map<String, List<String>> by lazy {
-    appTextTPart0() + appTextTPart1() + appTextTwoFactorPart() +
+    appTextTPart0() + appTextTPart1() + appTextCommonPart16() +
         appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
         appTextCommonPart3() + appTextCommonPart4() + appTextCommonPart5() +
         appTextCommonPart6() + appTextCommonPart7() + appTextCommonPart8() +
@@ -4088,10 +4088,6 @@ private fun SettingsPanel(
     var deviceActionBusy by remember { mutableStateOf(false) }
     var revokeOtherSessionsDialog by remember { mutableStateOf(false) }
     var showAppLockSettings by remember { mutableStateOf(false) }
-    LaunchedEffect(api) {
-        val status = runCatching { api.accountTwoFactorStatus() }.getOrNull()
-        if (status?.isSuccess == true) accountTwoFactorEnabled = status.json?.optBoolean("enabled", false) == true
-    }
     var appLockPin by remember { mutableStateOf("") }
     var appLockPinConfirm by remember { mutableStateOf("") }
     var appLockPassword by remember { mutableStateOf("") }
@@ -4101,6 +4097,10 @@ private fun SettingsPanel(
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
     var accountTwoFactorEnabled by remember { mutableStateOf(false) }
+    LaunchedEffect(api) {
+        val status = runCatching { api.accountTwoFactorStatus() }.getOrNull()
+        if (status?.isSuccess == true) accountTwoFactorEnabled = status.json?.optBoolean("enabled", false) == true
+    }
     var accountTwoFactorDialog by remember { mutableStateOf(false) }
     var accountTwoFactorSecret by remember { mutableStateOf("") }
     var accountTwoFactorCode by remember { mutableStateOf("") }
