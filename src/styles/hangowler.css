@@ -5318,3 +5318,59 @@ html { scroll-behavior: smooth; }
     transform: none !important;
   }
 }
+
+
+/* Navigation refinement: make the six-tab bar feel immediate and predictable. */
+.hangowler-main .bottom-nav {
+  isolation: isolate;
+  contain: layout paint;
+}
+.hangowler-main .bottom-nav .nav-tab {
+  position: relative;
+  min-height: 48px;
+  transition:
+    color 160ms cubic-bezier(.2,.75,.25,1),
+    background-color 180ms cubic-bezier(.2,.75,.25,1),
+    transform 110ms cubic-bezier(.2,.75,.25,1);
+}
+.hangowler-main .bottom-nav .nav-tab .nav-label {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.hangowler-main .bottom-nav .nav-tab.active .nav-label {
+  transform: translateY(-1px);
+}
+.hangowler-main .bottom-nav .nav-tab .nav-icon {
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1), color 180ms ease;
+}
+.hangowler-main .bottom-nav .nav-tab.active .nav-icon {
+  transform: translateY(-1px) scale(1.06);
+}
+.hangowler-main .bottom-nav .nav-tab:active:not(:disabled) {
+  transform: scale(.94);
+}
+.hangowler-main .chats-screen,
+.hangowler-main .discovery-screen,
+.hangowler-main .calls-screen,
+.hangowler-main .contacts-screen,
+.hangowler-main .settings-screen,
+.hangowler-main .profile-screen {
+  min-width: 0;
+  animation: ho-screen-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+  backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hangowler-main .bottom-nav .nav-tab,
+  .hangowler-main .bottom-nav .nav-tab .nav-label,
+  .hangowler-main .bottom-nav .nav-tab .nav-icon {
+    transition: none !important;
+    transform: none !important;
+  }
+  .hangowler-main .chats-screen,
+  .hangowler-main .discovery-screen,
+  .hangowler-main .calls-screen,
+  .hangowler-main .contacts-screen,
+  .hangowler-main .settings-screen,
+  .hangowler-main .profile-screen {
+    animation: none !important;
+  }
+}
