@@ -78,6 +78,53 @@ jobs:
           echo "::error::Production health check failed after deployment."
           exit 1
           
+      - name: Apply reviewed additive Discovery schema migrations
+        if: contains(github.event.head_commit.message, '[nativebeta-discovery-db-migrate]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx wrangler d1 migrations list DB --remote --config wrangler.jsonc | tee /tmp/pending-migrations.txt
+          for expected in 0034_account_two_factor_recovery.sql 0035_discovery_events.sql 0036_discovery_checkins.sql; do
+            grep -Fq "$expected" /tmp/pending-migrations.txt || {
+              echo "::error::Expected pending migration $expected was not listed. No migration was applied."
+              exit 1
+            }
+          done
+          pending_count=$(grep -Ec '^[│|] *00[0-9]+_.*\.sql *[│|]        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx wrangler d1 migrations list DB --remote --config wrangler.jsonc
+          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' AND name='discovery_events';" | tee /tmp/hangowler-discovery-schema.txt
+          if ! grep -Fq "discovery_events" /tmp/hangowler-discovery-schema.txt; then
+            echo "::error::Production D1 is missing discovery_events. No database migration was applied."
+            exit 1
+          fi
+          echo "Production D1 contains discovery_events; no database writes were performed."
+      - name: Verify protected production API routes are present
+        run: |
+          set -euo pipefail
+          base="https://hangowler.iamdebrizzy.workers.dev"
+          for route in /api/auth/sessions/revoke-others /api/discovery/events; do
+            if [ "$route" = "/api/auth/sessions/revoke-others" ]; then
+              status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' --request POST "$base$route" --header 'content-type: application/json' --data '{}')
+            else
+              status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' "$base$route")
+            fi
+            if [ "$status" != "401" ]; then
+              echo "::error::Expected unauthenticated $route request to return 401; got $status."
+              cat /tmp/hangowler-route-smoke.json
+              exit 1
+            fi
+            echo "$route is present and correctly rejects unauthenticated requests (401)."
+          done
+ /tmp/pending-migrations.txt || true)
+          if [ "$pending_count" -ne 3 ]; then
+            echo "::error::Unexpected number of pending migrations ($pending_count). No migration was applied."
+            exit 1
+          fi
+          npx wrangler d1 migrations apply DB --remote --config wrangler.jsonc
       - name: Verify production Discovery Events database schema (read-only)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
