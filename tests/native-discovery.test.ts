@@ -21,7 +21,10 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(map, /DiscoveryCategory\("food"/);
   assert.match(map, /api\.discoveryPlaces\(/);
   assert.match(map, /RequestMultiplePermissions\(\)/);
-  assert.match(map, /window\.setCenter/);\n  assert.match(map, /window\.setEvents/);\n  assert.match(map, /matchingEvents/);\n  assert.match(map, /api\.discoveryEvents\(\)/);
+  assert.match(map, /window\.setCenter/);
+  assert.match(map, /window\.setEvents/);
+  assert.match(map, /matchingEvents/);
+  assert.match(map, /api\.discoveryEvents\(\)/);
   assert.match(map, /Use my location/);
   assert.match(api, /\/api\/discovery\/places\?/);
 });
