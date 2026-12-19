@@ -62,11 +62,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1654,7 +1658,7 @@ private fun HangOwlerNativeApp(
                                 }
                                 val iconScale by animateFloatAsState(
                                     targetValue = if (isSelected) 1.08f else 1f,
-                                    animationSpec = tween(durationMillis = 190),
+                                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f),
                                     label = "nav-icon"
                                 )
                                 NavigationBarItem(
@@ -1725,8 +1729,8 @@ private fun HangOwlerNativeApp(
                 AnimatedContent(
                     targetState = selected,
                     transitionSpec = {
-                    (slideInHorizontally(initialOffsetX = { it / 12 }) + fadeIn()) togetherWith
-                        (slideOutHorizontally(targetOffsetX = { -it / 12 }) + fadeOut())
+                    (slideInHorizontally(tween(260)) { it / 14 } + fadeIn(tween(190)) + scaleIn(initialScale = 0.985f, animationSpec = tween(240))) togetherWith
+                        (slideOutHorizontally(tween(230)) { -it / 18 } + fadeOut(tween(150)) + scaleOut(targetScale = 0.992f, animationSpec = tween(180)))
                 },
                     label = "hangowler-page-transition",
                     modifier = Modifier.weight(1f)
@@ -3178,11 +3182,23 @@ private fun AuthTextField(
 }
 
 @Composable
+@Composable
 private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabled && !loading) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        label = "auth-primary-press"
+    )
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        interactionSource = interactionSource,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = SignupViolet,
@@ -3192,11 +3208,19 @@ private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolea
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
     ) {
-        if (loading) {
-            CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.5.dp)
-            Spacer(Modifier.width(10.dp))
+        AnimatedContent(
+            targetState = loading,
+            transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(90)) },
+            label = "auth-primary-content"
+        ) { isLoading ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                if (isLoading) {
+                    CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.5.dp)
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            }
         }
-        Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
 }
 
