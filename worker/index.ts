@@ -855,6 +855,61 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
+  if (request.method === "GET" && path === "/api/discovery/places") {
+    const user = await authUser(request, env);
+    if (!user) return error("Sign in to use Discovery.", 401);
+    const latitude = Number(url.searchParams.get("lat"));
+    const longitude = Number(url.searchParams.get("lon"));
+    const radiusRaw = Number(url.searchParams.get("radius") || "6000");
+    const category = (url.searchParams.get("category") || "all").toLowerCase();
+    const allowedCategories = new Set(["all","events","nightlife","beaches","cinema","games","food","activities"]);
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return error("Choose a valid map location.", 400);
+    if (!Number.isFinite(radiusRaw) || radiusRaw < 500 || radiusRaw > 15000) return error("Map search radius must be between 500 and 15000 metres.", 400);
+    if (!allowedCategories.has(category)) return error("Choose a valid Discovery category.", 400);
+    const radius = Math.round(radiusRaw);
+    const around = "(around:" + radius + "," + latitude + "," + longitude + ")";
+    const clauses: Record<string,string[]> = {
+      events: ['nwr' + around + '["amenity"~"^(events_venue|music_venue|theatre|arts_centre|community_centre|conference_centre|stadium)$"];'],
+      nightlife: ['nwr' + around + '["amenity"~"^(pub|bar|nightclub)$"];'],
+      beaches: ['nwr' + around + '["natural"="beach"];', 'nwr' + around + '["leisure"="beach_resort"];'],
+      cinema: ['nwr' + around + '["amenity"="cinema"];'],
+      games: ['nwr' + around + '["leisure"~"^(amusement_arcade|adult_gaming_centre|bowling_alley)$"];', 'nwr' + around + '["amenity"="casino"];'],
+      food: ['nwr' + around + '["amenity"~"^(restaurant|cafe|fast_food)$"];'],
+      activities: ['nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"];', 'nwr' + around + '["leisure"~"^(sports_centre|water_park|fitness_centre)$"];']
+    };
+    const selected = category === "all" ? Object.values(clauses).flat() : clauses[category];
+    const queryText = "[out:json][timeout:18];(\n" + selected.join("\n") + "\n);out center tags;";
+    try {
+      const upstream = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "accept": "application/json" },
+        body: "data=" + encodeURIComponent(queryText),
+        signal: AbortSignal.timeout(20000)
+      });
+      if (!upstream.ok) { console.warn("Discovery OpenStreetMap Overpass returned", upstream.status); return error("The live places map is temporarily unavailable. Please try again shortly.", 503); }
+      const payload = await upstream.json() as { elements?: Array<{type?:string;id?:number;lat?:number;lon?:number;center?:{lat?:number;lon?:number};tags?:Record<string,string>}> };
+      const classify = (tags: Record<string,string>): string => {
+        const amenity = tags.amenity || "", leisure = tags.leisure || "";
+        if (amenity === "cinema") return "cinema";
+        if (["pub","bar","nightclub"].includes(amenity)) return "nightlife";
+        if (["events_venue","music_venue","theatre","arts_centre","community_centre","conference_centre","stadium"].includes(amenity)) return "events";
+        if (tags.natural === "beach" || leisure === "beach_resort") return "beaches";
+        if (["amusement_arcade","adult_gaming_centre","bowling_alley"].includes(leisure) || amenity === "casino") return "games";
+        if (["restaurant","cafe","fast_food"].includes(amenity)) return "food";
+        return "activities";
+      };
+      const places = (payload.elements || []).map(element => {
+        const tags = element.tags || {}, lat = element.lat ?? element.center?.lat, lon = element.lon ?? element.center?.lon;
+        const name = tags.name || tags["name:en"] || "";
+        if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        const placeCategory = classify(tags);
+        if (category !== "all" && placeCategory !== category) return null;
+        const address = [tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"],tags["addr:city"]].filter(Boolean).join(", ");
+        return { id: (element.type || "node") + "-" + (element.id || ""), name, category: placeCategory, latitude: lat, longitude: lon, address, phone: tags.phone || tags["contact:phone"] || "", website: tags.website || tags["contact:website"] || "", openingHours: tags.opening_hours || "" };
+      }).filter((place): place is NonNullable<typeof place> => place !== null).sort((a,b) => a.name.localeCompare(b.name)).slice(0,200);
+      return json({ places, source: "OpenStreetMap contributors", center: { latitude, longitude }, radiusMeters: radius, updatedAt: now() }, 200, { "cache-control": "private, max-age=180" });
+    } catch (cause) { console.warn("Discovery places lookup failed", cause); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
+  }
   if (path === "/api/discovery/events") {
     const user = await authUser(request, env);
     if (!user) return error("Sign in to use Discovery.", 401);
