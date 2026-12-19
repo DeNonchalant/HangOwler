@@ -235,6 +235,9 @@ export function HangOwlerApp() {
   const [discoveryStartsAt, setDiscoveryStartsAt] = useState("");
   const [discoveryTicketUrl, setDiscoveryTicketUrl] = useState("");
   const [discoverySearch, setDiscoverySearch] = useState("");
+  const [discoveryFiltersOpen, setDiscoveryFiltersOpen] = useState(false);
+  const [discoveryCategory, setDiscoveryCategory] = useState("All");
+  const [selectedDiscoveryEvent, setSelectedDiscoveryEvent] = useState<DiscoveryEvent | null>(null);
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -2047,10 +2050,17 @@ export function HangOwlerApp() {
             <div><span className="discovery-eyebrow">GO OUT. MEET PEOPLE. MAKE MEMORIES.</span><h1>Discovery</h1><p>Find real events and share plans with your people.</p></div>
             <span className="discovery-owl" aria-hidden="true">✦</span>
           </header>
+          <div className="discovery-map-panel">
+            <div className="discovery-map-topline"><div><strong>Explore nearby</strong><small>Places and things to do around Zanzibar</small></div><button type="button" className={discoveryFiltersOpen ? "is-active" : ""} onClick={() => setDiscoveryFiltersOpen(value => !value)} aria-expanded={discoveryFiltersOpen} aria-label="Toggle Discovery filters">⚙</button></div>
+            {discoveryFiltersOpen && <div className="discovery-map-filters" role="group" aria-label="Place categories">{["All","Events","Pubs & nightlife","Beaches","Restaurants","Movies","Games & activities","Hotels"].map(category => <button type="button" key={category} className={discoveryCategory === category ? "is-active" : ""} onClick={() => setDiscoveryCategory(category)}>{category}</button>)}</div>}
+            <div className="discovery-map-frame"><iframe title="OpenStreetMap — Zanzibar places" src="https://www.openstreetmap.org/export/embed.html?bbox=39.265%2C-6.105%2C39.345%2C-5.985&layer=mapnik&marker=-6.035%2C39.305" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
+            <div className="discovery-map-actions"><span>Map area: Zanzibar</span><a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(discoveryCategory === "All" ? "things to do Zanzibar" : discoveryCategory + " Zanzibar")}`} target="_blank" rel="noopener noreferrer">Explore {discoveryCategory === "All" ? "places" : discoveryCategory.toLowerCase()} ↗</a></div>
+            <div className="discovery-activity-shortcuts">{[["🎉","Events"],["🍹","Pubs & nightlife"],["🏖️","Beaches"],["🍽️","Restaurants"],["🎬","Movies"],["🎮","Games & activities"]].map(([icon,label]) => <button type="button" key={label} onClick={() => { setDiscoveryCategory(label); setDiscoveryFiltersOpen(true); }}><span>{icon}</span>{label}</button>)}</div>
+          </div>
           <a className="discovery-otapp-link" href="https://otapp.co.tz/events" target="_blank" rel="noopener noreferrer">
-            <span><strong>Explore live events on Otapp</strong><small>Browse current concerts, parties, sports and more on Otapp.</small></span><b aria-hidden="true">↗</b>
+            <span><strong>Explore live events on Otapp</strong><small>Open Otapp to browse current listings. Share an event link here to add it to HangOwler.</small></span><b aria-hidden="true">↗</b>
           </a>
-          <div className="discovery-section-heading"><div><h2>Events shared on HangOwler</h2><p>Upcoming events shared by the community.</p></div><button type="button" onClick={() => void refreshDiscoveryEvents()} disabled={discoveryLoading}>{discoveryLoading ? "Loading…" : "Refresh"}</button></div>
+          <div className="discovery-section-heading"><div><h2>Upcoming events</h2><p>Open an event for its details and ticket link.</p></div><button type="button" onClick={() => void refreshDiscoveryEvents()} disabled={discoveryLoading}>{discoveryLoading ? "Loading…" : "Refresh"}</button></div>
           <label className="discovery-search"><span aria-hidden="true">⌕</span><input type="search" value={discoverySearch} onChange={event => setDiscoverySearch(event.target.value)} placeholder="Search events or venues" aria-label="Search events or venues" /></label>
           {discoveryError && <p className="discovery-error" role="alert">{discoveryError}</p>}
           {discoveryLoading && <p className="discovery-empty" role="status">Loading upcoming events…</p>}
@@ -2059,12 +2069,13 @@ export function HangOwlerApp() {
           )}
           <div className="discovery-event-list">
             {discoveryEvents.filter(item => (item.title+" "+item.venue).toLowerCase().includes(discoverySearch.trim().toLowerCase())).map(item => (
-              <article className="discovery-event-card" key={item.id}>
-                <div className="discovery-event-date"><strong>{new Date(item.starts_at).toLocaleDateString(authLanguage,{day:"2-digit"})}</strong><span>{new Date(item.starts_at).toLocaleDateString(authLanguage,{month:"short"})}</span></div>
-                <div className="discovery-event-copy"><h3>{item.title}</h3><p><span aria-hidden="true">⌖</span> {item.venue}</p><time dateTime={item.starts_at}>{new Date(item.starts_at).toLocaleString(authLanguage,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</time><a href={item.ticket_url} target="_blank" rel="noopener noreferrer">View tickets on Otapp ↗</a></div>
-              </article>
+              <button type="button" className="discovery-event-card" key={item.id} onClick={() => setSelectedDiscoveryEvent(item)}>
+                <span className="discovery-event-date"><strong>{new Date(item.starts_at).toLocaleDateString(authLanguage,{day:"2-digit"})}</strong><span>{new Date(item.starts_at).toLocaleDateString(authLanguage,{month:"short"})}</span></span>
+                <span className="discovery-event-copy"><strong>{item.title}</strong><span><span aria-hidden="true">⌖</span> {item.venue}</span><time dateTime={item.starts_at}>{new Date(item.starts_at).toLocaleString(authLanguage,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</time><span className="discovery-event-open">View event details →</span></span>
+              </button>
             ))}
           </div>
+          {selectedDiscoveryEvent && <div className="discovery-event-backdrop" role="presentation" onClick={() => setSelectedDiscoveryEvent(null)}><section className="discovery-event-detail" role="dialog" aria-modal="true" aria-labelledby="discovery-event-detail-title" onClick={event => event.stopPropagation()}><button type="button" className="discovery-detail-close" onClick={() => setSelectedDiscoveryEvent(null)} aria-label="Close event details">×</button><span className="discovery-detail-kicker">HANGOWLER EVENT</span><h2 id="discovery-event-detail-title">{selectedDiscoveryEvent.title}</h2><p>📍 {selectedDiscoveryEvent.venue}</p><p>🗓 {new Date(selectedDiscoveryEvent.starts_at).toLocaleString(authLanguage,{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"})}</p><a href={selectedDiscoveryEvent.ticket_url} target="_blank" rel="noopener noreferrer">View tickets on Otapp ↗</a><button type="button" className="discovery-detail-done" onClick={() => setSelectedDiscoveryEvent(null)}>Done</button></section></div>}
           <form className="discovery-submit-card" onSubmit={addDiscoveryEvent}>
             <div><h2>Share an Otapp event</h2><p>Add an upcoming event so HangOwler members can find it. Ticket purchases stay on Otapp.</p></div>
             <label>Event name<input value={discoveryTitle} onChange={event => setDiscoveryTitle(event.target.value)} maxLength={120} placeholder="e.g. Zanzibar Beach Festival" required /></label>
