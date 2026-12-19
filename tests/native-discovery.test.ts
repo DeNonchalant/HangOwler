@@ -4,16 +4,31 @@ import { readFileSync } from "node:fs";
 
 const main = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url), "utf8");
 const api = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt", import.meta.url), "utf8");
+const map = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/DiscoveryMapPanel.kt", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
 
-test("NativeBeta Discovery removes fabricated sample venues and live check-in counts", () => {
-  const start = main.indexOf("private fun DiscoverPanel(onOpenEvents: () -> Unit)");
-  const end = main.indexOf("private fun EventsPanel(api: HangOwlerApi)", start);
-  const panel = main.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(main, /Destination\.Discover -> DiscoverPanel\(onOpenEvents = \{ selected = Destination\.Events \}\)/);
-  assert.doesNotMatch(panel, /Moonlight Café|Night Owl Lounge|Pixel Arcade|12 owls|28 owls|Sample venue cards/);
-  assert.match(panel, /Verified venue listings and live check-ins are not connected yet/);
+test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
+  assert.match(main, /Destination\.Discover -> DiscoveryMapPanel\(api = api/);
+  assert.match(map, /L\.map\('map'/);
+  assert.match(map, /tile\.openstreetmap\.org/);
+  assert.match(map, /OpenStreetMap contributors/);
+  assert.match(map, /DiscoveryCategory\("events"/);
+  assert.match(map, /DiscoveryCategory\("nightlife"/);
+  assert.match(map, /DiscoveryCategory\("beaches"/);
+  assert.match(map, /DiscoveryCategory\("cinema"/);
+  assert.match(map, /DiscoveryCategory\("games"/);
+  assert.match(map, /DiscoveryCategory\("food"/);
+  assert.match(map, /api\.discoveryPlaces\(/);
+  assert.match(api, /\/api\/discovery\/places\?/);
+});
+
+test("Discovery places endpoint uses authenticated live OSM data and validates map bounds", () => {
+  assert.match(worker, /\/api\/discovery\/places/);
+  assert.match(worker, /overpass-api\.de\/api\/interpreter/);
+  assert.match(worker, /OpenStreetMap contributors/);
+  assert.match(worker, /radiusRaw < 500 \|\| radiusRaw > 15000/);
+  assert.match(worker, /allowedCategories/);
+  assert.match(worker, /if \(!user\) return error\("Sign in to use Discovery\.", 401\)/);
 });
 
 test("NativeBeta Events loads community events and opens original Otapp ticket links", () => {

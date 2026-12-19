@@ -901,7 +901,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const places = (payload.elements || []).map(element => {
         const tags = element.tags || {}, lat = element.lat ?? element.center?.lat, lon = element.lon ?? element.center?.lon;
         const name = tags.name || tags["name:en"] || "";
-        if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        if (!name || typeof lat !== "number" || !Number.isFinite(lat) || typeof lon !== "number" || !Number.isFinite(lon)) return null;
         const placeCategory = classify(tags);
         if (category !== "all" && placeCategory !== category) return null;
         const address = [tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"],tags["addr:city"]].filter(Boolean).join(", ");

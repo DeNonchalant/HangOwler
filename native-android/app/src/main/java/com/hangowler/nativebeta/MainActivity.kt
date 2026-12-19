@@ -267,7 +267,7 @@ private fun vibrateAppLock(context: android.content.Context, strong: Boolean = f
 
 
 private val OwlGreen = Color(0xFF299B70)
-private data class OwlPalette(
+internal data class OwlPalette(
     val primary: Color, val deepPurple: Color, val canvas: Color, val ink: Color,
     val muted: Color, val line: Color, val lilac: Color, val surface: Color,
     val surfaceAlt: Color, val danger: Color
@@ -284,7 +284,7 @@ private val OwlDarkPalette = OwlPalette(
     Color(0xFFB2ABBF), Color(0xFF34303F), Color(0xFF2A2438), Color(0xFF1C1926),
     Color(0xFF24202F), Color(0xFFFF8B83)
 )
-private val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
+internal val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
 private enum class AppearanceMode(val key: String) {
     System("System default"), Light("Light mode"), Dark("Dark mode");
     companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
@@ -421,8 +421,8 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-private val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.English }
-@Volatile private var activeAppLanguage: AppLanguage = AppLanguage.English
+internal val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.English }
+@Volatile internal var activeAppLanguage: AppLanguage = AppLanguage.English
 
 internal enum class AppLanguage(val code: String, val nativeName: String) {
     English("en", "English"), Kiswahili("sw", "Kiswahili"), French("fr", "Français"),
