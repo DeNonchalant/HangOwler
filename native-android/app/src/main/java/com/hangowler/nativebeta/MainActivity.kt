@@ -1319,6 +1319,21 @@ private fun appTextCommonPart17(): Map<String, List<String>> = mapOf(
     "Add" to listOf("Add", "Ongeza", "Ajouter", "إضافة", "Adicionar", "Añadir", "添加", "新增", "추가", "追加")
 )
 
+private fun appTextCommonPart18(): Map<String, List<String>> = mapOf(
+    "Looks & Feel" to listOf("Looks & Feel", "Muonekano na hisia", "Apparence et style", "المظهر والإحساس", "Aparência e estilo", "Aspecto y estilo", "外观与体验", "外觀與體驗", "모양 및 느낌", "모양 및 느낌"),
+    "Make HangOwler feel like yours. Changes are saved on this device." to listOf("Make HangOwler feel like yours. Changes are saved on this device.", "Fanya HangOwler iwe ya kwako. Mabadiliko huhifadhiwa kwenye kifaa hiki.", "Personnalisez HangOwler. Les modifications sont enregistrées sur cet appareil.", "اجعل HangOwler يناسبك. تُحفظ التغييرات على هذا الجهاز.", "Personalize o HangOwler. As alterações são guardadas neste dispositivo.", "Personaliza HangOwler. Los cambios se guardan en este dispositivo.", "让 HangOwler 更符合你的风格。更改会保存在此设备上。", "讓 HangOwler 更符合你的風格。變更會儲存在此裝置上。", "HangOwler를 나만의 스타일로 꾸며보세요. 변경 사항은 이 기기에 저장됩니다.", "HangOwlerを自分好みに設定できます。変更はこの端末に保存されます。"),
+    "HangOwler preview" to listOf("HangOwler preview", "Muonekano wa HangOwler", "Aperçu de HangOwler", "معاينة HangOwler", "Pré-visualização do HangOwler", "Vista previa de HangOwler", "HangOwler 预览", "HangOwler 預覽", "HangOwler 미리보기", "HangOwlerのプレビュー"),
+    "Your chosen colors across the app" to listOf("Your chosen colors across the app", "Rangi ulizochagua kwenye programu nzima", "Vos couleurs dans toute l’application", "الألوان التي اخترتها في التطبيق", "As cores escolhidas em toda a aplicação", "Los colores que elegiste en toda la aplicación", "你选择的颜色将应用于整个应用", "你選擇的顏色會套用至整個應用程式", "앱 전체에 적용되는 선택한 색상", "アプリ全体に適用される選択した色"),
+    "Theme" to listOf("Theme", "Mandhari", "Thème", "السمة", "Tema", "Tema", "主题", "主題", "테마", "テーマ"),
+    "Accent color" to listOf("Accent color", "Rangi ya msisitizo", "Couleur d’accentuation", "اللون البارز", "Cor de destaque", "Color de énfasis", "强调色", "強調色", "강조 색상", "アクセントカラー"),
+    "Selected" to listOf("Selected", "Imechaguliwa", "Sélectionné", "محدد", "Selecionado", "Seleccionado", "已选择", "已選取", "선택됨", "選択済み"),
+    "Text size" to listOf("Text size", "Ukubwa wa maandishi", "Taille du texte", "حجم النص", "Tamanho do texto", "Tamaño del texto", "文字大小", "文字大小", "텍스트 크기", "文字サイズ"),
+    "Text size changes apply across the app and are saved on this device." to listOf("Text size changes apply across the app and are saved on this device.", "Mabadiliko ya ukubwa wa maandishi hutumika kwenye programu nzima na huhifadhiwa kwenye kifaa hiki.", "La taille du texte est modifiée dans toute l’application et enregistrée sur cet appareil.", "تُطبّق تغييرات حجم النص في التطبيق كله وتُحفظ على هذا الجهاز.", "As alterações do tamanho do texto aplicam-se a toda a aplicação e são guardadas neste dispositivo.", "Los cambios en el tamaño del texto se aplican a toda la aplicación y se guardan en este dispositivo.", "文字大小更改会应用于整个应用，并保存在此设备上。", "文字大小變更會套用至整個應用程式，並儲存在此裝置上。", "텍스트 크기 변경은 앱 전체에 적용되며 이 기기에 저장됩니다.", "文字サイズの変更はアプリ全体に適用され、この端末に保存されます。"),
+    "Reduce motion" to listOf("Reduce motion", "Punguza mjongeo", "Réduire les animations", "تقليل الحركة", "Reduzir movimento", "Reducir movimiento", "减少动态效果", "減少動態效果", "동작 줄이기", "視差効果を減らす"),
+    "Use simpler, quicker page transitions." to listOf("Use simpler, quicker page transitions.", "Tumia mabadiliko ya kurasa yaliyo rahisi na ya haraka.", "Utilisez des transitions de page plus simples et rapides.", "استخدم انتقالات صفحات أبسط وأسرع.", "Use transições de página mais simples e rápidas.", "Usa transiciones de página más sencillas y rápidas.", "使用更简单、更快速的页面过渡效果。", "使用更簡單、更快速的頁面轉場效果。", "더 단순하고 빠른 페이지 전환을 사용합니다.", "よりシンプルで速いページ切り替えを使用します。")
+)
+
+
 private val appTextTranslations: Map<String, List<String>> by lazy {
     appTextTPart0() + appTextTPart1() + appTextTPart98() + appTextTPart99() + appTextCommonPart16() +
         appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
@@ -1328,7 +1343,8 @@ private val appTextTranslations: Map<String, List<String>> by lazy {
         appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14() +
         appTextCommonPart15() +
         appTextCommonPart16() +
-        appTextCommonPart17()
+        appTextCommonPart17() +
+        appTextCommonPart18()
 }
 
 internal fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
