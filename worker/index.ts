@@ -857,6 +857,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   // Keep the live Discovery map, events, and check-in endpoints in the production Worker; deploy with NativeBeta. The explicit deployment approval is recorded in the commit message.
 // Discovery reliability release: deploy the event routes and guarded production schema with the native client update.
+// Keep the signed NativeBeta app release and Worker deployment in the same approved rollout.
   // Production Discovery schema is deployed by the guarded additive migration step in the Worker-only workflow.
   if (request.method === "GET" && path === "/api/discovery/places") {
     const user = await authUser(request, env);
