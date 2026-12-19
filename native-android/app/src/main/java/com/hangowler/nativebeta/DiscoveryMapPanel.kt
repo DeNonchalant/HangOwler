@@ -31,6 +31,7 @@ import org.json.JSONObject
 private data class DiscoveryCategory(val id: String, val label: String)
 private val discoveryCategories = listOf(
     DiscoveryCategory("all", "All"),
+    DiscoveryCategory("hotspots", "Hotspots"),
     DiscoveryCategory("events", "Events & venues"),
     DiscoveryCategory("nightlife", "Pubs & nightlife"),
     DiscoveryCategory("beaches", "Beaches"),
