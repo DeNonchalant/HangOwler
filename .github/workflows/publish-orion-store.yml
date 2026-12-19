@@ -1,0 +1,62 @@
+name: Publish HangOwler to Orion Store (GitHub Releases)
+
+on:
+  push:
+    branches:
+      - nativebeta-2.0
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-github-release:
+    if: contains(github.event.head_commit.message, '[orion-store-release]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the already verified NativeBeta APK
+        uses: actions/download-artifact@v4
+        with:
+          name: NativeBeta-2.0-release-995
+          path: release
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 50484338515
+
+      - name: Verify the exact APK published by NativeBeta release #995
+        env:
+          EXPECTED_VERSION_CODE: "1995"
+          EXPECTED_VERSION_NAME: "2.0.995"
+          EXPECTED_RELEASE_COMMIT: "a0d6aee0c3dee4807f3c03556e37441755c008a9"
+        run: |
+          set -euo pipefail
+          APK="$(find release -type f -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          MANIFEST="$(mktemp)"
+          curl --fail --silent --show-error https://hangowler.iamdebrizzy.workers.dev/api/nativebeta/app-update --output "$MANIFEST"
+          jq -e --argjson code "$EXPECTED_VERSION_CODE" --arg name "$EXPECTED_VERSION_NAME" '.versionCode == $code and .versionName == $name and .apkStorage == "kv-chunks"' "$MANIFEST" >/dev/null
+          EXPECTED_SHA="$(jq -r '.sha256' "$MANIFEST")"
+          EXPECTED_SIZE="$(jq -r '.sizeBytes' "$MANIFEST")"
+          test "$(stat -c '%s' "$APK")" = "$EXPECTED_SIZE"
+          ACTUAL_SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          echo "APK SHA-256 verified: $ACTUAL_SHA"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v$EXPECTED_VERSION_NAME" >> "$GITHUB_ENV"
+          echo "RELEASE_TARGET=$EXPECTED_RELEASE_COMMIT" >> "$GITHUB_ENV"
+
+      - name: Publish the signed APK as a public GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $RELEASE_TAG already exists; refusing to replace a published APK."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" "$APK_PATH#HangOwler NativeBeta 2.0 APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_TARGET" \
+            --title "HangOwler NativeBeta $RELEASE_TAG" \
+            --notes "HangOwler NativeBeta 2.0 signed Android release. Package: com.hangowler.beta. This release is the verified APK for Orion Store's public GitHub release resolver. Ticket checkout includes ticket-tier selection and M-Pesa, Airtel Money, and Tigo Pesa choices; payment processing is not yet enabled and no payment is marked successful without provider verification."
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
