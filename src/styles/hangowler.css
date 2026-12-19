@@ -4926,3 +4926,137 @@ body { color: var(--ho-ink); }
 .discovery-submit-card>small { color:var(--ho-muted); font-size:.7rem; line-height:1.4; }
 .bottom-nav { grid-template-columns:repeat(6,minmax(0,1fr)) !important; }
 .hangowler-main[data-theme="light"] .discovery-screen { background:var(--ho-bg); color:var(--ho-text); }
+
+
+/* Orion-inspired motion and interaction consistency pass.
+   Keep transitions short, composited, touch-friendly, and accessible. */
+:root {
+  --ho-motion-fast: 140ms;
+  --ho-motion-standard: 210ms;
+  --ho-motion-enter: 260ms;
+  --ho-motion-ease: cubic-bezier(.2,.75,.25,1);
+}
+html { scroll-behavior: smooth; }
+.hangowler-main,
+.hangowler-chat-room {
+  -webkit-tap-highlight-color: transparent;
+}
+.chats-screen,
+.calls-screen,
+.contacts-screen,
+.settings-screen,
+.profile-screen,
+.discovery-screen,
+.hangowler-chat-room {
+  animation: ho-screen-enter var(--ho-motion-enter) var(--ho-motion-ease) both;
+}
+@keyframes ho-screen-enter {
+  from { opacity: .0; transform: translate3d(0, 7px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.thread-list > li,
+.device-contact,
+.settings-card,
+.settings-option,
+.discovery-event-card {
+  animation: ho-item-enter 220ms var(--ho-motion-ease) both;
+}
+@keyframes ho-item-enter {
+  from { opacity: 0; transform: translate3d(0, 5px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.hangowler-main button,
+.hangowler-chat-room button,
+.hangowler-main [role="button"],
+.hangowler-chat-room [role="button"] {
+  transition:
+    transform var(--ho-motion-fast) var(--ho-motion-ease),
+    background-color var(--ho-motion-standard) var(--ho-motion-ease),
+    border-color var(--ho-motion-standard) var(--ho-motion-ease),
+    color var(--ho-motion-standard) var(--ho-motion-ease),
+    opacity var(--ho-motion-standard) var(--ho-motion-ease),
+    box-shadow var(--ho-motion-standard) var(--ho-motion-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.hangowler-main button:active:not(:disabled),
+.hangowler-chat-room button:active:not(:disabled),
+.hangowler-main [role="button"]:active,
+.hangowler-chat-room [role="button"]:active {
+  transform: scale(.975);
+}
+.hangowler-main button:disabled,
+.hangowler-chat-room button:disabled {
+  cursor: not-allowed;
+}
+.thread-list,
+.chat-room-messages,
+.settings-content,
+.contact-picker,
+.discovery-content {
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.bottom-nav button {
+  position: relative;
+  overflow: hidden;
+  transition:
+    color var(--ho-motion-standard) var(--ho-motion-ease),
+    background-color var(--ho-motion-standard) var(--ho-motion-ease),
+    transform var(--ho-motion-fast) var(--ho-motion-ease);
+}
+.bottom-nav button.active {
+  transform: translateY(-1px);
+}
+.settings-switch span,
+.settings-switch span::after {
+  transition:
+    background-color var(--ho-motion-standard) var(--ho-motion-ease),
+    transform var(--ho-motion-standard) var(--ho-motion-ease),
+    box-shadow var(--ho-motion-standard) var(--ho-motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hangowler-main button:hover:not(:disabled),
+  .hangowler-chat-room button:hover:not(:disabled) {
+    filter: brightness(1.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html,
+  .thread-list,
+  .chat-room-messages,
+  .settings-content,
+  .contact-picker,
+  .discovery-content {
+    scroll-behavior: auto !important;
+  }
+  .chats-screen,
+  .calls-screen,
+  .contacts-screen,
+  .settings-screen,
+  .profile-screen,
+  .discovery-screen,
+  .hangowler-chat-room,
+  .thread-list > li,
+  .device-contact,
+  .settings-card,
+  .settings-option,
+  .discovery-event-card {
+    animation: none !important;
+  }
+  .hangowler-main button,
+  .hangowler-chat-room button,
+  .hangowler-main [role="button"],
+  .hangowler-chat-room [role="button"],
+  .settings-switch span,
+  .settings-switch span::after {
+    transition: none !important;
+  }
+  .hangowler-main button:active:not(:disabled),
+  .hangowler-chat-room button:active:not(:disabled),
+  .hangowler-main [role="button"]:active,
+  .hangowler-chat-room [role="button"]:active,
+  .bottom-nav button.active {
+    transform: none !important;
+  }
+}
