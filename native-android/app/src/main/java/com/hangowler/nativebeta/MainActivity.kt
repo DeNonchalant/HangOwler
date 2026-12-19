@@ -5932,7 +5932,7 @@ private fun EventsPanel(api: HangOwlerApi) {
             .filter { it.isNotBlank() && it !in setOf("Zanzibar", "Dar es Salaam", "Tanzania") }
             .distinct().sorted().let { other -> if (other.isEmpty()) emptyList() else listOf("Other Tanzania") }
     }
-    val categories = listOf("All", "Music", "Culture", "Sports", "Food", "Arts", "Nightlife", "Comedy", "Family", "Expo")
+    val categories = listOf("All", "Music", "Culture", "Sports", "Food", "Arts", "Nightlife", "Comedy", "Family", "Expo", "Festival", "Activities", "Community")
     val visibleEvents = events.filter { event ->
         val titleAndVenue = (event.optString("title") + " " + event.optString("venue") + " " + event.optString("city")).lowercase()
         val matchesSearch = searchQuery.isBlank() || titleAndVenue.contains(searchQuery.trim().lowercase())
@@ -6062,7 +6062,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                         Text("$eventVenue · $city", color = palette.muted, fontSize = 12.sp)
                         Text(dateLabel(event, true), color = palette.muted, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(category, color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(appText(category.substringBefore(" & "), activeAppLanguage), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(3.dp))
                             Text(price, color = palette.muted, fontSize = 10.sp, maxLines = 2)
                         }
