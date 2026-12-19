@@ -1692,7 +1692,7 @@ export function HangOwlerApp() {
   if (authLoading) return (
     <div className="hangowler-signed-out auth-startup" role="status" aria-live="polite" aria-label="Opening HangOwler">
       <div className="auth-startup-brand" aria-hidden="true">
-        <div className="auth-startup-mark">🦉</div>
+        <div className="auth-startup-mark"><img src="/icon.svg" alt="" /></div>
         <strong>HangOwler</strong>
         <span>Stay close to your people</span>
       </div>
