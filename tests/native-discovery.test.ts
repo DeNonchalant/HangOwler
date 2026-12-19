@@ -67,7 +67,7 @@ test("Discovery places endpoint uses authenticated live OSM data and validates m
   assert.match(worker, /if \(!user\) return error\("Sign in to use Discovery\.", 401\)/);
 });
 
-test("NativeBeta Events loads community events and opens original Otapp ticket links", () => {
+test("NativeBeta Events shows curated public listings, filters them and opens original source links", () => {
   const start = main.indexOf("private fun EventsPanel(api: HangOwlerApi)");
   const end = main.indexOf("private fun ProfilePanel(", start);
   const panel = main.slice(start, end);
@@ -78,11 +78,31 @@ test("NativeBeta Events loads community events and opens original Otapp ticket l
   assert.match(panel, /openLink\(event\.optString\("ticket_url"\)\)/);
   assert.match(panel, /selectedEvent/);
   assert.match(panel, /Dialog\(onDismissRequest = \{ selectedEvent = null \}\)/);
-  assert.match(panel, /EVENT DETAILS|appText\("Events", activeAppLanguage\)/);
+  assert.match(panel, /EVENT DETAILS/);
+  assert.match(panel, /selectedCity/);
+  assert.match(panel, /selectedCategory/);
+  assert.match(panel, /price_label/);
+  assert.match(panel, /source_name/);
+  assert.match(panel, /time_label/);
+  assert.doesNotMatch(panel, /Otapp/);
   assert.match(panel, /"yyyy-MM-dd'T'HH:mm:ss.SSSX"/);
   assert.doesNotMatch(panel, /java\.time\.Instant/);
   assert.match(api, /request\("\/api\/discovery\/events"\)/);
   assert.match(api, /request\("\/api\/discovery\/events", "POST"/);
-  assert.match(worker, /Only secure Otapp event links are accepted/);
+  assert.match(worker, /Only secure HTTPS event and organiser links are accepted/);
+  assert.match(worker, /public_discovery_events/);
+  assert.match(worker, /source_url AS ticket_url/);
   assert.match(worker, /Event date and time must be in the future/);
+});
+
+test("Public event migration seeds dated Tanzania listings with original source links", () => {
+  const migration = readFileSync(new URL("../migrations/0037_public_discovery_events.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public_discovery_events/);
+  assert.match(migration, /2026-12-19T/);
+  assert.match(migration, /2026-12-31T/);
+  assert.match(migration, /New Year’s Eve Full Moon Party/);
+  assert.match(migration, /Nyash Festival TZ Season 2/);
+  assert.match(migration, /source_url TEXT NOT NULL/);
+  assert.match(migration, /Moe Space Global/);
+  assert.match(migration, /Wapi2Go/);
 });
