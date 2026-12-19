@@ -1,13 +1,5 @@
 name: NativeBeta production Firebase auth deployment
 on:
-  push:
-    branches:
-      - nativebeta-2.0
-    paths:
-      - 'worker/**'
-      - 'migrations/**'
-      - 'wrangler.jsonc'
-      - '.github/workflows/nativebeta-production-auth-deploy.yml'
   workflow_dispatch:
 permissions:
   contents: read
