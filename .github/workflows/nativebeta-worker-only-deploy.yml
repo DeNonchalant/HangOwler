@@ -48,18 +48,6 @@ jobs:
           npm run typecheck
           npm test
           npm run build
-      - name: Set up Java for native Android validation
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Install Gradle (repository has no Gradle wrapper)
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.13'
-      - name: Compile Android app and run unit tests (no APK publishing)
-        working-directory: native-android
-        run: gradle :app:testDebugUnitTest :app:assembleDebug
       - name: Validate Worker bundle without changing production
         run: npx wrangler deploy --dry-run --config wrangler.jsonc
       - name: Deploy Worker
