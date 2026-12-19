@@ -997,7 +997,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       activities: ['nwr' + around + '["tourism"~"^(attraction|museum|theme_park|viewpoint|zoo|aquarium|gallery)$"];', 'nwr' + around + '["leisure"~"^(sports_centre|water_park|fitness_centre|park|nature_reserve|pitch|swimming_pool|golf_course|miniature_golf)$"];', 'nwr' + around + '["sport"~"^(surfing|diving|snorkeling|climbing|horse_riding|cycling|hiking|tennis|football|basketball|volleyball)$"];', 'nwr' + around + '["route"~"^(hiking|bicycle|mtb)$"];']
     };
     const selected = category === "all" ? Object.entries(clauses).filter(([key]) => key !== "hotspots").flatMap(([, value]) => value) : clauses[category];
-    const queryText = "[out:json][timeout:18];(\n" + selected.join("\n") + "\n);out center tags;";
+    const queryText = "[out:json][timeout:20][maxsize:67108864];(\n" + selected.join("\n") + "\n);out center tags 600;";
     try {
       type OverpassPayload = { elements?: Array<{type?:string;id?:number;lat?:number;lon?:number;center?:{lat?:number;lon?:number};tags?:Record<string,string>}> };
       const overpassEndpoints = [
@@ -1008,24 +1008,31 @@ async function route(request: Request, env: Env): Promise<Response> {
       ];
       let payload: OverpassPayload | null = null;
       let lastUpstreamStatus = 0;
-      for (const endpoint of overpassEndpoints) {
-        try {
+      // Ask every Overpass mirror at the same time and take the first good answer. Trying them one by
+      // one with a short limit meant a single slow server could exhaust the whole request. Overpass
+      // also rejects anonymous clients, so identify HangOwler as the policy asks.
+      const raceController = new AbortController();
+      try {
+        payload = await Promise.any(overpassEndpoints.map(async (endpoint) => {
           const upstream = await fetch(endpoint, {
             method: "POST",
-            headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "accept": "application/json" },
+            headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "accept": "application/json", "user-agent": "HangOwler-Discovery/1.0 (+https://hangowler.com; contact via app)" },
             body: "data=" + encodeURIComponent(queryText),
-            signal: AbortSignal.timeout(10000)
+            signal: AbortSignal.any([raceController.signal, AbortSignal.timeout(22000)])
           });
           if (!upstream.ok) {
             lastUpstreamStatus = upstream.status;
             console.warn("Discovery Overpass endpoint returned", endpoint, upstream.status);
-            continue;
+            throw new Error("Overpass " + upstream.status);
           }
-          payload = await upstream.json() as OverpassPayload;
-          break;
-        } catch (upstreamCause) {
-          console.warn("Discovery Overpass endpoint failed", endpoint, upstreamCause);
-        }
+          const parsed = await upstream.json() as OverpassPayload;
+          if (!parsed || !Array.isArray(parsed.elements)) throw new Error("Overpass returned no element list");
+          return parsed;
+        }));
+      } catch (upstreamCause) {
+        console.warn("Discovery Overpass mirrors all failed", upstreamCause);
+      } finally {
+        raceController.abort();
       }
       if (!payload) {
         console.warn("All Discovery Overpass endpoints failed; last HTTP status:", lastUpstreamStatus);
