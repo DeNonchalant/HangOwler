@@ -243,7 +243,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(palette.canvas).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().background(palette.canvas).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(appText("Discover", activeAppLanguage), color = palette.ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -344,7 +344,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(20.dp)).background(palette.surface)) {
+        Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(20.dp)).background(palette.surface)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
