@@ -72,7 +72,9 @@ a{color:#6d4aff;font-weight:700;text-decoration:none}
 <script>
 const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-const layer=L.layerGroup().addTo(map);\nlet discoveryEvents=[];\nwindow.setEvents=function(raw){try{discoveryEvents=JSON.parse(raw)||[]}catch(e){discoveryEvents=[];} };
+const layer=L.layerGroup().addTo(map);
+let discoveryEvents=[];
+window.setEvents=function(raw){try{discoveryEvents=JSON.parse(raw)||[]}catch(e){discoveryEvents=[];} };
 const colors={events:'#6D4AFF',nightlife:'#D94685',beaches:'#0D9FC2',cinema:'#7656C9',games:'#E08B26',food:'#299B70',activities:'#6373A6'};
 const symbols={events:'★',nightlife:'♫',beaches:'≈',cinema:'▶',games:'◆',food:'☕',activities:'●'};
 function safe(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -83,7 +85,9 @@ window.setPlaces=function(raw){
   const color=colors[p.category]||'#6D4AFF';
   const icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'"><span>'+(symbols[p.category]||'•')+'</span></div>',iconSize:[30,36],iconAnchor:[15,34],popupAnchor:[0,-32]});
   const marker=L.marker([p.latitude,p.longitude],{icon}).addTo(layer);
-  const addr=p.address?'<div class="meta">'+safe(p.address)+'</div>':'';\n  const matchingEvents=discoveryEvents.filter(e=>String(e.venue||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase());\n  const eventInfo=matchingEvents.map(e=>'<div class="meta">Upcoming: '+safe(e.title)+' · '+safe(e.starts_at)+'</div>').join('');
+  const addr=p.address?'<div class="meta">'+safe(p.address)+'</div>':'';
+  const matchingEvents=discoveryEvents.filter(e=>String(e.venue||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase());
+  const eventInfo=matchingEvents.map(e=>'<div class="meta">Upcoming: '+safe(e.title)+' · '+safe(e.starts_at)+'</div>').join('');
   const hours=p.openingHours?'<div class="meta">'+safe(p.openingHours)+'</div>':'';
   const website=p.website&&/^https?:\/\//i.test(p.website)?'<a target="_blank" rel="noopener" href="'+safe(p.website)+'">Website ↗</a>':'';
   const directions='<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.latitude+','+p.longitude+'">Directions ↗</a>';
@@ -109,7 +113,8 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
         }
     }
     var category by rememberSaveable { mutableStateOf("all") }
-    var places by remember { mutableStateOf("[]") }\n    var eventMarkers by remember { mutableStateOf("[]") }
+    var places by remember { mutableStateOf("[]") }
+    var eventMarkers by remember { mutableStateOf("[]") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var mapReady by remember { mutableStateOf(false) }
@@ -121,7 +126,9 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
         try {
             val result = api.discoveryPlaces(center.first, center.second, 7000, category)
             if (result.isSuccess) {
-                places = result.json?.optJSONArray("places")?.toString() ?: "[]"\n                val eventResult = api.discoveryEvents()\n                eventMarkers = if (eventResult.isSuccess) eventResult.json?.optJSONArray("events")?.toString() ?: "[]" else "[]"
+                places = result.json?.optJSONArray("places")?.toString() ?: "[]"
+                val eventResult = api.discoveryEvents()
+                eventMarkers = if (eventResult.isSuccess) eventResult.json?.optJSONArray("events")?.toString() ?: "[]" else "[]"
             } else {
                 error = result.errorMessage
                 places = "[]"
@@ -168,7 +175,8 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                         webViewClient = object : WebViewClient() {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 mapReady = true
-                                view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)\n                        view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
+                                view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)
+                        view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                             }
                         }
                         loadDataWithBaseURL("https://www.openstreetmap.org/", discoveryMapHtml(center.first, center.second), "text/html", "UTF-8", null)
@@ -177,6 +185,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 update = { view ->
                     if (mapReady) {
                         view.evaluateJavascript("window.setCenter && window.setCenter(${center.first},${center.second});", null)
+                        view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)
                         view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                     }
                 }
