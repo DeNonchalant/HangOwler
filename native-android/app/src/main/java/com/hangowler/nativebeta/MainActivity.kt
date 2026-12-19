@@ -1344,6 +1344,38 @@ private fun appTextCommonPart18(): Map<String, List<String>> = mapOf(
 )
 
 
+private fun appTextCommonPart19(): Map<String, List<String>> = mapOf(
+    "Real events happening across Tanzania through 31 December." to listOf("Real events happening across Tanzania through 31 December.", "Matukio halisi kote Tanzania hadi tarehe 31 Desemba.", "Des événements réels partout en Tanzanie jusqu’au 31 décembre.", "فعاليات حقيقية في أنحاء تنزانيا حتى 31 ديسمبر.", "Eventos reais em toda a Tanzânia até 31 de dezembro.", "Eventos reales en toda Tanzania hasta el 31 de diciembre.", "截至12月31日，坦桑尼亚各地的真实活动。", "截至12月31日，坦尚尼亞各地的真實活動。", "12월 31일까지 탄자니아 전역에서 열리는 실제 이벤트입니다.", "12月31日までタンザニア各地で開催される実際のイベントです。"),
+    "Search events, venues or cities" to listOf("Search events, venues or cities", "Tafuta matukio, maeneo au miji", "Rechercher des événements, lieux ou villes", "ابحث عن الفعاليات أو الأماكن أو المدن", "Pesquisar eventos, locais ou cidades", "Buscar eventos, lugares o ciudades", "搜索活动、场地或城市", "搜尋活動、場地或城市", "이벤트, 장소 또는 도시 검색", "イベント、会場、都市を検索"),
+    "Location" to listOf("Location", "Mahali", "Lieu", "الموقع", "Localização", "Ubicación", "地点", "地點", "위치", "場所"),
+    "Category" to listOf("Category", "Aina", "Catégorie", "الفئة", "Categoria", "Categoría", "类别", "類別", "카테고리", "カテゴリ"),
+    "No matching events" to listOf("No matching events", "Hakuna matukio yanayolingana", "Aucun événement correspondant", "لا توجد فعاليات مطابقة", "Nenhum evento correspondente", "No hay eventos coincidentes", "没有符合条件的活动", "沒有符合條件的活動", "일치하는 이벤트가 없습니다", "一致するイベントはありません"),
+    "Try another city, category or search." to listOf("Try another city, category or search.", "Jaribu mji, aina au utafutaji mwingine.", "Essayez une autre ville, catégorie ou recherche.", "جرّب مدينة أو فئة أو بحثًا آخر.", "Experimente outra cidade, categoria ou pesquisa.", "Prueba otra ciudad, categoría o búsqueda.", "请尝试其他城市、类别或搜索词。", "請嘗試其他城市、類別或搜尋詞。", "다른 도시, 카테고리 또는 검색어를 시도하세요.", "別の都市、カテゴリ、検索語をお試しください。"),
+    "Confirm with organiser" to listOf("Confirm with organiser", "Thibitisha na mwandaaji", "À confirmer auprès de l’organisateur", "يرجى التأكيد مع المنظم", "Confirme com o organizador", "Confirma con el organizador", "请向主办方确认", "請向主辦方確認", "주최자에게 확인하세요", "主催者にご確認ください"),
+    "Share an event" to listOf("Share an event", "Shiriki tukio", "Partager un événement", "مشاركة فعالية", "Partilhar um evento", "Compartir un evento", "分享活动", "分享活動", "이벤트 공유", "イベントを共有"),
+    "Add an event from an organiser or public event page." to listOf("Add an event from an organiser or public event page.", "Ongeza tukio kutoka kwa mwandaaji au ukurasa wa umma wa tukio.", "Ajoutez un événement depuis une page publique ou celle de l’organisateur.", "أضف فعالية من صفحة المنظم أو صفحة عامة للفعالية.", "Adicione um evento a partir de uma página pública ou do organizador.", "Añade un evento desde una página pública o del organizador.", "从主办方或公开活动页面添加活动。", "從主辦方或公開活動頁面新增活動。", "주최자 또는 공개 이벤트 페이지에서 이벤트를 추가하세요.", "主催者または公開イベントページからイベントを追加します。"),
+    "Event or organiser link" to listOf("Event or organiser link", "Kiungo cha tukio au mwandaaji", "Lien de l’événement ou de l’organisateur", "رابط الفعالية أو المنظم", "Link do evento ou organizador", "Enlace del evento o del organizador", "活动或主办方链接", "活動或主辦方連結", "이벤트 또는 주최자 링크", "イベントまたは主催者のリンク"),
+    "Use a public HTTPS event or organiser page. Check event details with the organiser before travelling." to listOf("Use a public HTTPS event or organiser page. Check event details with the organiser before travelling.", "Tumia ukurasa wa tukio au mwandaaji wa HTTPS. Thibitisha maelezo na mwandaaji kabla ya kusafiri.", "Utilisez une page HTTPS publique. Vérifiez les détails auprès de l’organisateur avant de vous déplacer.", "استخدم صفحة عامة آمنة للفعالية أو المنظم. تحقق من التفاصيل قبل الذهاب.", "Use uma página HTTPS pública do evento ou organizador. Confirme os detalhes antes de se deslocar.", "Usa una página HTTPS pública del evento u organizador. Confirma los detalles antes de desplazarte.", "请使用公开的 HTTPS 活动或主办方页面，出发前向主办方确认详情。", "請使用公開的 HTTPS 活動或主辦方頁面，出發前向主辦方確認詳情。", "공개 HTTPS 이벤트 또는 주최자 페이지를 사용하고 방문 전에 세부 정보를 확인하세요.", "公開HTTPSイベントまたは主催者ページを使用し、出発前に詳細を確認してください。"),
+    "EVENT DETAILS" to listOf("EVENT DETAILS", "MAELEZO YA TUKIO", "DÉTAILS DE L’ÉVÉNEMENT", "تفاصيل الفعالية", "DETALHES DO EVENTO", "DETALLES DEL EVENTO", "活动详情", "活動詳情", "이벤트 세부정보", "イベント詳細"),
+    "Listing source: " to listOf("Listing source: ", "Chanzo cha tangazo: ", "Source de l’annonce : ", "مصدر الإعلان: ", "Fonte da listagem: ", "Fuente del anuncio: ", "信息来源：", "資訊來源：", "목록 출처: ", "掲載元: "),
+    "Event details & tickets ↗" to listOf("Event details & tickets ↗", "Maelezo ya tukio na tiketi ↗", "Détails et billets de l’événement ↗", "تفاصيل الفعالية والتذاكر ↗", "Detalhes e bilhetes do evento ↗", "Detalles y entradas del evento ↗", "活动详情和门票 ↗", "活動詳情與門票 ↗", "이벤트 세부정보 및 티켓 ↗", "イベント詳細・チケット ↗"),
+    "All" to listOf("All", "Yote", "Tout", "الكل", "Todos", "Todos", "全部", "全部", "전체", "すべて"),
+    "Other Tanzania" to listOf("Other Tanzania", "Maeneo mengine Tanzania", "Autres régions de Tanzanie", "مناطق أخرى في تنزانيا", "Outras regiões da Tanzânia", "Otras zonas de Tanzania", "坦桑尼亚其他地区", "坦尚尼亞其他地區", "탄자니아 기타 지역", "タンザニアのその他の地域"),
+    "Music" to listOf("Music", "Muziki", "Musique", "موسيقى", "Música", "Música", "音乐", "音樂", "음악", "音楽"),
+    "Culture" to listOf("Culture", "Utamaduni", "Culture", "ثقافة", "Cultura", "Cultura", "文化", "文化", "문화", "文化"),
+    "Sports" to listOf("Sports", "Michezo", "Sports", "رياضة", "Desporto", "Deportes", "体育", "體育", "스포츠", "スポーツ"),
+    "Food" to listOf("Food", "Chakula", "Gastronomie", "طعام", "Comida", "Comida", "美食", "美食", "음식", "フード"),
+    "Arts" to listOf("Arts", "Sanaa", "Arts", "فنون", "Artes", "Artes", "艺术", "藝術", "예술", "アート"),
+    "Nightlife" to listOf("Nightlife", "Burudani za usiku", "Vie nocturne", "الحياة الليلية", "Vida noturna", "Vida nocturna", "夜生活", "夜生活", "나이트라이프", "ナイトライフ"),
+    "Comedy" to listOf("Comedy", "Vichekesho", "Humour", "كوميديا", "Comédia", "Comedia", "喜剧", "喜劇", "코미디", "コメディ"),
+    "Family" to listOf("Family", "Familia", "Famille", "عائلة", "Família", "Familia", "亲子", "親子", "가족", "ファミリー"),
+    "Expo" to listOf("Expo", "Maonyesho", "Salon", "معرض", "Exposição", "Exposición", "展览", "展覽", "박람회", "展示会"),
+    "Festival" to listOf("Festival", "Tamasha", "Festival", "مهرجان", "Festival", "Festival", "节庆", "節慶", "축제", "フェスティバル"),
+    "Activities" to listOf("Activities", "Shughuli", "Activités", "أنشطة", "Atividades", "Actividades", "活动", "活動", "활동", "アクティビティ"),
+    "Community" to listOf("Community", "Jamii", "Communauté", "مجتمع", "Comunidade", "Comunidad", "社区", "社群", "커뮤니티", "コミュニティ"),
+)
+
+
 private val appTextTranslations: Map<String, List<String>> by lazy {
     appTextTPart0() + appTextTPart1() + appTextTPart98() + appTextTPart99() + appTextCommonPart16() +
         appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
@@ -1354,7 +1386,8 @@ private val appTextTranslations: Map<String, List<String>> by lazy {
         appTextCommonPart15() +
         appTextCommonPart16() +
         appTextCommonPart17() +
-        appTextCommonPart18()
+        appTextCommonPart18() +
+        appTextCommonPart19()
 }
 
 internal fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
@@ -5951,8 +5984,8 @@ private fun EventsPanel(api: HangOwlerApi) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(appText("Events", activeAppLanguage), color = palette.ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text(appText("Real events happening across Tanzania through 31 December.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
-                    Text(appText("${events.size} upcoming listings · Updated event information", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Real upcoming events shared by the community.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                    Text(events.size.toString() + " · " + appText("Events", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 IconButton(onClick = { scope.launch { loadEvents() } }, enabled = !loading) {
                     Icon(Icons.Filled.Refresh, contentDescription = appText("Refresh", activeAppLanguage), tint = palette.primary)
@@ -6030,7 +6063,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                         Text(dateLabel(event, true), color = palette.muted, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(category, color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                            Text("·", color = palette.muted, fontSize = 10.sp)
+                            Spacer(Modifier.width(3.dp))
                             Text(price, color = palette.muted, fontSize = 10.sp, maxLines = 2)
                         }
                     }
