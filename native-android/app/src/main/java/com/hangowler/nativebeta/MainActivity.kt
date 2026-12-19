@@ -5517,6 +5517,7 @@ private fun EventsPanel(api: HangOwlerApi) {
     var ticketUrl by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var selectedEvent by remember { mutableStateOf<JSONObject?>(null) }
 
     suspend fun loadEvents() {
         loading = true
@@ -5618,16 +5619,24 @@ private fun EventsPanel(api: HangOwlerApi) {
                 }
                 parsed?.let { java.text.SimpleDateFormat("EEE, d MMM · h:mm a", java.util.Locale.getDefault()).format(it) } ?: eventStart
             }.getOrDefault(eventStart)
-            Surface(color = palette.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { selectedEvent = event },
+                color = palette.surface,
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
+            ) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(palette.lilac), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(23.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(eventTitle, color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(eventVenue, color = palette.muted, fontSize = 12.sp)
                         Text(formattedDate, color = palette.muted, fontSize = 11.sp)
-                        TextButton(onClick = { openLink(event.optString("ticket_url")) }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
-                            Text(appText("View tickets on Otapp ↗", activeAppLanguage), color = palette.primary, fontSize = 12.sp)
-                        }
+                        Text(appText("View event details →", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
                 }
             }
         }
@@ -5681,6 +5690,50 @@ private fun EventsPanel(api: HangOwlerApi) {
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                         ) { Text(appText(if (busy) "Sharing event…" else "Share event", activeAppLanguage)) }
                         Text(appText("Only Otapp event links are accepted. HangOwler never asks for or stores your Otapp password.", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+    selectedEvent?.let { event ->
+        Dialog(onDismissRequest = { selectedEvent = null }) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = palette.surface,
+                shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(appText("EVENT DETAILS", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        IconButton(onClick = { selectedEvent = null }) {
+                            Icon(Icons.Filled.Close, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
+                        }
+                    }
+                    Text(event.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) }, color = palette.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.LocationOn, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                        Text(event.optString("venue"), color = palette.muted, fontSize = 13.sp)
+                    }
+                    val detailStart = event.optString("starts_at")
+                    val detailDate = runCatching {
+                        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX")
+                        val parsed = patterns.firstNotNullOfOrNull { pattern ->
+                            runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).parse(detailStart) }.getOrNull()
+                        }
+                        parsed?.let { java.text.SimpleDateFormat("EEEE, d MMMM yyyy · h:mm a", java.util.Locale.getDefault()).format(it) } ?: detailStart
+                    }.getOrDefault(detailStart)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                        Text(detailDate, color = palette.muted, fontSize = 13.sp)
+                    }
+                    Button(
+                        onClick = { openLink(event.optString("ticket_url")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                    ) { Text(appText("View tickets on Otapp ↗", activeAppLanguage)) }
+                    TextButton(onClick = { selectedEvent = null }, modifier = Modifier.fillMaxWidth()) {
+                        Text(appText("Close", activeAppLanguage), color = palette.muted)
                     }
                 }
             }
