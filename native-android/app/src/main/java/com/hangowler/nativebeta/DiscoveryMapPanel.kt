@@ -154,6 +154,33 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var mapReady by remember { mutableStateOf(false) }
 
+    val liveHotspotItems = remember(hotspotCounts) {
+        runCatching {
+            val array = org.json.JSONArray(hotspotCounts)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                item.optString("place_name") to item.optInt("checkin_count")
+            }
+        }.getOrDefault(emptyList())
+    }
+    val upcomingEventItems = remember(eventMarkers) {
+        runCatching {
+            val array = org.json.JSONArray(eventMarkers)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                item.optString("title") to item.optString("venue")
+            }
+        }.getOrDefault(emptyList())
+    }
+    val lateNightPlaces = remember(places) {
+        runCatching {
+            val array = org.json.JSONArray(places)
+            (0 until array.length()).map { index -> array.getJSONObject(index) }
+                .filter { it.optString("category") == "nightlife" || it.optString("category") == "food" || it.optString("category") == "games" }
+                .take(3).map { it.optString("name") }
+        }.getOrDefault(emptyList())
+    }
+
     LaunchedEffect(refreshKey) {
         loading = true
         error = null
@@ -205,6 +232,67 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     label = { Text(appText(item.label, activeAppLanguage), fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = palette.lilac, selectedLabelColor = palette.primary)
                 )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Card(
+                modifier = Modifier.width(226.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Trending Nearby", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        liveHotspotItems.firstOrNull()?.let { "${it.first} · ${it.second} check-ins in the last 2 hours" }
+                            ?: "Places start trending when people check in nearby.",
+                        color = palette.muted, fontSize = 11.sp, maxLines = 3
+                    )
+                }
+            }
+            Card(
+                modifier = Modifier.width(226.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Happening Right Now", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        upcomingEventItems.firstOrNull()?.let { "${it.first} · ${it.second}" }
+                            ?: "No community events are listed right now. Share an event to get it discovered.",
+                        color = palette.muted, fontSize = 11.sp, maxLines = 3
+                    )
+                }
+            }
+            Card(
+                modifier = Modifier.width(226.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Active Hotspots", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        if (liveHotspotItems.isNotEmpty()) "${liveHotspotItems.size} places with check-ins in the last 2 hours · " + liveHotspotItems.take(2).joinToString { it.first }
+                        else "No active check-ins nearby yet. Check in when you arrive somewhere.",
+                        color = palette.muted, fontSize = 11.sp, maxLines = 3
+                    )
+                }
+            }
+            Card(
+                modifier = Modifier.width(226.dp),
+                colors = CardDefaults.cardColors(containerColor = palette.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Curated Late Night Guide", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        lateNightPlaces.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                            ?: "Explore nearby pubs, lounges, late-night cafés and gaming spots on the map.",
+                        color = palette.muted, fontSize = 11.sp, maxLines = 3
+                    )
+                }
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(20.dp)).background(palette.surface)) {
