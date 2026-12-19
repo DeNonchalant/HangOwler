@@ -2244,12 +2244,8 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation, onNewChat, showArchivedChats) { showArchivedChats = it }
                 }
             }
-            Destination.Discover -> DiscoverPanel()
-            Destination.Events -> FeatureEmptyPanel(
-                Icons.Filled.Event,
-                appText("Events are on their way", appLanguage),
-                appText("Meetups you can join and host will appear here once this feature is ready. Nothing is shown until it is real.", appLanguage)
-            )
+            Destination.Discover -> DiscoverPanel(onOpenEvents = { selected = Destination.Events })
+            Destination.Events -> EventsPanel(api)
             Destination.Groups -> ChannelsPanel(api, {})
             Destination.Calls -> when {
                 account == null && loading -> LoadingPanel(appText("Loading conversations", activeAppLanguage), appText("Your account is connected. Getting your chats…", activeAppLanguage))
