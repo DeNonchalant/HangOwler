@@ -829,6 +829,10 @@ class HangOwlerApi(
             .put("isGroup", isGroup)
             .put("maxParticipants", 250))
 
+    suspend fun discoveryPlaces(latitude: Double, longitude: Double, radiusMeters: Int, category: String): ApiResult {
+        val encodedCategory = java.net.URLEncoder.encode(category, "UTF-8")
+        return request("/api/discovery/places?lat=$latitude&lon=$longitude&radius=$radiusMeters&category=$encodedCategory")
+    }
     suspend fun discoveryEvents(): ApiResult = request("/api/discovery/events")
     suspend fun shareDiscoveryEvent(title: String, venue: String, startsAt: String, ticketUrl: String): ApiResult =
         request("/api/discovery/events", "POST", JSONObject()

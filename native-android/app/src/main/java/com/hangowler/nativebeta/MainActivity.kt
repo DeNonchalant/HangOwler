@@ -2275,7 +2275,7 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation, onNewChat, showArchivedChats) { showArchivedChats = it }
                 }
             }
-            Destination.Discover -> DiscoverPanel(onOpenEvents = { selected = Destination.Events })
+            Destination.Discover -> DiscoveryMapPanel(api = api, onOpenEvents = { selected = Destination.Events })
             Destination.Events -> EventsPanel(api)
             Destination.Groups -> ChannelsPanel(api, {})
             Destination.Calls -> when {

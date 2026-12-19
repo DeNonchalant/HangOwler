@@ -1,0 +1,192 @@
+package com.hangowler.nativebeta
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+
+private data class DiscoveryCategory(val id: String, val label: String)
+private val discoveryCategories = listOf(
+    DiscoveryCategory("all", "All"),
+    DiscoveryCategory("events", "Events & venues"),
+    DiscoveryCategory("nightlife", "Pubs & nightlife"),
+    DiscoveryCategory("beaches", "Beaches"),
+    DiscoveryCategory("cinema", "Movie theatres"),
+    DiscoveryCategory("games", "Gaming lounges"),
+    DiscoveryCategory("food", "Restaurants & cafés"),
+    DiscoveryCategory("activities", "Activities")
+)
+
+private fun discoveryMapCenter(context: Context): Pair<Double,Double> {
+    return try {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) return Pair(-5.726, 39.298)
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val locations = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+            .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+        val best = locations.maxByOrNull { it.time }
+        if (best != null) Pair(best.latitude, best.longitude) else Pair(-5.726, 39.298)
+    } catch (_: Exception) { Pair(-5.726, 39.298) }
+}
+
+private fun discoveryMapHtml(latitude: Double, longitude: Double): String = """
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html,body,#map{height:100%;width:100%;margin:0;background:#f5f3fa;font-family:Arial,sans-serif}
+.leaflet-popup-content-wrapper{border-radius:14px}.leaflet-popup-content{margin:12px;min-width:145px}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 7px #0004;display:flex;align-items:center;justify-content:center;color:white;font-size:13px}
+.pin span{transform:rotate(45deg)}.name{font-weight:700;font-size:14px;margin-bottom:5px}.meta{color:#6e687a;font-size:11px;margin-bottom:7px}
+a{color:#6d4aff;font-weight:700;text-decoration:none}
+</style></head><body><div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+const colors={events:'#6D4AFF',nightlife:'#D94685',beaches:'#0D9FC2',cinema:'#7656C9',games:'#E08B26',food:'#299B70',activities:'#6373A6'};
+const symbols={events:'★',nightlife:'♫',beaches:'≈',cinema:'▶',games:'◆',food:'☕',activities:'●'};
+function safe(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+window.setPlaces=function(raw){
+ layer.clearLayers();let list=[];try{list=JSON.parse(raw)}catch(e){}
+ list.forEach(p=>{
+  const color=colors[p.category]||'#6D4AFF';
+  const icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'"><span>'+(symbols[p.category]||'•')+'</span></div>',iconSize:[30,36],iconAnchor:[15,34],popupAnchor:[0,-32]});
+  const marker=L.marker([p.latitude,p.longitude],{icon}).addTo(layer);
+  const addr=p.address?'<div class="meta">'+safe(p.address)+'</div>':'';
+  const hours=p.openingHours?'<div class="meta">'+safe(p.openingHours)+'</div>':'';
+  const website=p.website&&/^https?:\/\//i.test(p.website)?'<a target="_blank" rel="noopener" href="'+safe(p.website)+'">Website ↗</a>':'';
+  const directions='<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.latitude+','+p.longitude+'">Directions ↗</a>';
+  marker.bindPopup('<div class="name">'+safe(p.name)+'</div>'+addr+hours+website+(website?' · ':'')+directions);
+ });
+};
+</script></body></html>
+""".trimIndent()
+
+@Composable
+fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
+    val context = LocalContext.current
+    val palette = LocalOwlPalette.current
+    val center = remember(context) { discoveryMapCenter(context) }
+    var category by rememberSaveable { mutableStateOf("all") }
+    var places by remember { mutableStateOf("[]") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var mapReady by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(category, refreshKey) {
+        loading = true
+        error = null
+        try {
+            val result = api.discoveryPlaces(center.first, center.second, 7000, category)
+            if (result.isSuccess) {
+                places = result.json?.optJSONArray("places")?.toString() ?: "[]"
+            } else {
+                error = result.errorMessage
+                places = "[]"
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = failure.message ?: "Could not load nearby places."
+            places = "[]"
+        } finally {
+            loading = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(palette.canvas).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(appText("Discover", activeAppLanguage), color = palette.ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Real places around you, on a live map.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+            }
+            IconButton(onClick = { refreshKey++ }, enabled = !loading) {
+                Icon(Icons.Filled.Refresh, contentDescription = appText("Refresh map", activeAppLanguage), tint = palette.primary)
+            }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            discoveryCategories.forEach { item ->
+                FilterChip(
+                    selected = category == item.id,
+                    onClick = { category = item.id },
+                    label = { Text(appText(item.label, activeAppLanguage), fontSize = 11.sp) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = palette.lilac, selectedLabelColor = palette.primary)
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(20.dp)).background(palette.surface)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView, url: String?) {
+                                mapReady = true
+                                view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
+                            }
+                        }
+                        loadDataWithBaseURL("https://www.openstreetmap.org/", discoveryMapHtml(center.first, center.second), "text/html", "UTF-8", null)
+                    }
+                },
+                update = { view ->
+                    if (mapReady) view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
+                }
+            )
+            if (loading) {
+                Surface(Modifier.align(Alignment.TopCenter).padding(10.dp), color = palette.surface, shape = RoundedCornerShape(50)) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.primary)
+                        Text(appText("Finding real places…", activeAppLanguage), color = palette.ink, fontSize = 11.sp)
+                    }
+                }
+            }
+            if (error != null) {
+                Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp), color = palette.surface, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(error!!, color = palette.danger, fontSize = 11.sp)
+                        TextButton(onClick = { refreshKey++ }) { Text(appText("Try again", activeAppLanguage)) }
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(appText("Map data © OpenStreetMap contributors", activeAppLanguage), color = palette.muted, fontSize = 9.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenEvents) {
+                Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(appText("Community events", activeAppLanguage), fontSize = 11.sp)
+            }
+        }
+    }
+}
