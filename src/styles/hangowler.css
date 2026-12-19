@@ -5181,3 +5181,71 @@ html { scroll-behavior: smooth; }
     transition: none !important;
   }
 }
+
+
+/* Startup refinement: use the real HangOwler mark and a lightweight branded boot surface. */
+.auth-startup {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  overflow: hidden;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  gap: 24px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(109, 74, 255, .24) 0%, rgba(109, 74, 255, 0) 48%),
+    linear-gradient(155deg, #171326 0%, #100d1d 58%, #0b0a13 100%);
+}
+.auth-startup-brand {
+  gap: 14px;
+  animation: ho-startup-arrive 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+.auth-startup-mark {
+  width: 68px;
+  height: 68px;
+  border: 1px solid rgba(190, 174, 255, .3);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(109,74,255,.24), rgba(255,255,255,.07));
+  box-shadow: 0 14px 38px rgba(0,0,0,.24), 0 0 32px rgba(109,74,255,.16);
+  animation: ho-startup-breathe 2.4s ease-in-out infinite;
+}
+.auth-startup-mark img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.auth-startup-brand strong {
+  color: #fff;
+  font-size: 25px;
+  letter-spacing: -.45px;
+}
+.auth-startup-brand > span {
+  color: rgba(245,242,255,.64);
+  font-size: 11px;
+  letter-spacing: 1.65px;
+}
+.auth-startup-ring {
+  width: 19px;
+  height: 19px;
+  border: 2px solid rgba(190,174,255,.2);
+  border-top-color: #b9a5ff;
+  border-right-color: #8064ff;
+  animation: hangowler-startup-spin 900ms linear infinite;
+}
+@keyframes ho-startup-arrive {
+  from { opacity: 0; transform: translate3d(0, 9px, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes ho-startup-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-startup-brand,
+  .auth-startup-mark,
+  .auth-startup-ring { animation: none !important; }
+}
