@@ -893,6 +893,30 @@ async function route(request: Request, env: Env): Promise<Response> {
       const rows = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE " + where.join(" AND ") + " ORDER BY starts_at ASC LIMIT ?").bind(...params, limit).all<EventRow>();
       return json({ events: (rows.results ?? []).map(publicEvent), filters: { when, category: categoryRaw, city: city || null, verification }, generatedAt: nowIso }, 200, { "cache-control": "private, max-age=60" });
     }
+    const eventTicketsMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})\/tickets$/i);
+    if (request.method === "GET" && eventTicketsMatch) {
+      const eventId = eventTicketsMatch[1].toLowerCase();
+      const event = await env.DB.prepare("SELECT id,starts_at,status,verification FROM events WHERE id = ?").bind(eventId).first<{id:string;starts_at:string;status:string;verification:string}>();
+      if (!event || event.status === "removed" || event.status === "cancelled" || event.verification === "rejected") return error("This event is not available for booking.", 404);
+      const rows = await env.DB.prepare("SELECT id,name,description,currency,unit_amount,quantity_total,quantity_reserved,sales_start_at,sales_end_at,status FROM event_ticket_types WHERE event_id = ? AND status IN ('on_sale','sold_out') ORDER BY unit_amount ASC").bind(eventId).all<{
+        id:string;name:string;description:string;currency:string;unit_amount:number;quantity_total:number;quantity_reserved:number;sales_start_at:string|null;sales_end_at:string|null;status:string
+      }>();
+      const timestamp = Date.now();
+      const tickets = (rows.results ?? []).map(ticket => {
+        const salesStarted = !ticket.sales_start_at || Date.parse(ticket.sales_start_at) <= timestamp;
+        const salesNotEnded = !ticket.sales_end_at || Date.parse(ticket.sales_end_at) > timestamp;
+        const remaining = Math.max(0, ticket.quantity_total - ticket.quantity_reserved);
+        return { ...ticket, quantity_remaining: remaining, available: ticket.status === "on_sale" && salesStarted && salesNotEnded && remaining > 0 };
+      });
+      return json({ eventId, tickets }, 200, { "cache-control": "private, max-age=30" });
+    }
+    if (request.method === "GET" && path === "/api/event-bookings/mine") {
+      const rows = await env.DB.prepare(
+        "SELECT b.id,b.event_id,b.currency,b.subtotal_amount,b.total_amount,b.status,b.expires_at,b.confirmed_at,b.created_at,e.title AS event_title,e.venue AS event_venue,e.starts_at AS event_starts_at " +
+        "FROM event_bookings b JOIN events e ON e.id = b.event_id WHERE b.user_id = ? ORDER BY b.created_at DESC LIMIT 100"
+      ).bind(eventUser!.id).all<Record<string, unknown>>();
+      return json({ bookings: rows.results ?? [] }, 200, { "cache-control": "no-store" });
+    }
     const eventMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})$/i);
     if (request.method === "GET" && eventMatch) {
       const row = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ? AND status != 'removed' AND verification != 'rejected'").bind(eventMatch[1].toLowerCase()).first<EventRow>();
