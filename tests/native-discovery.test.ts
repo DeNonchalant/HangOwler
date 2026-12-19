@@ -86,6 +86,10 @@ test("NativeBeta Events shows listings, filters them and uses safe in-app ticket
   assert.match(panel, /selectedCategory/);
   assert.match(panel, /price_label/);
   assert.match(panel, /source_name/);
+  assert.match(panel, /"source_listed"/);
+  assert.match(panel, /Source listed/);
+  assert.match(worker, /verification: "source_listed"/);
+  assert.match(worker, /verification: "unverified"/);
   assert.match(panel, /time_label/);
   assert.doesNotMatch(panel, /Otapp/);
   assert.match(panel, /"yyyy-MM-dd'T'HH:mm:ss.SSSX"/);
