@@ -75,17 +75,31 @@ html,body,#map{height:100%;width:100%;margin:0;background:#f5f3fa;font-family:Ar
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 7px #0004;display:flex;align-items:center;justify-content:center;color:white;font-size:13px}
 .pin span{transform:rotate(45deg)}.name{font-weight:700;font-size:14px;margin-bottom:5px}.meta{color:#6e687a;font-size:11px;margin-bottom:7px}
 a{color:#6d4aff;font-weight:700;text-decoration:none}
-</style></head><body><div id="map"></div>
+</style></head><body><div id="map"></div><div id="tileNotice" style="display:none;position:absolute;z-index:1000;top:12px;left:12px;right:12px;padding:9px 12px;border-radius:10px;background:#fff;color:#625b70;font-size:12px;text-align:center;box-shadow:0 2px 8px #0002">Map imagery is temporarily unavailable. Your saved places and event details can still be viewed.</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');</script>
+<script>if(!window.L)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\\/script>');</script>
 <script>
 if(!window.L){
  document.getElementById('map').innerHTML='<div style="padding:24px;color:#625b70;text-align:center">Map tiles could not load. Check your connection and tap Refresh map to try again.</div>';
 }else{
 const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
-const primaryTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-let tileFallbackUsed=false;
-primaryTiles.on('tileerror',function(){if(tileFallbackUsed)return;tileFallbackUsed=true;map.removeLayer(primaryTiles);L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);});
+const tileSources=[
+ {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',attribution:'&copy; OpenStreetMap contributors'},
+ {url:'https://tile.openstreetmap.de/{z}/{x}/{y}.png',attribution:'&copy; OpenStreetMap contributors'},
+ {url:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',attribution:'&copy; OpenStreetMap contributors'},
+ {url:'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}
+];
+let tileSourceIndex=-1,activeTileLayer=null;
+function useNextTileSource(){
+ if(activeTileLayer){map.removeLayer(activeTileLayer);activeTileLayer=null;}
+ tileSourceIndex++;
+ if(tileSourceIndex>=tileSources.length){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';return;}
+ const source=tileSources[tileSourceIndex];let tileFailures=0;
+ activeTileLayer=L.tileLayer(source.url,{maxZoom:19,attribution:source.attribution,crossOrigin:true}).addTo(map);
+ activeTileLayer.on('tileerror',function(){tileFailures++;if(tileFailures>=3&&tileSourceIndex<tileSources.length-1)useNextTileSource();else if(tileFailures>=3){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';}});
+}
+useNextTileSource();
 const layer=L.layerGroup().addTo(map);
 let discoveryEvents=[];
 let discoveryHotspots=[];
