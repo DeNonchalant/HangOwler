@@ -880,8 +880,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     cacheKeyUrl.searchParams.set("category", category);
     const cacheKey = new Request(cacheKeyUrl.toString(), { method: "GET" });
     let stalePlacesResponse: Response | null = null;
-    try { stalePlacesResponse = await caches.default.match(cacheKey) ?? null; }
-    catch (cacheCause) { console.warn("Discovery places cache read failed", cacheCause); }
+    let discoveryCache: Cache | null = null;
+    try {
+      discoveryCache = await caches.open("hangowler-discovery-public-v1");
+      stalePlacesResponse = await discoveryCache.match(cacheKey) ?? null;
+    } catch (cacheCause) { console.warn("Discovery places cache read failed", cacheCause); }
     const around = "(around:" + radius + "," + latitude + "," + longitude + ")";
     const clauses: Record<string,string[]> = {
       events: ['nwr' + around + '["amenity"~"^(events_venue|music_venue|theatre|arts_centre|community_centre|conference_centre|stadium)$"];'],
@@ -968,7 +971,7 @@ async function route(request: Request, env: Env): Promise<Response> {
           status: 200,
           headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400" }
         });
-        await caches.default.put(cacheKey, cacheResponse);
+        if (discoveryCache) await discoveryCache.put(cacheKey, cacheResponse);
       } catch (cacheCause) { console.warn("Discovery places cache write failed", cacheCause); }
       return placesResponse;
     } catch (cause) { console.warn("Discovery places lookup failed", cause); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
