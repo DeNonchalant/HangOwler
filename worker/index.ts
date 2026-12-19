@@ -862,7 +862,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const longitude = Number(url.searchParams.get("lon"));
     const radiusRaw = Number(url.searchParams.get("radius") || "6000");
     const category = (url.searchParams.get("category") || "all").toLowerCase();
-    const allowedCategories = new Set(["all","events","nightlife","beaches","cinema","games","food","activities"]);
+    const allowedCategories = new Set(["all","hotspots","events","nightlife","beaches","cinema","games","food","activities"]);
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return error("Choose a valid map location.", 400);
     if (!Number.isFinite(radiusRaw) || radiusRaw < 500 || radiusRaw > 15000) return error("Map search radius must be between 500 and 15000 metres.", 400);
     if (!allowedCategories.has(category)) return error("Choose a valid Discovery category.", 400);
@@ -875,6 +875,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       cinema: ['nwr' + around + '["amenity"="cinema"];'],
       games: ['nwr' + around + '["leisure"~"^(amusement_arcade|adult_gaming_centre|bowling_alley)$"];', 'nwr' + around + '["amenity"="casino"];'],
       food: ['nwr' + around + '["amenity"~"^(restaurant|cafe|fast_food)$"];'],
+      hotspots: ['nwr' + around + '["amenity"~"^(pub|bar|nightclub|restaurant|cafe)$"]; ', 'nwr' + around + '["leisure"~"^(amusement_arcade|adult_gaming_centre|bowling_alley)$"]; ', 'nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"]; '],
       activities: ['nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"];', 'nwr' + around + '["leisure"~"^(sports_centre|water_park|fitness_centre)$"];']
     };
     const selected = category === "all" ? Object.values(clauses).flat() : clauses[category];
@@ -903,7 +904,8 @@ async function route(request: Request, env: Env): Promise<Response> {
         const name = tags.name || tags["name:en"] || "";
         if (!name || typeof lat !== "number" || !Number.isFinite(lat) || typeof lon !== "number" || !Number.isFinite(lon)) return null;
         const placeCategory = classify(tags);
-        if (category !== "all" && placeCategory !== category) return null;
+        if (category === "hotspots" && !["nightlife","food","games","activities"].includes(placeCategory)) return null;
+        if (category !== "all" && category !== "hotspots" && placeCategory !== category) return null;
         const address = [tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"],tags["addr:city"]].filter(Boolean).join(", ");
         return { id: (element.type || "node") + "-" + (element.id || ""), name, category: placeCategory, latitude: lat, longitude: lon, address, phone: tags.phone || tags["contact:phone"] || "", website: tags.website || tags["contact:website"] || "", openingHours: tags.opening_hours || "" };
       }).filter((place): place is NonNullable<typeof place> => place !== null).sort((a,b) => a.name.localeCompare(b.name)).slice(0,200);
