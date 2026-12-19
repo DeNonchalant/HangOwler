@@ -1005,6 +1005,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!user) return error("Sign in to use Discovery.", 401);
     if (request.method === "GET") {
       const currentTime = now();
+      // Public listings are seeded from attributed, independently published event pages.
       const [communityEvents, publicEvents] = await Promise.all([
         env.DB.prepare(
           "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at ASC LIMIT 100"
