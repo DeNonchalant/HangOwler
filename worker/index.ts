@@ -2841,3 +2841,5 @@ export class ChatRoom {
     try { socket.close(code, reason); } catch { /* the runtime may have completed the handshake */ }
   }
 }
+
+// Production Worker route verification refresh [nativebeta-worker-deploy]
