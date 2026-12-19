@@ -11,6 +11,9 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(main, /Destination\.Discover -> DiscoveryMapPanel\(api = api/);
   assert.match(map, /L\.map\('map'/);
   assert.match(map, /tile\.openstreetmap\.org/);
+  assert.match(map, /cdn\.jsdelivr\.net\/npm\/leaflet/);
+  assert.match(map, /tile\.openstreetmap\.de/);
+  assert.match(map, /Map tiles could not load/);
   assert.match(map, /OpenStreetMap contributors/);
   assert.match(map, /DiscoveryCategory\("hotspots", "Hotspots"\)/);
   assert.match(map, /DiscoveryCategory\("events"/);
@@ -37,6 +40,8 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
 test("Discovery places endpoint uses authenticated live OSM data and validates map bounds", () => {
   assert.match(worker, /\/api\/discovery\/places/);
   assert.match(worker, /overpass-api\.de\/api\/interpreter/);
+  assert.match(worker, /overpass\.kumi\.systems\/api\/interpreter/);
+  assert.match(worker, /overpass\.private\.coffee\/api\/interpreter/);
   assert.match(worker, /OpenStreetMap contributors/);
   assert.match(worker, /radiusRaw < 500 \|\| radiusRaw > 15000/);
   assert.match(worker, /allowedCategories/);
