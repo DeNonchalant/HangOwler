@@ -216,7 +216,8 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 mapReady = true
                                 view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)
-                        view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
+                                view.evaluateJavascript("window.setHotspots && window.setHotspots(" + JSONObject.quote(hotspotCounts) + ");", null)
+                                view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                             }
                         }
                         loadDataWithBaseURL("https://www.openstreetmap.org/", discoveryMapHtml(center.first, center.second), "text/html", "UTF-8", null)
@@ -226,6 +227,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     if (mapReady) {
                         view.evaluateJavascript("window.setCenter && window.setCenter(${center.first},${center.second});", null)
                         view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)
+                        view.evaluateJavascript("window.setHotspots && window.setHotspots(" + JSONObject.quote(hotspotCounts) + ");", null)
                         view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                     }
                 }
