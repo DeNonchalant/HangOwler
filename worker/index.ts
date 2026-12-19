@@ -908,7 +908,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         if (category !== "all" && category !== "hotspots" && placeCategory !== category) return null;
         const address = [tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"],tags["addr:city"]].filter(Boolean).join(", ");
         return { id: (element.type || "node") + "-" + (element.id || ""), name, category: placeCategory, latitude: lat, longitude: lon, address, phone: tags.phone || tags["contact:phone"] || "", website: tags.website || tags["contact:website"] || "", openingHours: tags.opening_hours || "" };
-      }).filter((place): place is NonNullable<typeof place> => place !== null).sort((a,b) => a.name.localeCompare(b.name)).slice(0,200);
+      }).filter((place): place is NonNullable<typeof place> => place !== null).filter((place,index,all) => all.findIndex(candidate => candidate.id === place.id) === index).sort((a,b) => a.name.localeCompare(b.name)).slice(0,200);
       return json({ places, source: "OpenStreetMap contributors", center: { latitude, longitude }, radiusMeters: radius, updatedAt: now() }, 200, { "cache-control": "private, max-age=180" });
     } catch (cause) { console.warn("Discovery places lookup failed", cause); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
   }
