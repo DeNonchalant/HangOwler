@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS public_discovery_events (
   venue TEXT NOT NULL,
   starts_at TEXT NOT NULL,
   ends_at TEXT,
-  source_url TEXT NOT NULL UNIQUE,
+  source_url TEXT NOT NULL,
   source_name TEXT NOT NULL,
   city TEXT NOT NULL,
   category TEXT NOT NULL,
