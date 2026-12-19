@@ -25,6 +25,12 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(map, /window\.setCategory=function\(value\)/);
   assert.match(map, /selectedCategory===\x27hotspots\x27\?\[\x27nightlife\x27,\x27food\x27,\x27games\x27,\x27activities\x27\]/);
   assert.match(map, /LaunchedEffect\(refreshKey\)/);
+  assert.match(map, /val placesRequest = async \{ runCatching \{ api\.discoveryPlaces/);
+  assert.match(map, /val eventsRequest = async \{ runCatching \{ api\.discoveryEvents/);
+  assert.match(map, /val hotspotsRequest = async \{ runCatching \{ api\.discoveryHotspots/);
+  assert.match(map, /Keep the last successful map visible during temporary upstream failures/);
+  assert.match(map, /eventsError/);
+  assert.match(map, /hotspotsError/);
   assert.match(map, /api\.discoveryPlaces\(center\.first, center\.second, 7000, "all"\)/);
   assert.match(map, /window\.setCategory && window\.setCategory\(/);
   assert.match(map, /api\.discoveryPlaces\(/);
