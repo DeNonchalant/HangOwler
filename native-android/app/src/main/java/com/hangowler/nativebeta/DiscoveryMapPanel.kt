@@ -75,13 +75,14 @@ html,body,#map{height:100%;width:100%;margin:0;background:#f5f3fa;font-family:Ar
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 7px #0004;display:flex;align-items:center;justify-content:center;color:white;font-size:13px}
 .pin span{transform:rotate(45deg)}.name{font-weight:700;font-size:14px;margin-bottom:5px}.meta{color:#6e687a;font-size:11px;margin-bottom:7px}
 a{color:#6d4aff;font-weight:700;text-decoration:none}
-</style></head><body><div id="map"></div><div id="tileNotice" style="display:none;position:absolute;z-index:1000;top:12px;left:12px;right:12px;padding:9px 12px;border-radius:10px;background:#fff;color:#625b70;font-size:12px;text-align:center;box-shadow:0 2px 8px #0002">Map imagery is temporarily unavailable. Your saved places and event details can still be viewed.</div>
+.mapRetry{border:0;border-radius:8px;background:#6d4aff;color:#fff;font-weight:700;padding:7px 12px;margin-left:8px}
+</style></head><body><div id="map"></div><div id="tileNotice" style="display:none;position:absolute;z-index:1000;top:12px;left:12px;right:12px;padding:9px 12px;border-radius:10px;background:#fff;color:#625b70;font-size:12px;text-align:center;box-shadow:0 2px 8px #0002">Map imagery is temporarily unavailable. <button class="mapRetry" onclick="window.retryMap && window.retryMap()">Retry map</button></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');</script>
 <script>if(!window.L)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');</script>
 <script>
 if(!window.L){
- document.getElementById('map').innerHTML='<div style="padding:24px;color:#625b70;text-align:center">Map tiles could not load. Check your connection and tap Refresh map to try again.</div>';
+ document.getElementById('map').innerHTML='<div style="padding:24px;color:#625b70;text-align:center">Map library could not load. Check your connection and retry.<br><button class="mapRetry" onclick="location.reload()">Retry map</button></div>';
 }else{
 const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
 const tileSources=[
@@ -95,10 +96,12 @@ function useNextTileSource(){
  if(activeTileLayer){map.removeLayer(activeTileLayer);activeTileLayer=null;}
  tileSourceIndex++;
  if(tileSourceIndex>=tileSources.length){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';return;}
- const source=tileSources[tileSourceIndex];let tileFailures=0;
+ const source=tileSources[tileSourceIndex];let tileFailures=0,successfulTiles=0;
  activeTileLayer=L.tileLayer(source.url,{maxZoom:19,attribution:source.attribution,crossOrigin:true}).addTo(map);
- activeTileLayer.on('tileerror',function(){tileFailures++;if(tileFailures>=3&&tileSourceIndex<tileSources.length-1)useNextTileSource();else if(tileFailures>=3){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';}});
+ activeTileLayer.on('tileload',function(){successfulTiles++;if(successfulTiles>0){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='none';}});
+ activeTileLayer.on('tileerror',function(){tileFailures++;if(tileFailures>=3&&successfulTiles===0){if(tileSourceIndex<tileSources.length-1)useNextTileSource();else{const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';}}});
 }
+window.retryMap=function(){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='none';tileSourceIndex=-1;useNextTileSource();};
 useNextTileSource();
 const layer=L.layerGroup().addTo(map);
 let discoveryEvents=[];
