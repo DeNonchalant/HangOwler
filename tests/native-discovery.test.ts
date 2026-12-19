@@ -29,6 +29,8 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(map, /val eventsRequest = async \{ runCatching \{ api\.discoveryEvents/);
   assert.match(map, /val hotspotsRequest = async \{ runCatching \{ api\.discoveryHotspots/);
   assert.match(map, /Keep the last successful map visible during temporary upstream failures/);
+  assert.match(map, /verticalScroll\(rememberScrollState\(\)\)/);
+  assert.match(map, /height\(320\.dp\)/);
   assert.match(map, /eventsError/);
   assert.match(map, /hotspotsError/);
   assert.match(map, /api\.discoveryPlaces\(center\.first, center\.second, 7000, "all"\)/);
@@ -74,6 +76,9 @@ test("NativeBeta Events loads community events and opens original Otapp ticket l
   assert.match(panel, /api\.discoveryEvents\(\)/);
   assert.match(panel, /api\.shareDiscoveryEvent\(title, venue, startsAt, ticketUrl\)/);
   assert.match(panel, /openLink\(event\.optString\("ticket_url"\)\)/);
+  assert.match(panel, /selectedEvent/);
+  assert.match(panel, /Dialog\(onDismissRequest = \{ selectedEvent = null \}\)/);
+  assert.match(panel, /EVENT DETAILS|appText\("Events", activeAppLanguage\)/);
   assert.match(panel, /"yyyy-MM-dd'T'HH:mm:ss.SSSX"/);
   assert.doesNotMatch(panel, /java\.time\.Instant/);
   assert.match(api, /request\("\/api\/discovery\/events"\)/);
