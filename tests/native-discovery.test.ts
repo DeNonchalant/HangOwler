@@ -24,4 +24,7 @@ test("NativeBeta Events loads community events and opens original Otapp ticket l
   assert.match(api, /request\("\/api\/discovery\/events"\)/);
   assert.match(api, /request\("\/api\/discovery\/events", "POST"/);
   assert.match(worker, /Only secure Otapp event links are accepted/);
+  assert.match(worker, /Event date and time must be in the future/);
+  assert.match(main, /SimpleDateFormat\("yyyy-MM-dd'T'HH:mm:ss.SSSX"/);
+  assert.doesNotMatch(main, /java\.time\.Instant/);
 });

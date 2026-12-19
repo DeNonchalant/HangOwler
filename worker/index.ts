@@ -874,6 +874,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (venue.length < 2 || venue.length > 180) return error("Venue must be between 2 and 180 characters.", 400);
       const startsAtDate = new Date(startsAtRaw);
       if (!startsAtRaw || !Number.isFinite(startsAtDate.getTime())) return error("Choose a valid event date and time.", 400);
+      if (startsAtDate.getTime() <= Date.now()) return error("Event date and time must be in the future.", 400);
       let ticketUrl: URL;
       try { ticketUrl = new URL(ticketUrlRaw); } catch { return error("Enter a valid Otapp event link.", 400); }
       if (ticketUrl.protocol !== "https:" || !["otapp.co.tz", "www.otapp.co.tz"].includes(ticketUrl.hostname.toLowerCase()) || !ticketUrl.pathname.startsWith("/events/") || ticketUrl.username || ticketUrl.password) {

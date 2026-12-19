@@ -5586,8 +5586,11 @@ private fun EventsPanel(api: HangOwlerApi) {
             val eventVenue = event.optString("venue")
             val eventStart = event.optString("starts_at")
             val formattedDate = runCatching {
-                val parsed = java.time.Instant.parse(eventStart)
-                java.text.SimpleDateFormat("EEE, d MMM · h:mm a", java.util.Locale.getDefault()).format(java.util.Date.from(parsed))
+                val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX")
+                val parsed = patterns.firstNotNullOfOrNull { pattern ->
+                    runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).parse(eventStart) }.getOrNull()
+                }
+                parsed?.let { java.text.SimpleDateFormat("EEE, d MMM · h:mm a", java.util.Locale.getDefault()).format(it) } ?: eventStart
             }.getOrDefault(eventStart)
             Surface(color = palette.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
