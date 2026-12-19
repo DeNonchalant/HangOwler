@@ -883,14 +883,37 @@ async function route(request: Request, env: Env): Promise<Response> {
     const selected = category === "all" ? Object.entries(clauses).filter(([key]) => key !== "hotspots").flatMap(([, value]) => value) : clauses[category];
     const queryText = "[out:json][timeout:18];(\n" + selected.join("\n") + "\n);out center tags;";
     try {
-      const upstream = await fetch("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "accept": "application/json" },
-        body: "data=" + encodeURIComponent(queryText),
-        signal: AbortSignal.timeout(20000)
-      });
-      if (!upstream.ok) { console.warn("Discovery OpenStreetMap Overpass returned", upstream.status); return error("The live places map is temporarily unavailable. Please try again shortly.", 503); }
-      const payload = await upstream.json() as { elements?: Array<{type?:string;id?:number;lat?:number;lon?:number;center?:{lat?:number;lon?:number};tags?:Record<string,string>}> };
+      type OverpassPayload = { elements?: Array<{type?:string;id?:number;lat?:number;lon?:number;center?:{lat?:number;lon?:number};tags?:Record<string,string>}> };
+      const overpassEndpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter"
+      ];
+      let payload: OverpassPayload | null = null;
+      let lastUpstreamStatus = 0;
+      for (const endpoint of overpassEndpoints) {
+        try {
+          const upstream = await fetch(endpoint, {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "accept": "application/json" },
+            body: "data=" + encodeURIComponent(queryText),
+            signal: AbortSignal.timeout(18000)
+          });
+          if (!upstream.ok) {
+            lastUpstreamStatus = upstream.status;
+            console.warn("Discovery Overpass endpoint returned", endpoint, upstream.status);
+            continue;
+          }
+          payload = await upstream.json() as OverpassPayload;
+          break;
+        } catch (upstreamCause) {
+          console.warn("Discovery Overpass endpoint failed", endpoint, upstreamCause);
+        }
+      }
+      if (!payload) {
+        console.warn("All Discovery Overpass endpoints failed; last HTTP status:", lastUpstreamStatus);
+        return error("The live places map is temporarily unavailable. Please try again shortly.", 503);
+      }
       const classify = (tags: Record<string,string>): string => {
         const amenity = tags.amenity || "", leisure = tags.leisure || "";
         if (amenity === "cinema") return "cinema";
