@@ -150,6 +150,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalContext
@@ -1403,6 +1404,40 @@ private enum class Destination(val label: String) {
     }
 }
 private val BottomTabs = listOf(Destination.Chats, Destination.Discover, Destination.Events, Destination.Groups, Destination.Profile)
+
+@Composable
+private fun HangOwlerFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = CircleShape
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.965f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        label = "filter-chip-press"
+    )
+    FilterChip(
+        selected = selected,
+        onClick = {
+            if (enabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        label = label,
+        modifier = modifier.graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
+        enabled = enabled,
+        shape = shape,
+        interactionSource = interactionSource
+    )
+}
 
 @Composable
 private fun HangOwlerNativeApp(
@@ -4553,7 +4588,7 @@ private fun SettingsPanel(
                 Text(appText("Alert sound", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(HangOwlerNotifications.SOUND_OWL to "Owl hoot", HangOwlerNotifications.SOUND_SYSTEM to "System default").forEach { (value, label) ->
-                        FilterChip(
+                        HangOwlerFilterChip(
                             selected = soundChoice == value,
                             enabled = notificationSound,
                             onClick = {
@@ -4575,7 +4610,7 @@ private fun SettingsPanel(
                         HangOwlerNotifications.SOUND_SYSTEM to "System default",
                         HangOwlerNotifications.SOUND_MUTE to "Mute"
                     ).forEach { (value, label) ->
-                        FilterChip(
+                        HangOwlerFilterChip(
                             selected = callSoundChoice == value,
                             enabled = callAlerts,
                             onClick = {
@@ -4615,7 +4650,7 @@ private fun SettingsPanel(
                 Text(appText(appText("Appearance", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppearanceMode.entries.forEach { mode ->
-                        FilterChip(
+                        HangOwlerFilterChip(
                             selected = appearanceMode == mode,
                             onClick = { onAppearanceChange(mode) },
                             label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
@@ -5237,7 +5272,7 @@ private fun ConversationList(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups", "Favorites")).forEach { option ->
-                FilterChip(selected = if (option == "Favorites") favoritesOnly else filter == option,
+                HangOwlerFilterChip(selected = if (option == "Favorites") favoritesOnly else filter == option,
                     onClick = { if (option == "Favorites") favoritesOnly = !favoritesOnly else { filter = option; if (option != "Archived") favoritesOnly = false } },
                     label = { Text(appText(option, activeAppLanguage), fontSize = 12.sp) }, shape = CircleShape)
             }
@@ -5248,9 +5283,9 @@ private fun ConversationList(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText("All folders", activeAppLanguage), fontSize = 11.sp) }, shape = CircleShape)
+                HangOwlerFilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText("All folders", activeAppLanguage), fontSize = 11.sp) }, shape = CircleShape)
                 folders.forEach { folder ->
-                    FilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = if (selectedFolder == folder) null else folder },
+                    HangOwlerFilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = if (selectedFolder == folder) null else folder },
                         label = { Text(folder, fontSize = 11.sp) }, shape = CircleShape)
                 }
             }
@@ -5915,7 +5950,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 Text(appText("Profile visibility", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf("public", "private").forEach { visibility ->
-                        FilterChip(
+                        HangOwlerFilterChip(
                             selected = profileVisibility == visibility,
                             onClick = { profileVisibility = visibility; notice = null; error = null },
                             label = { Text(appText(if (visibility == "public") "Public" else "Private", activeAppLanguage), fontSize = 12.sp) },
@@ -6798,13 +6833,13 @@ private fun ConversationDetail(
                         shape = RoundedCornerShape(16.dp)
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
+                        HangOwlerFilterChip(
                             selected = !showPinnedOnly,
                             onClick = { showPinnedOnly = false },
                             label = { Text(appText("All messages", activeAppLanguage), fontSize = 11.sp) },
                             shape = CircleShape
                         )
-                        FilterChip(
+                        HangOwlerFilterChip(
                             selected = showPinnedOnly,
                             onClick = { showPinnedOnly = true },
                             label = { Text(appText("Pinned", activeAppLanguage), fontSize = 11.sp) },
@@ -8086,7 +8121,7 @@ private fun ConversationDetail(
                             if (pollCorrectIndex >= pollOptions.size) pollCorrectIndex = pollOptions.lastIndex
                         }) { Text(appText("Remove option", activeAppLanguage)) }
                     }
-                    FilterChip(selected = pollIsQuiz, onClick = { pollIsQuiz = !pollIsQuiz },
+                    HangOwlerFilterChip(selected = pollIsQuiz, onClick = { pollIsQuiz = !pollIsQuiz },
                         label = { Text(appText("Make this a quiz", activeAppLanguage)) }, shape = CircleShape)
                     if (pollIsQuiz) OutlinedTextField(value = pollExplanation, onValueChange = { pollExplanation = it.take(500) },
                         label = { Text(appText("Explanation (optional)", activeAppLanguage)) }, modifier = Modifier.fillMaxWidth())
