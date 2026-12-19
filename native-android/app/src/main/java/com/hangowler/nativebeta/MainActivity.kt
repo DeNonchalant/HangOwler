@@ -5916,12 +5916,9 @@ private fun DiscoverPanel(onOpenEvents: () -> Unit) {
                     Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(27.dp))
                 }
                 Text(appText("Real events, not sample listings", activeAppLanguage), color = palette.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Explore upcoming events shared by HangOwler members, with ticket links that take you directly to Otapp. We never invent event listings or attendee counts.", activeAppLanguage), color = palette.muted, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(appText("Explore upcoming events shared by HangOwler members. Book tickets in HangOwler when organisers publish availability. We never invent event listings or attendee counts.", activeAppLanguage), color = palette.muted, fontSize = 13.sp, lineHeight = 19.sp)
                 Button(onClick = onOpenEvents, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = palette.primary)) {
                     Text(appText("Explore events in HangOwler", activeAppLanguage))
-                }
-                OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://otapp.co.tz/events"))) } }, modifier = Modifier.fillMaxWidth()) {
-                    Text(appText("Browse all public Otapp events ↗", activeAppLanguage))
                 }
             }
         }
