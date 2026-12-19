@@ -57,7 +57,7 @@ interface D1PreparedStatement {
 interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: number }; }
 
 type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; profile_visibility?: "public" | "private"; status?: "Online" | "Busy" | "Idle"; created_at: string };
-type DiscoveryEventRow = { id:string; title:string; venue:string; starts_at:string; ticket_url:string; created_at:string };
+type DiscoveryEventRow = { id:string; title:string; venue:string; starts_at:string; ticket_url:string; created_at:string; source_name?:string; city?:string; category?:string; price_label?:string; time_label?:string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null; unread_count: number };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; attachment_id?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null; reply_to_message_id?: string | null; reply_to_text?: string | null; reply_to_sender_id?: string | null };
 
@@ -1004,10 +1004,27 @@ async function route(request: Request, env: Env): Promise<Response> {
     const user = await authUser(request, env);
     if (!user) return error("Sign in to use Discovery.", 401);
     if (request.method === "GET") {
-      const events = await env.DB.prepare(
-        "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE starts_at >= ? ORDER BY starts_at ASC LIMIT 100"
-      ).bind(now()).all<DiscoveryEventRow>();
-      return json({ events: events.results ?? [] }, 200, { "cache-control": "no-store" });
+      const currentTime = now();
+      const [communityEvents, publicEvents] = await Promise.all([
+        env.DB.prepare(
+          "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE starts_at >= ? ORDER BY starts_at ASC LIMIT 100"
+        ).bind(currentTime).all<DiscoveryEventRow>(),
+        env.DB.prepare(
+          "SELECT id,title,venue,starts_at,source_url AS ticket_url,created_at,source_name,city,category,price_label,time_label FROM public_discovery_events WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at ASC LIMIT 100"
+        ).bind(currentTime, "2027-01-01T00:00:00.000Z").all<DiscoveryEventRow>()
+      ]);
+      const community = (communityEvents.results ?? []).map(event => ({
+        ...event,
+        source_name: "HangOwler community",
+        city: "Tanzania",
+        category: "Community",
+        price_label: "Check with organiser",
+        time_label: ""
+      }));
+      const events = [...(publicEvents.results ?? []), ...community]
+        .sort((left, right) => left.starts_at.localeCompare(right.starts_at))
+        .slice(0, 100);
+      return json({ events, window: { startsAt: currentTime, endsAt: "2026-12-31T23:59:59.999+03:00" } }, 200, { "cache-control": "no-store" });
     }
     if (request.method === "POST") {
       const input = await body(request);
@@ -1022,8 +1039,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (startsAtDate.getTime() <= Date.now()) return error("Event date and time must be in the future.", 400);
       let ticketUrl: URL;
       try { ticketUrl = new URL(ticketUrlRaw); } catch { return error("Enter a valid Otapp event link.", 400); }
-      if (ticketUrl.protocol !== "https:" || !["otapp.co.tz", "www.otapp.co.tz"].includes(ticketUrl.hostname.toLowerCase()) || !ticketUrl.pathname.startsWith("/events/") || ticketUrl.username || ticketUrl.password) {
-        return error("Only secure Otapp event links are accepted.", 400);
+      if (ticketUrl.protocol !== "https:" || !ticketUrl.hostname || ticketUrl.hostname === "localhost" || ticketUrl.username || ticketUrl.password) {
+        return error("Only secure HTTPS event and organiser links are accepted.", 400);
       }
       const canonicalTicketUrl = ticketUrl.toString();
       const createdAt = now();
