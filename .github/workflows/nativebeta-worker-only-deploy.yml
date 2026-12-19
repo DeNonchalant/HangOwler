@@ -12,6 +12,8 @@ on:
       - 'native-android/app/build.gradle.kts'
       - 'tests/worker.test.ts'
       - 'tests/native-language.test.ts'
+      - 'tests/native-discovery.test.ts'
+      - 'migrations/0037_public_discovery_events.sql'
 permissions:
   contents: read
 concurrency:
@@ -50,6 +52,24 @@ jobs:
           npm run build
       - name: Validate Worker bundle without changing production
         run: npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Apply reviewed additive Discovery schema migrations
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-discovery-db-migrate]')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx wrangler d1 migrations list DB --remote --config wrangler.jsonc | tee /tmp/pending-migrations.txt
+          grep -Fq '0037_public_discovery_events.sql' /tmp/pending-migrations.txt || {
+            echo "::error::The new public events migration is not pending. No schema change was applied."
+            exit 1
+          }
+          unexpected=$(grep -E '003[0-9]_[^[:space:]]+\.sql' /tmp/pending-migrations.txt | grep -Ev '0034_account_two_factor_recovery\.sql|0035_discovery_events\.sql|0036_discovery_checkins\.sql|0037_public_discovery_events\.sql' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::Unexpected pending migrations found. No schema change was applied."
+            printf '%s\n' "$unexpected"
+            exit 1
+          fi
+          npx wrangler d1 migrations apply DB --remote --config wrangler.jsonc
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -66,33 +86,15 @@ jobs:
           done
           echo "::error::Production health check failed after deployment."
           exit 1
-      - name: Apply reviewed additive Discovery schema migrations
+      - name: Verify production Discovery event tables
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-discovery-db-migrate]')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
-          npx wrangler d1 migrations list DB --remote --config wrangler.jsonc | tee /tmp/pending-migrations.txt
-          for expected in 0034_account_two_factor_recovery.sql 0035_discovery_events.sql 0036_discovery_checkins.sql; do
-            grep -Fq "$expected" /tmp/pending-migrations.txt || {
-              echo "::error::Expected pending migration $expected was not listed. No migration was applied."
-              exit 1
-            }
-          done
-          pending_count=$(grep -Ec '003[0-9]_[^[:space:]]+\.sql' /tmp/pending-migrations.txt || true)
-          if [ "$pending_count" -ne 3 ]; then
-            echo "::error::Unexpected number of pending migrations ($pending_count). No migration was applied."
-            exit 1
-          fi
-          npx wrangler d1 migrations apply DB --remote --config wrangler.jsonc
-      - name: Verify production Discovery and recovery tables (read-only)
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          set -euo pipefail
           npx wrangler d1 migrations list DB --remote --config wrangler.jsonc
-          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('account_two_factor_recovery_codes','discovery_events','discovery_checkins') ORDER BY name;" | tee /tmp/hangowler-discovery-schema.txt
-          for table in account_two_factor_recovery_codes discovery_events discovery_checkins; do
+          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('discovery_events','discovery_checkins','public_discovery_events') ORDER BY name;" | tee /tmp/hangowler-discovery-schema.txt
+          for table in discovery_events discovery_checkins public_discovery_events; do
             grep -Fq "$table" /tmp/hangowler-discovery-schema.txt || {
               echo "::error::Production table $table is missing."
               exit 1
