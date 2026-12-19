@@ -149,6 +149,14 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 Text(appText("Discover", activeAppLanguage), color = palette.ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Real places around you, on a live map.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
             }
+            IconButton(onClick = {
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (granted) { center = discoveryMapCenter(context); refreshKey++ }
+                else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            }) {
+                Icon(Icons.Filled.MyLocation, contentDescription = appText("Use my location", activeAppLanguage), tint = palette.primary)
+            }
             IconButton(onClick = { refreshKey++ }, enabled = !loading) {
                 Icon(Icons.Filled.Refresh, contentDescription = appText("Refresh map", activeAppLanguage), tint = palette.primary)
             }
