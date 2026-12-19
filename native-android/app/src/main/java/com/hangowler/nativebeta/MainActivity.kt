@@ -5999,6 +5999,9 @@ private fun EventsPanel(api: HangOwlerApi) {
     var showCheckout by rememberSaveable { mutableStateOf(false) }
     var ticketQuantity by rememberSaveable { mutableIntStateOf(1) }
     var selectedPaymentMethod by rememberSaveable { mutableStateOf("M-Pesa") }
+    var ticketInventory by remember { mutableStateOf<JSONArray?>(null) }
+    var ticketInventoryLoading by remember { mutableStateOf(false) }
+    var selectedTicketTypeId by rememberSaveable { mutableStateOf("") }
     var selectedWhen by rememberSaveable { mutableStateOf("upcoming") }
     var usingPlatform by remember { mutableStateOf(true) }
 
@@ -6025,6 +6028,29 @@ private fun EventsPanel(api: HangOwlerApi) {
         }
     }
     LaunchedEffect(selectedWhen) { loadEvents() }
+    LaunchedEffect(showCheckout, selectedEvent?.optString("id")) {
+        val eventId = selectedEvent?.optString("id").orEmpty()
+        if (showCheckout && eventId.isNotBlank() && selectedEvent?.optBoolean("platform", false) == true) {
+            ticketInventoryLoading = true
+            ticketInventory = null
+            selectedTicketTypeId = ""
+            try {
+                val inventory = api.eventTicketTypes(eventId)
+                if (inventory.isSuccess) {
+                    ticketInventory = inventory.json?.optJSONArray("tickets") ?: JSONArray()
+                    selectedTicketTypeId = ticketInventory?.optJSONObject(0)?.optString("id").orEmpty()
+                } else {
+                    ticketInventory = JSONArray()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ticketInventory = JSONArray()
+            } finally {
+                ticketInventoryLoading = false
+            }
+        }
+    }
     LaunchedEffect(selectedEvent?.optString("id")) {
         // Re-read the event so its status and details are current; a removed event is reported, not shown stale.
         val current = selectedEvent ?: return@LaunchedEffect
@@ -6394,26 +6420,52 @@ private fun EventsPanel(api: HangOwlerApi) {
                         )
                         Divider(color = palette.line)
                         Text(appText("Tickets", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.SemiBold)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(appText("General admission", activeAppLanguage), color = palette.ink, fontSize = 13.sp)
-                                Text(
-                                    checkoutEvent.optString("price_label").ifBlank { appText("Price to be confirmed by organiser", activeAppLanguage) },
-                                    color = palette.muted,
-                                    fontSize = 11.sp
-                                )
+                        when {
+                            ticketInventoryLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = palette.primary)
+                                Text(appText("Checking ticket availability…", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
                             }
-                            OutlinedButton(
-                                onClick = { if (ticketQuantity > 1) ticketQuantity-- },
-                                enabled = ticketQuantity > 1,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) { Text("−") }
-                            Text(ticketQuantity.toString(), modifier = Modifier.padding(horizontal = 14.dp), color = palette.ink, fontWeight = FontWeight.Bold)
-                            OutlinedButton(
-                                onClick = { if (ticketQuantity < 10) ticketQuantity++ },
-                                enabled = ticketQuantity < 10,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) { Text("+") }
+                            ticketInventory == null || ticketInventory?.length() == 0 -> Text(
+                                appText("The organiser has not published ticket types and availability for this event yet. You can review the event, but booking is not open.", activeAppLanguage),
+                                color = palette.muted,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            )
+                            else -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val tickets = ticketInventory!!
+                                    (0 until tickets.length()).forEach { index ->
+                                        val ticket = tickets.optJSONObject(index) ?: JSONObject()
+                                        val ticketId = ticket.optString("id")
+                                        val remaining = ticket.optInt("quantity_remaining")
+                                        val available = ticket.optBoolean("available")
+                                        Surface(
+                                            modifier = Modifier.fillMaxWidth().clickable(enabled = available) {
+                                                selectedTicketTypeId = ticketId
+                                                ticketQuantity = 1
+                                            },
+                                            color = if (selectedTicketTypeId == ticketId) palette.lilac else palette.canvas,
+                                            shape = RoundedCornerShape(13.dp),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedTicketTypeId == ticketId) palette.primary else palette.line)
+                                        ) {
+                                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(ticket.optString("name"), modifier = Modifier.weight(1f), color = palette.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                                    Text(ticket.optString("currency") + " " + ticket.optLong("unit_amount"), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                                }
+                                                if (ticket.optString("description").isNotBlank()) Text(ticket.optString("description"), color = palette.muted, fontSize = 10.sp)
+                                                Text(if (available) "$remaining " + appText("tickets remaining", activeAppLanguage) else appText("Not available", activeAppLanguage), color = if (available) palette.primary else palette.danger, fontSize = 10.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(appText("Quantity", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.ink, fontSize = 12.sp)
+                                    OutlinedButton(onClick = { if (ticketQuantity > 1) ticketQuantity-- }, enabled = ticketQuantity > 1, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text("−") }
+                                    Text(ticketQuantity.toString(), modifier = Modifier.padding(horizontal = 14.dp), color = palette.ink, fontWeight = FontWeight.Bold)
+                                    OutlinedButton(onClick = { if (ticketQuantity < 10) ticketQuantity++ }, enabled = ticketQuantity < 10, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text("+") }
+                                }
+                            }
                         }
                         Divider(color = palette.line)
                         Text(appText("Payment method", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.SemiBold)
