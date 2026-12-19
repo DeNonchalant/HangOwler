@@ -2910,3 +2910,5 @@ export class ChatRoom {
 // Run read-only production Discovery schema verification [nativebeta-worker-deploy]
 
 // NativeBeta live Discovery map reliability release: preserve cached public place results during provider outages.
+
+// Release gate: deploy the live Discovery places fallback and cached public results.
