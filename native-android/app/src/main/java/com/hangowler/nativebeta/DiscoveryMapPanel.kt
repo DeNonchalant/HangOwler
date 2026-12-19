@@ -102,6 +102,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     val context = LocalContext.current
     val palette = LocalOwlPalette.current
     var center by remember(context) { mutableStateOf(discoveryMapCenter(context)) }
+    var refreshKey by remember { mutableIntStateOf(0) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -118,7 +119,6 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var mapReady by remember { mutableStateOf(false) }
-    var refreshKey by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(category, refreshKey) {
         loading = true
