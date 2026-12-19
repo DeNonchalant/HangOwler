@@ -309,7 +309,7 @@ jobs:
               "apkKeyPrefix": os.environ["APK_PREFIX"],
               "chunkCount": int(os.environ["CHUNK_COUNT"]),
               "chunkSizeBytes": int(os.environ["CHUNK_SIZE"]),
-              "releaseNotes": "HangOwler NativeBeta 2.0: adds account two-factor authentication with authenticator-app sign-in verification and App Lock settings, alongside refreshed direct and group chats, shared media previews, and tappable meetup location cards.",
+              "releaseNotes": "HangOwler NativeBeta 2.0: improves Discovery with real nearby map places, gear-menu category filters, expanded outdoor and local activities, and the existing Trending Nearby, Happening Right Now, Active Hotspots, and Curated Late Night Guide sections.",
               "publishedAt": datetime.now(timezone.utc).isoformat()
           }
           with open(os.environ["UPDATE_JSON"], "w", encoding="utf-8") as f:
