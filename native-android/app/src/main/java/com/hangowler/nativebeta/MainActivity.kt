@@ -1286,6 +1286,8 @@ private fun appTextTPart100(): Map<String, List<String>> = mapOf(
     "Upcoming" to listOf("Upcoming", "Zijazo", "À venir", "القادمة", "Próximos", "Próximos", "即将举行", "即將舉行", "예정", "開催予定"),
     "Verified" to listOf("Verified", "Imethibitishwa", "Vérifié", "موثّق", "Verificado", "Verificado", "已验证", "已驗證", "확인됨", "確認済み"),
     "Unverified" to listOf("Unverified", "Haijathibitishwa", "Non vérifié", "غير موثّق", "Não verificado", "No verificado", "未验证", "未驗證", "미확인", "未確認"),
+    "Source listed" to listOf("Source listed", "Imetajwa kwenye chanzo", "Répertorié par une source", "مدرج في مصدر", "Listado numa fonte", "Incluido en una fuente", "来源已列出", "來源已列出", "출처에 등록됨", "出典に掲載"),
+    "Listed by a public source; organiser confirmation is pending." to listOf("Listed by a public source; organiser confirmation is pending.", "Imeorodheshwa na chanzo cha umma; uthibitisho wa mwandaaji unasubiriwa.", "Répertorié par une source publique ; confirmation de l’organisateur en attente.", "مدرج من مصدر عام؛ تأكيد المنظّم قيد الانتظار.", "Listado por uma fonte pública; aguarda confirmação do organizador.", "Incluido por una fuente pública; pendiente de confirmación del organizador.", "已由公开来源收录；等待主办方确认。", "已由公開來源收錄；等待主辦方確認。", "공개 출처에 등록됨; 주최자 확인 대기 중.", "公開情報源に掲載済み。主催者の確認待ちです。"),
     "Cancelled" to listOf("Cancelled", "Imeghairiwa", "Annulé", "ملغى", "Cancelado", "Cancelado", "已取消", "已取消", "취소됨", "中止"),
     "Postponed" to listOf("Postponed", "Imeahirishwa", "Reporté", "مؤجل", "Adiado", "Aplazado", "已推迟", "已延期", "연기됨", "延期"),
     "Share" to listOf("Share", "Shiriki", "Partager", "مشاركة", "Partilhar", "Compartir", "分享", "分享", "공유", "共有"),
@@ -6258,8 +6260,11 @@ private fun EventsPanel(api: HangOwlerApi) {
                         if (event.optBoolean("platform", false)) {
                             val eventStatus = event.optString("status")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (event.optString("verification") == "verified") Text(appText("Verified", activeAppLanguage), color = Color(0xFF16865C), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                else Text(appText("Unverified", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
+                                when (event.optString("verification")) {
+                                    "verified" -> Text(appText("Verified", activeAppLanguage), color = Color(0xFF16865C), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    "source_listed" -> Text(appText("Source listed", activeAppLanguage), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                    else -> Text(appText("Unverified", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
+                                }
                                 if (eventStatus == "cancelled") Text(appText("Cancelled", activeAppLanguage), color = palette.danger, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 if (eventStatus == "postponed") Text(appText("Postponed", activeAppLanguage), color = palette.danger, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
@@ -6357,12 +6362,20 @@ private fun EventsPanel(api: HangOwlerApi) {
                     if (event.optBoolean("platform", false)) {
                         val eventStatus = event.optString("status")
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (event.optString("verification") == "verified") Text(appText("Verified", activeAppLanguage), color = Color(0xFF16865C), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            else Text(appText("Unverified", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                            when (event.optString("verification")) {
+                                "verified" -> Text(appText("Verified", activeAppLanguage), color = Color(0xFF16865C), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                "source_listed" -> Text(appText("Source listed", activeAppLanguage), color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                else -> Text(appText("Unverified", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                            }
                             if (eventStatus == "cancelled") Text(appText("Cancelled", activeAppLanguage), color = palette.danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             if (eventStatus == "postponed") Text(appText("Postponed", activeAppLanguage), color = palette.danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
-                        if (event.optString("verification") != "verified") Text(appText("Not confirmed by the organiser yet. Check details before you travel.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                        if (event.optString("verification") != "verified") {
+                            val confirmationNote = if (event.optString("verification") == "source_listed")
+                                "Listed by a public source; organiser confirmation is pending."
+                            else "Not confirmed by the organiser yet. Check details before you travel."
+                            Text(appText(confirmationNote, activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                        }
                     }
                     if (event.optString("description").isNotBlank()) {
                         Text(appText("About this event", activeAppLanguage), color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
