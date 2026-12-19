@@ -14,7 +14,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -73,6 +76,7 @@ const layer=L.layerGroup().addTo(map);
 const colors={events:'#6D4AFF',nightlife:'#D94685',beaches:'#0D9FC2',cinema:'#7656C9',games:'#E08B26',food:'#299B70',activities:'#6373A6'};
 const symbols={events:'★',nightlife:'♫',beaches:'≈',cinema:'▶',games:'◆',food:'☕',activities:'●'};
 function safe(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+window.setCenter=function(lat,lon){map.setView([lat,lon],15,{animate:true});};
 window.setPlaces=function(raw){
  layer.clearLayers();let list=[];try{list=JSON.parse(raw)}catch(e){}
  list.forEach(p=>{
@@ -93,7 +97,18 @@ window.setPlaces=function(raw){
 fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     val context = LocalContext.current
     val palette = LocalOwlPalette.current
-    val center = remember(context) { discoveryMapCenter(context) }
+    var center by remember(context) { mutableStateOf(discoveryMapCenter(context)) }
+    var mapWebView by remember { mutableStateOf<WebView?>(null) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val hasLocation = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (hasLocation) {
+            center = discoveryMapCenter(context)
+            refreshKey++
+        }
+    }
     var category by rememberSaveable { mutableStateOf("all") }
     var places by remember { mutableStateOf("[]") }
     var loading by remember { mutableStateOf(true) }
@@ -161,7 +176,10 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     }
                 },
                 update = { view ->
-                    if (mapReady) view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
+                    if (mapReady) {
+                        view.evaluateJavascript("window.setCenter && window.setCenter(${center.first},${center.second});", null)
+                        view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
+                    }
                 }
             )
             if (loading) {
