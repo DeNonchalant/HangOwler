@@ -5154,7 +5154,13 @@ html { scroll-behavior: smooth; }
 }
 .hangowler-main input:focus,
 .hangowler-main textarea:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent, #8b5cf6) 18%, transparent);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .18);
+}
+@supports (color: color-mix(in srgb, white, black)) {
+  .hangowler-main input:focus,
+  .hangowler-main textarea:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent, #8b5cf6) 18%, transparent);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hangowler-main .chats-top-redesign,
@@ -5248,4 +5254,67 @@ html { scroll-behavior: smooth; }
   .auth-startup-brand,
   .auth-startup-mark,
   .auth-startup-ring { animation: none !important; }
+}
+
+
+/* Native-feeling touch feedback and resilient scrolling on Android WebView. */
+.hangowler-main,
+.hangowler-chat-room {
+  -webkit-tap-highlight-color: transparent;
+}
+.hangowler-main button,
+.hangowler-chat-room button,
+.hangowler-main [role="button"],
+.hangowler-chat-room [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform: translateZ(0);
+}
+.hangowler-main button:active:not(:disabled),
+.hangowler-chat-room button:active:not(:disabled),
+.hangowler-main [role="button"]:active,
+.hangowler-chat-room [role="button"]:active {
+  transform: scale(.975);
+  transition-duration: 90ms;
+}
+.hangowler-main button:disabled,
+.hangowler-chat-room button:disabled {
+  cursor: default;
+  opacity: .58;
+}
+.hangowler-main button:focus-visible,
+.hangowler-chat-room button:focus-visible,
+.hangowler-main [role="button"]:focus-visible,
+.hangowler-chat-room [role="button"]:focus-visible {
+  outline: 2px solid var(--app-accent, #8b5cf6);
+  outline-offset: 3px;
+}
+.hangowler-main .thread-list,
+.hangowler-main .calls-people,
+.hangowler-main .discovery-content,
+.hangowler-main .settings-content,
+.hangowler-chat-room .chat-room-messages {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.hangowler-main .data-load-alert,
+.hangowler-main [role="status"],
+.hangowler-chat-room [role="status"] {
+  animation: ho-status-enter 180ms ease-out both;
+}
+@keyframes ho-status-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hangowler-main button:active:not(:disabled),
+  .hangowler-chat-room button:active:not(:disabled),
+  .hangowler-main [role="button"]:active,
+  .hangowler-chat-room [role="button"]:active,
+  .hangowler-main .data-load-alert,
+  .hangowler-main [role="status"],
+  .hangowler-chat-room [role="status"] {
+    animation: none !important;
+    transform: none !important;
+  }
 }
