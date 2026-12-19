@@ -78,15 +78,20 @@ jobs:
           echo "::error::Production health check failed after deployment."
           exit 1
           
-      - name: Verify session-revocation route requires authentication
+      - name: Verify protected production API routes are present
         run: |
           set -euo pipefail
-          status=$(curl --silent --show-error --output /tmp/hangowler-auth-smoke.json --write-out '%{http_code}' \
-            --request POST https://hangowler.iamdebrizzy.workers.dev/api/auth/sessions/revoke-others \\
-            --header 'content-type: application/json' --data '{}')
-          if [ "$status" != "401" ]; then
-            echo "::error::Expected unauthenticated session-revocation request to return 401; got $status."
-            cat /tmp/hangowler-auth-smoke.json
-            exit 1
-          fi
-          echo "Session-revocation route is present and correctly rejects unauthenticated requests (401)."
+          base="https://hangowler.iamdebrizzy.workers.dev"
+          for route in /api/auth/sessions/revoke-others /api/discovery/events; do
+            if [ "$route" = "/api/auth/sessions/revoke-others" ]; then
+              status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' --request POST "$base$route" --header 'content-type: application/json' --data '{}')
+            else
+              status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' "$base$route")
+            fi
+            if [ "$status" != "401" ]; then
+              echo "::error::Expected unauthenticated $route request to return 401; got $status."
+              cat /tmp/hangowler-route-smoke.json
+              exit 1
+            fi
+            echo "$route is present and correctly rejects unauthenticated requests (401)."
+          done
