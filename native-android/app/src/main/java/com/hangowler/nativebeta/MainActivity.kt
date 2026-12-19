@@ -5996,6 +5996,9 @@ private fun EventsPanel(api: HangOwlerApi) {
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var selectedEvent by remember { mutableStateOf<JSONObject?>(null) }
+    var showCheckout by rememberSaveable { mutableStateOf(false) }
+    var ticketQuantity by rememberSaveable { mutableIntStateOf(1) }
+    var selectedPaymentMethod by rememberSaveable { mutableStateOf("M-Pesa") }
     var selectedWhen by rememberSaveable { mutableStateOf("upcoming") }
     var usingPlatform by remember { mutableStateOf(true) }
 
@@ -6322,12 +6325,23 @@ private fun EventsPanel(api: HangOwlerApi) {
                     if (event.optString("source_name").isNotBlank()) {
                         Text(appText("Listing source: ", activeAppLanguage) + event.optString("source_name"), color = palette.muted, fontSize = 10.sp)
                     }
+                    Button(
+                        onClick = {
+                            ticketQuantity = 1
+                            selectedPaymentMethod = "M-Pesa"
+                            showCheckout = true
+                        },
+                        enabled = event.optString("status") !in setOf("cancelled", "removed", "completed"),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                    ) { Text(appText("Book tickets", activeAppLanguage)) }
                     if (event.optString("ticket_url").isNotBlank()) {
-                        Button(
-                            onClick = { openLink(event.optString("ticket_url")) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
-                        ) { Text(appText("Event details & tickets ↗", activeAppLanguage)) }
+                        Text(
+                            appText("An organiser ticket link is available, but HangOwler checkout will not redirect you to an unverified payment page.", activeAppLanguage),
+                            color = palette.muted,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
+                        )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { openEventOnMap(event) }, modifier = Modifier.weight(1f)) { Text(appText("Open in maps", activeAppLanguage)) }
@@ -6335,6 +6349,123 @@ private fun EventsPanel(api: HangOwlerApi) {
                     }
                     TextButton(onClick = { selectedEvent = null }, modifier = Modifier.fillMaxWidth()) {
                         Text(appText("Close", activeAppLanguage), color = palette.muted)
+                    }
+                }
+            }
+        }
+    }
+    if (showCheckout) {
+        val checkoutEvent = selectedEvent
+        if (checkoutEvent != null) {
+            Dialog(onDismissRequest = { showCheckout = false }) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = palette.surface,
+                    shape = RoundedCornerShape(24.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                appText("CHECKOUT", activeAppLanguage),
+                                modifier = Modifier.weight(1f),
+                                color = palette.primary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            IconButton(onClick = { showCheckout = false }) {
+                                Icon(Icons.Filled.Close, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
+                            }
+                        }
+                        Text(
+                            checkoutEvent.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) },
+                            color = palette.ink,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            listOf(checkoutEvent.optString("venue"), checkoutEvent.optString("city"), dateLabel(checkoutEvent, true))
+                                .filter { it.isNotBlank() }.joinToString(" · "),
+                            color = palette.muted,
+                            fontSize = 11.sp
+                        )
+                        Divider(color = palette.line)
+                        Text(appText("Tickets", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.SemiBold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(appText("General admission", activeAppLanguage), color = palette.ink, fontSize = 13.sp)
+                                Text(
+                                    checkoutEvent.optString("price_label").ifBlank { appText("Price to be confirmed by organiser", activeAppLanguage) },
+                                    color = palette.muted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { if (ticketQuantity > 1) ticketQuantity-- },
+                                enabled = ticketQuantity > 1,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            ) { Text("−") }
+                            Text(ticketQuantity.toString(), modifier = Modifier.padding(horizontal = 14.dp), color = palette.ink, fontWeight = FontWeight.Bold)
+                            OutlinedButton(
+                                onClick = { if (ticketQuantity < 10) ticketQuantity++ },
+                                enabled = ticketQuantity < 10,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            ) { Text("+") }
+                        }
+                        Divider(color = palette.line)
+                        Text(appText("Payment method", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.SemiBold)
+                        listOf("M-Pesa", "Airtel Money", "Tigo Pesa").forEach { method ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().clickable { selectedPaymentMethod = method },
+                                color = if (selectedPaymentMethod == method) palette.lilac else palette.canvas,
+                                shape = RoundedCornerShape(13.dp),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (selectedPaymentMethod == method) palette.primary else palette.line
+                                )
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(method, modifier = Modifier.weight(1f), color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    if (selectedPaymentMethod == method) {
+                                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = palette.primary)
+                                    }
+                                }
+                            }
+                        }
+                        Surface(
+                            color = palette.canvas,
+                            shape = RoundedCornerShape(13.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(appText("Payments are not connected yet", activeAppLanguage), color = palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    appText("HangOwler has not been given verified merchant credentials or ticket inventory for this event. No money will be requested or charged.", activeAppLanguage),
+                                    color = palette.muted,
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = palette.primary,
+                                disabledContainerColor = palette.line,
+                                disabledContentColor = palette.muted
+                            )
+                        ) { Text(appText("Payments not available yet", activeAppLanguage)) }
+                        TextButton(onClick = { showCheckout = false }, modifier = Modifier.fillMaxWidth()) {
+                            Text(appText("Back to event", activeAppLanguage), color = palette.muted)
+                        }
                     }
                 }
             }
