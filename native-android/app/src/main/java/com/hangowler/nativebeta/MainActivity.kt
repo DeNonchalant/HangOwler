@@ -1158,6 +1158,11 @@ private fun appTextCommonPart14(): Map<String, List<String>> = mapOf(
     "Voice and video calls are unavailable in group conversations." to listOf("Voice and video calls are unavailable in group conversations.", "Simu za sauti na video hazipatikani kwenye mazungumzo ya kikundi.", "Les appels audio et vidéo ne sont pas disponibles dans les conversations de groupe.", "المكالمات الصوتية والمرئية غير متاحة في المحادثات الجماعية.", "As chamadas de áudio e vídeo não estão disponíveis em conversas de grupo.", "Las llamadas de audio y vídeo no están disponibles en conversaciones grupales.", "群组聊天暂不支持语音和视频通话。", "群組聊天目前不支援語音和視訊通話。", "그룹 대화에서는 음성 및 영상 통화를 사용할 수 없습니다.", "グループチャットでは音声通話とビデオ通話を利用できません。"),
     "Waiting for the other participant’s video…" to listOf("Waiting for the other participant’s video…", "Inasubiri video ya mshiriki mwingine…", "En attente de la vidéo de l’autre participant…", "في انتظار فيديو المشارك الآخر…", "À espera do vídeo do outro participante…", "Esperando el vídeo del otro participante…", "正在等待对方的视频…", "正在等待對方的視訊…", "상대방의 영상을 기다리는 중…", "相手の映像を待っています…"),
     "Wi-Fi only downloads" to listOf("Wi-Fi only downloads", "Vipakuliwa vya Wi-Fi pekee", "Téléchargements en Wi-Fi uniquement", "التنزيل عبر Wi-Fi فقط", "Transferências apenas por Wi-Fi", "Descargas solo por Wi-Fi", "仅通过 Wi-Fi 下载", "僅透過 Wi-Fi 下載", "Wi-Fi로만 다운로드", "Wi-Fi のみでダウンロード"),
+    "Download network" to listOf("Download network", "Mtandao wa kupakua", "Réseau de téléchargement", "شبكة التنزيل", "Rede de transferência", "Red de descarga", "下载网络", "下載網路", "다운로드 네트워크", "ダウンロードネットワーク"),
+    "Wi-Fi only" to listOf("Wi-Fi only", "Wi-Fi pekee", "Wi-Fi uniquement", "Wi-Fi فقط", "Apenas Wi-Fi", "Solo Wi-Fi", "仅限 Wi-Fi", "僅限 Wi-Fi", "Wi-Fi만", "Wi-Fi のみ"),
+    "Wi-Fi + mobile data" to listOf("Wi-Fi + mobile data", "Wi-Fi + data ya simu", "Wi-Fi + données mobiles", "Wi-Fi + بيانات الهاتف", "Wi-Fi + dados móveis", "Wi-Fi + datos móviles", "Wi-Fi + 移动数据", "Wi-Fi + 行動數據", "Wi-Fi + 모바일 데이터", "Wi-Fi + モバイルデータ"),
+    "Updates download on Wi-Fi only. Mobile data is not used." to listOf("Updates download on Wi-Fi only. Mobile data is not used.", "Masasisho hupakuliwa kwa Wi-Fi pekee. Data ya simu haitatumika.", "Les mises à jour se téléchargent uniquement en Wi-Fi. Les données mobiles ne sont pas utilisées.", "تُنزّل التحديثات عبر Wi-Fi فقط. لن تُستخدم بيانات الهاتف.", "As atualizações são transferidas apenas por Wi-Fi. Os dados móveis não são usados.", "Las actualizaciones se descargan solo por Wi-Fi. No se usan datos móviles.", "更新仅通过 Wi-Fi 下载，不使用移动数据。", "更新僅透過 Wi-Fi 下載，不使用行動數據。", "업데이트는 Wi-Fi로만 다운로드되며 모바일 데이터는 사용하지 않습니다.", "アップデートは Wi-Fi のみでダウンロードされ、モバイルデータは使用しません。"),
+    "Updates can download over Wi-Fi or mobile data. Your carrier may charge for data." to listOf("Updates can download over Wi-Fi or mobile data. Your carrier may charge for data.", "Masasisho yanaweza kupakuliwa kwa Wi-Fi au data ya simu. Mtoa huduma wako anaweza kutoza data.", "Les mises à jour peuvent être téléchargées en Wi-Fi ou via les données mobiles. Votre opérateur peut facturer les données.", "يمكن تنزيل التحديثات عبر Wi-Fi أو بيانات الهاتف. قد يفرض مشغل الشبكة رسومًا على البيانات.", "As atualizações podem ser transferidas por Wi-Fi ou dados móveis. A operadora pode cobrar pelos dados.", "Las actualizaciones pueden descargarse por Wi-Fi o datos móviles. Tu operador puede cobrarte por los datos.", "更新可通过 Wi-Fi 或移动数据下载。运营商可能会收取流量费用。", "更新可透過 Wi-Fi 或行動數據下載。電信業者可能會收取數據費用。", "업데이트는 Wi-Fi 또는 모바일 데이터로 다운로드할 수 있습니다. 통신사 데이터 요금이 부과될 수 있습니다.", "アップデートは Wi-Fi またはモバイルデータでダウンロードできます。通信事業者のデータ料金が発生する場合があります。")
     "You can also finish now and invite members later." to listOf("You can also finish now and invite members later.", "Unaweza pia kumaliza sasa na kuwaalika wanachama baadaye.", "Vous pouvez aussi terminer maintenant et inviter des membres plus tard.", "يمكنك أيضًا الانتهاء الآن ودعوة الأعضاء لاحقًا.", "Também podes terminar agora e convidar membros mais tarde.", "También puedes terminar ahora e invitar a miembros más tarde.", "你也可以现在完成，稍后再邀请成员。", "你也可以現在完成，稍後再邀請成員。", "지금 완료하고 나중에 멤버를 초대할 수도 있습니다.", "今すぐ完了して、後からメンバーを招待することもできます。"),
     "Your call history will appear here on every device." to listOf("Your call history will appear here on every device.", "Historia ya simu zako itaonekana hapa kwenye kila kifaa.", "Votre historique d’appels apparaîtra ici sur tous vos appareils.", "سيظهر سجل مكالماتك هنا على جميع أجهزتك.", "O teu histórico de chamadas aparecerá aqui em todos os dispositivos.", "Tu historial de llamadas aparecerá aquí en todos los dispositivos.", "你的通话记录会显示在每台设备的此处。", "你的通話記錄會顯示在每台裝置的此處。", "모든 기기에서 통화 기록을 여기서 볼 수 있습니다.", "通話履歴はすべての端末でここに表示されます。"),
     "Your details" to listOf("Your details", "Taarifa zako", "Vos informations", "تفاصيلك", "Os teus dados", "Tus datos", "你的资料", "你的資料", "내 정보", "あなたの情報"),
@@ -5359,15 +5364,33 @@ private fun SettingsPanel(
                         Text(appText(if (updateSnoozed) "Reminder snoozed for 24 hours" else "Remind me later", activeAppLanguage))
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(appText("Wi-Fi only downloads", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText("Avoid mobile-data charges when downloading APK updates.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appText("Download network", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(
+                        appText(if (updateWifiOnly) "Updates download on Wi-Fi only. Mobile data is not used." else "Updates can download over Wi-Fi or mobile data. Your carrier may charge for data.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 11.sp
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        HangOwlerFilterChip(
+                            selected = updateWifiOnly,
+                            onClick = {
+                                updateWifiOnly = true
+                                notificationPrefs.edit().putBoolean("update_wifi_only", true).apply()
+                            },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(appText("Wi-Fi only", activeAppLanguage), fontSize = 11.sp) }
+                        )
+                        HangOwlerFilterChip(
+                            selected = !updateWifiOnly,
+                            onClick = {
+                                updateWifiOnly = false
+                                notificationPrefs.edit().putBoolean("update_wifi_only", false).apply()
+                            },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(appText("Wi-Fi + mobile data", activeAppLanguage), fontSize = 11.sp) }
+                        )
                     }
-                    Switch(checked = updateWifiOnly, onCheckedChange = {
-                        updateWifiOnly = it
-                        notificationPrefs.edit().putBoolean("update_wifi_only", it).apply()
-                    })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
