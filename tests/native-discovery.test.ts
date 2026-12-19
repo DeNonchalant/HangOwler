@@ -67,7 +67,7 @@ test("Discovery places endpoint uses authenticated live OSM data and validates m
   assert.match(worker, /if \(!user\) return error\("Sign in to use Discovery\.", 401\)/);
 });
 
-test("NativeBeta Events shows curated public listings, filters them and opens original source links", () => {
+test("NativeBeta Events shows listings, filters them and uses safe in-app ticket checkout", () => {
   const start = main.indexOf("private fun EventsPanel(api: HangOwlerApi)");
   const end = main.indexOf("private fun ProfilePanel(", start);
   const panel = main.slice(start, end);
@@ -75,7 +75,10 @@ test("NativeBeta Events shows curated public listings, filters them and opens or
   assert.match(main, /Destination\.Events -> EventsPanel\(api\)/);
   assert.match(panel, /api\.discoveryEvents\(\)/);
   assert.match(panel, /api\.shareDiscoveryEvent\(title, venue, startsAt, ticketUrl\)/);
-  assert.match(panel, /openLink\(event\.optString\("ticket_url"\)\)/);
+  assert.match(panel, /appText\("Book tickets", activeAppLanguage\)/);
+  assert.match(panel, /api\.eventTicketTypes\(eventId\)/);
+  assert.match(panel, /ticketInventory/);
+  assert.doesNotMatch(panel, /openLink\(event\.optString\("ticket_url"\)\)/);
   assert.match(panel, /selectedEvent/);
   assert.match(panel, /Dialog\(onDismissRequest = \{ selectedEvent = null \}\)/);
   assert.match(panel, /EVENT DETAILS/);
@@ -89,6 +92,9 @@ test("NativeBeta Events shows curated public listings, filters them and opens or
   assert.doesNotMatch(panel, /java\.time\.Instant/);
   assert.match(api, /request\("\/api\/discovery\/events"\)/);
   assert.match(api, /request\("\/api\/discovery\/events", "POST"/);
+  assert.match(api, /\/tickets/);
+  assert.match(worker, /event_ticket_types/);
+  assert.match(worker, /quantity_remaining/);
   assert.match(worker, /Only secure HTTPS event and organiser links are accepted/);
   assert.match(worker, /public_discovery_events/);
   assert.match(worker, /source_url AS ticket_url/);
