@@ -871,6 +871,17 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!Number.isFinite(radiusRaw) || radiusRaw < 500 || radiusRaw > 15000) return error("Map search radius must be between 500 and 15000 metres.", 400);
     if (!allowedCategories.has(category)) return error("Choose a valid Discovery category.", 400);
     const radius = Math.round(radiusRaw);
+    // Cache keys are rounded to roughly 100 m so nearby pans reuse the same public OSM result.
+    // This cache contains only public place data, never account or location-history records.
+    const cacheKeyUrl = new URL("/__discovery_cache/places", url.origin);
+    cacheKeyUrl.searchParams.set("lat", latitude.toFixed(3));
+    cacheKeyUrl.searchParams.set("lon", longitude.toFixed(3));
+    cacheKeyUrl.searchParams.set("radius", String(radius));
+    cacheKeyUrl.searchParams.set("category", category);
+    const cacheKey = new Request(cacheKeyUrl.toString(), { method: "GET" });
+    let stalePlacesResponse: Response | null = null;
+    try { stalePlacesResponse = await caches.default.match(cacheKey) ?? null; }
+    catch (cacheCause) { console.warn("Discovery places cache read failed", cacheCause); }
     const around = "(around:" + radius + "," + latitude + "," + longitude + ")";
     const clauses: Record<string,string[]> = {
       events: ['nwr' + around + '["amenity"~"^(events_venue|music_venue|theatre|arts_centre|community_centre|conference_centre|stadium)$"];'],
@@ -889,7 +900,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       const overpassEndpoints = [
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
-        "https://overpass.private.coffee/api/interpreter"
+        "https://overpass.private.coffee/api/interpreter",
+        "https://overpass.nchc.org.tw/api/interpreter"
       ];
       let payload: OverpassPayload | null = null;
       let lastUpstreamStatus = 0;
@@ -899,7 +911,7 @@ async function route(request: Request, env: Env): Promise<Response> {
             method: "POST",
             headers: { "content-type": "application/x-www-form-urlencoded;charset=UTF-8", "accept": "application/json" },
             body: "data=" + encodeURIComponent(queryText),
-            signal: AbortSignal.timeout(18000)
+            signal: AbortSignal.timeout(10000)
           });
           if (!upstream.ok) {
             lastUpstreamStatus = upstream.status;
@@ -914,7 +926,20 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
       if (!payload) {
         console.warn("All Discovery Overpass endpoints failed; last HTTP status:", lastUpstreamStatus);
-        return error("The live places map is temporarily unavailable. Please try again shortly.", 503);
+        // Serve the last successful public place snapshot for up to 24 hours rather than
+        // blanking Discovery whenever the community Overpass servers are rate-limited.
+        if (stalePlacesResponse) {
+          const cachedBody = await stalePlacesResponse.text();
+          return new Response(cachedBody, {
+            status: 200,
+            headers: {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "private, no-store",
+              "x-hangowler-discovery-cache": "stale"
+            }
+          });
+        }
+        return error("Nearby place data is temporarily unavailable. The map is still available; please refresh shortly.", 503);
       }
       const classify = (tags: Record<string,string>): string => {
         const amenity = tags.amenity || "", leisure = tags.leisure || "";
@@ -936,7 +961,16 @@ async function route(request: Request, env: Env): Promise<Response> {
         const address = [tags["addr:housenumber"],tags["addr:street"],tags["addr:suburb"],tags["addr:city"]].filter(Boolean).join(", ");
         return { id: (element.type || "node") + "-" + (element.id || ""), name, category: placeCategory, latitude: lat, longitude: lon, address, phone: tags.phone || tags["contact:phone"] || "", website: tags.website || tags["contact:website"] || "", openingHours: tags.opening_hours || "" };
       }).filter((place): place is NonNullable<typeof place> => place !== null).filter((place,index,all) => all.findIndex(candidate => candidate.id === place.id) === index).sort((a,b) => a.name.localeCompare(b.name)).slice(0,200);
-      return json({ places, source: "OpenStreetMap contributors", center: { latitude, longitude }, radiusMeters: radius, updatedAt: now() }, 200, { "cache-control": "private, max-age=180" });
+      const placesResponse = json({ places, source: "OpenStreetMap contributors", center: { latitude, longitude }, radiusMeters: radius, updatedAt: now() }, 200, { "cache-control": "private, max-age=180" });
+      // Keep a stale-safe copy for a day; fresh requests still try live Overpass first.
+      try {
+        const cacheResponse = new Response(await placesResponse.clone().text(), {
+          status: 200,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400" }
+        });
+        await caches.default.put(cacheKey, cacheResponse);
+      } catch (cacheCause) { console.warn("Discovery places cache write failed", cacheCause); }
+      return placesResponse;
     } catch (cause) { console.warn("Discovery places lookup failed", cause); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
   }
   if (path === "/api/discovery/checkins") {
