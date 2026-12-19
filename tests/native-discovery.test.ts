@@ -19,6 +19,11 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(map, /DiscoveryCategory\("cinema"/);
   assert.match(map, /DiscoveryCategory\("games"/);
   assert.match(map, /DiscoveryCategory\("food"/);
+  assert.match(map, /window\.setCategory=function\(value\)/);
+  assert.match(map, /selectedCategory===\x27hotspots\x27\?\[\x27nightlife\x27,\x27food\x27,\x27games\x27,\x27activities\x27\]/);
+  assert.match(map, /LaunchedEffect\(refreshKey\)/);
+  assert.match(map, /api\.discoveryPlaces\(center\.first, center\.second, 7000, "all"\)/);
+  assert.match(map, /window\.setCategory && window\.setCategory\(/);
   assert.match(map, /api\.discoveryPlaces\(/);
   assert.match(map, /RequestMultiplePermissions\(\)/);
   assert.match(map, /window\.setCenter/);
