@@ -1,4 +1,5 @@
 // Discovery map rendering reliability update; release this native client change in NativeBeta 2.0.
+// Discovery data sources now load independently so map outages do not hide events or hotspots.
 package com.hangowler.nativebeta
 
 import android.Manifest
