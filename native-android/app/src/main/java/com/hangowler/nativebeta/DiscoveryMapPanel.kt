@@ -78,7 +78,7 @@ a{color:#6d4aff;font-weight:700;text-decoration:none}
 </style></head><body><div id="map"></div><div id="tileNotice" style="display:none;position:absolute;z-index:1000;top:12px;left:12px;right:12px;padding:9px 12px;border-radius:10px;background:#fff;color:#625b70;font-size:12px;text-align:center;box-shadow:0 2px 8px #0002">Map imagery is temporarily unavailable. Your saved places and event details can still be viewed.</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');</script>
-<script>if(!window.L)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\\/script>');</script>
+<script>if(!window.L)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');</script>
 <script>
 if(!window.L){
  document.getElementById('map').innerHTML='<div style="padding:24px;color:#625b70;text-align:center">Map tiles could not load. Check your connection and tap Refresh map to try again.</div>';
