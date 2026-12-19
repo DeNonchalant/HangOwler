@@ -1711,7 +1711,7 @@ private fun HangOwlerNativeApp(
     ) {
         val currentDensity = androidx.compose.ui.platform.LocalDensity.current
         CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalDensity provides currentDensity.copy(fontScale = currentDensity.fontScale * textScale.factor),
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(currentDensity.density, currentDensity.fontScale * textScale.factor),
             LocalOwlPalette provides palette,
             LocalOwlReduceMotion provides reduceMotion,
             LocalAppLanguage provides appLanguage,
@@ -1867,6 +1867,21 @@ private fun HangOwlerNativeApp(
                         onAppearanceChange = { next ->
                             appearanceMode = next
                             preferences.edit().putString("appearance_mode", next.key).apply()
+                        },
+                        owlAccent = owlAccent,
+                        onAccentChange = { next ->
+                            owlAccent = next
+                            preferences.edit().putString("appearance_accent", next.key).apply()
+                        },
+                        reduceMotion = reduceMotion,
+                        onReduceMotionChange = { enabled ->
+                            reduceMotion = enabled
+                            preferences.edit().putBoolean("appearance_reduce_motion", enabled).apply()
+                        },
+                        textScale = textScale,
+                        onTextScaleChange = { next ->
+                            textScale = next
+                            preferences.edit().putString("appearance_text_scale", next.key).apply()
                         },
                         appLockEnabled = appLockEnabled,
                         appLockAvailable = appLockAvailable,
@@ -2255,6 +2270,12 @@ private fun NativePage(
     onLanguageChange: (AppLanguage) -> Unit,
     appearanceMode: AppearanceMode,
     onAppearanceChange: (AppearanceMode) -> Unit,
+    owlAccent: OwlAccent,
+    onAccentChange: (OwlAccent) -> Unit,
+    reduceMotion: Boolean,
+    onReduceMotionChange: (Boolean) -> Unit,
+    textScale: OwlTextScale,
+    onTextScaleChange: (OwlTextScale) -> Unit,
     appLockEnabled: Boolean,
     appLockAvailable: Boolean,
     onAppLockChange: (Boolean) -> Unit,
@@ -3294,7 +3315,6 @@ private fun AuthTextField(
     )
 }
 
-@Composable
 // Shared auth actions use the same spring press response so taps feel consistent.
 @Composable
 private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) {
@@ -3337,8 +3357,6 @@ private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolea
         }
     }
 }
-
-@Composable
 
 @Composable
 private fun AuthSecondaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
@@ -3384,8 +3402,6 @@ private fun GoogleGlyph(modifier: Modifier = Modifier) {
         )
     }
 }
-
-@Composable
 
 @Composable
 private fun AuthGoogleButton(text: String, onClick: () -> Unit, enabled: Boolean) {
