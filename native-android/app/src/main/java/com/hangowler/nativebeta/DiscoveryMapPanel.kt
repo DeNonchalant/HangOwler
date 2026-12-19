@@ -75,7 +75,9 @@ a{color:#6d4aff;font-weight:700;text-decoration:none}
 const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 const layer=L.layerGroup().addTo(map);
-let discoveryEvents=[];\nlet discoveryHotspots=[];\nwindow.setHotspots=function(raw){try{discoveryHotspots=JSON.parse(raw)||[]}catch(e){discoveryHotspots=[];}};
+let discoveryEvents=[];
+let discoveryHotspots=[];
+window.setHotspots=function(raw){try{discoveryHotspots=JSON.parse(raw)||[]}catch(e){discoveryHotspots=[];}};
 window.setEvents=function(raw){try{discoveryEvents=JSON.parse(raw)||[]}catch(e){discoveryEvents=[];} };
 const colors={events:'#6D4AFF',nightlife:'#D94685',beaches:'#0D9FC2',cinema:'#7656C9',games:'#E08B26',food:'#299B70',activities:'#6373A6'};
 const symbols={events:'★',nightlife:'♫',beaches:'≈',cinema:'▶',games:'◆',food:'☕',activities:'●'};
@@ -89,11 +91,15 @@ window.setPlaces=function(raw){
   const marker=L.marker([p.latitude,p.longitude],{icon}).addTo(layer);
   const addr=p.address?'<div class="meta">'+safe(p.address)+'</div>':'';
   const matchingEvents=discoveryEvents.filter(e=>String(e.venue||'').trim().toLowerCase()===String(p.name||'').trim().toLowerCase());
-  const eventInfo=matchingEvents.map(e=>'<div class="meta">Upcoming: '+safe(e.title)+' · '+safe(e.starts_at)+'</div>').join('');\n  const activity=discoveryHotspots.find(h=>h.place_id===p.id);\n  const activityInfo=activity?'<div class="meta">'+safe(activity.checkin_count)+' checked in during the last 2 hours</div>':'';\n  const checkin=['nightlife','food','games','activities'].includes(p.category)?'<button class="checkin" style="border:0;border-radius:9px;padding:8px 12px;background:#6d4aff;color:white;font-weight:700;margin-top:8px">I’m here · Check in</button>':'';
+  const eventInfo=matchingEvents.map(e=>'<div class="meta">Upcoming: '+safe(e.title)+' · '+safe(e.starts_at)+'</div>').join('');
+  const activity=discoveryHotspots.find(h=>h.place_id===p.id);
+  const activityInfo=activity?'<div class="meta">'+safe(activity.checkin_count)+' checked in during the last 2 hours</div>':'';
+  const checkin=['nightlife','food','games','activities'].includes(p.category)?'<button class="checkin" style="border:0;border-radius:9px;padding:8px 12px;background:#6d4aff;color:white;font-weight:700;margin-top:8px">I’m here · Check in</button>':'';
   const hours=p.openingHours?'<div class="meta">'+safe(p.openingHours)+'</div>':'';
   const website=p.website&&/^https?:\/\//i.test(p.website)?'<a target="_blank" rel="noopener" href="'+safe(p.website)+'">Website ↗</a>':'';
   const directions='<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.latitude+','+p.longitude+'">Directions ↗</a>';
-  marker.bindPopup('<div class="name">'+safe(p.name)+'</div>'+activityInfo+eventInfo+addr+hours+website+(website?' · ':'')+directions+checkin);\n  marker.on('popupopen',function(){const btn=document.querySelector('.leaflet-popup .checkin');if(btn)btn.onclick=()=>{if(window.HangOwler)window.HangOwler.checkIn(p.id,p.name,p.category,p.latitude,p.longitude);};});
+  marker.bindPopup('<div class="name">'+safe(p.name)+'</div>'+activityInfo+eventInfo+addr+hours+website+(website?' · ':'')+directions+checkin);
+  marker.on('popupopen',function(){const btn=document.querySelector('.leaflet-popup .checkin');if(btn)btn.onclick=()=>{if(window.HangOwler)window.HangOwler.checkIn(p.id,p.name,p.category,p.latitude,p.longitude);};});
  });
 };
 </script></body></html>
@@ -151,7 +157,9 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
             if (result.isSuccess) {
                 places = result.json?.optJSONArray("places")?.toString() ?: "[]"
                 val eventResult = api.discoveryEvents()
-                eventMarkers = if (eventResult.isSuccess) eventResult.json?.optJSONArray("events")?.toString() ?: "[]" else "[]"\n                val hotspotResult = api.discoveryHotspots(center.first, center.second)\n                hotspotCounts = if (hotspotResult.isSuccess) hotspotResult.json?.optJSONArray("hotspots")?.toString() ?: "[]" else "[]"
+                eventMarkers = if (eventResult.isSuccess) eventResult.json?.optJSONArray("events")?.toString() ?: "[]" else "[]"
+                val hotspotResult = api.discoveryHotspots(center.first, center.second)
+                hotspotCounts = if (hotspotResult.isSuccess) hotspotResult.json?.optJSONArray("hotspots")?.toString() ?: "[]" else "[]"
             } else {
                 error = result.errorMessage
                 places = "[]"
@@ -239,7 +247,10 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {\n                Text(appText("Map data © OpenStreetMap contributors", activeAppLanguage), color = palette.muted, fontSize = 9.sp)\n                checkInMessage?.let { Text(it, color = palette.primary, fontSize = 10.sp) }\n            }
+            Column(Modifier.weight(1f)) {
+                Text(appText("Map data © OpenStreetMap contributors", activeAppLanguage), color = palette.muted, fontSize = 9.sp)
+                checkInMessage?.let { Text(it, color = palette.primary, fontSize = 10.sp) }
+            }
             TextButton(onClick = onOpenEvents) {
                 Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(5.dp))
