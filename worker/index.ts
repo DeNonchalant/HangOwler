@@ -535,6 +535,8 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number, totalByt
               throw new Error("NativeBeta APK chunks exceed the published manifest size.");
             }
             if (sent !== expectedBytes) throw new Error("NativeBeta APK range did not match its requested length.");
+            // Release the rest of the current KV value instead of leaving it half-read.
+            if (reader) { await reader.cancel().catch(() => undefined); reader = null; }
             controller.close();
             return;
           }

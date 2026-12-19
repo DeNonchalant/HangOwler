@@ -1451,6 +1451,56 @@ test("nativebeta Orion honors byte ranges and a BOM manifest on the legacy singl
   assert.equal(invalid.headers.get("content-range"), "bytes */8");
 });
 
+/** Downloads an APK the way the Orion updater does (sequential 1 MiB ranges) and reports KV bytes read. */
+async function orionSegmentedDownload(chunkSize: number, total: number) {
+  const apk = new Uint8Array(total);
+  for (let i = 0; i < total; i++) apk[i] = (i * 31 + (i >> 8)) & 255;
+  const count = Math.ceil(total / chunkSize);
+  const manifest = JSON.stringify({ versionCode: 142, versionName: "2.0.142", sha256: "e".repeat(64), sizeBytes: total, apkStorage: "kv-chunks", apkKeyPrefix: "nativebeta-release-142", chunkCount: count, chunkSizeBytes: chunkSize });
+  let kvBytesRead = 0;
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? manifest : null;
+      const index = Number(/-part-(\d+)$/.exec(key)?.[1]);
+      if (!Number.isInteger(index) || index >= count) return null;
+      const part = apk.subarray(index * chunkSize, Math.min(total, (index + 1) * chunkSize));
+      let position = 0;
+      return new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (position >= part.length) { controller.close(); return; }
+          const piece = part.subarray(position, Math.min(part.length, position + 64 * 1024));
+          position += piece.length; kvBytesRead += piece.length;
+          controller.enqueue(piece);
+        }
+      });
+    }
+  };
+  const env = makeEnv(fakeDb(), { APP_UPDATES_KV: kv }).env;
+  const segment = 1024 * 1024;
+  const received = new Uint8Array(total);
+  let offset = 0;
+  while (offset < total) {
+    const end = Math.min(offset + segment - 1, total - 1);
+    const response = await call(env, "/api/nativebeta/app-update/apk", { headers: { range: `bytes=${offset}-${end}` } });
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get("content-range"), `bytes ${offset}-${end}/${total}`);
+    const body = new Uint8Array(await response.arrayBuffer());
+    assert.equal(body.length, end - offset + 1);
+    received.set(body, offset);
+    offset = end + 1;
+  }
+  assert.deepEqual(received, apk);
+  return kvBytesRead;
+}
+
+test("nativebeta Orion serves a full segmented download intact and 2 MiB chunks avoid KV read amplification", async () => {
+  const total = 21 * 1024 * 1024 + 12345;
+  const legacyLayout = await orionSegmentedDownload(20 * 1024 * 1024, total);
+  const smallChunks = await orionSegmentedDownload(2 * 1024 * 1024, total);
+  assert.ok(smallChunks < total * 3, `2 MiB chunks read ${smallChunks} KV bytes for a ${total} byte APK`);
+  assert.ok(legacyLayout > smallChunks * 2, `20 MiB chunks read ${legacyLayout}, expected well over 2 MiB chunks (${smallChunks})`);
+});
+
 test("nativebeta Orion rejects a chunkCount that disagrees with the size", async () => {
   const env = chunkedFixture({}, { chunkCount: 3 });
   assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);

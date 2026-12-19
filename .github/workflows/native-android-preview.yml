@@ -233,7 +233,9 @@ jobs:
           fi
           APK=app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
-          CHUNK_SIZE=$((20 * 1024 * 1024))
+          # Orion downloads 1 MiB byte ranges, and KV cannot seek inside a value. Small chunks keep
+          # each range request from re-reading up to 20 MiB of the APK just to skip to its offset.
+          CHUNK_SIZE=$((2 * 1024 * 1024))
           SIZE=$(stat -c '%s' "$APK")
           if [ "$SIZE" -le 0 ] || [ "$SIZE" -gt 1073741824 ]; then
             echo "::error::NativeBeta APK exceeds the updater's 1 GiB verified size limit."
