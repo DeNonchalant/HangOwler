@@ -100,13 +100,18 @@ jobs:
               exit 1
             }
           done
+          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT COUNT(*) AS count FROM public_discovery_events;" | tee /tmp/hangowler-public-event-count.txt
+          grep -Eq '"count":[[:space:]]*(5[0-9]|[6-9][0-9]|[1-9][0-9]{2,})' /tmp/hangowler-public-event-count.txt || {
+            echo "::error::Expected at least 50 public event listings in production."
+            exit 1
+          }
       - name: Verify protected production API routes are present
         run: |
           set -euo pipefail
           base="https://hangowler.iamdebrizzy.workers.dev"
           for route in /api/auth/sessions/revoke-others /api/discovery/events; do
             if [ "$route" = "/api/auth/sessions/revoke-others" ]; then
-              status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' --request POST "$base$route" --header 'content-type: application/json' --data '{}')
+              status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' --request POST "$base$route" --header "Origin: $base" --header 'content-type: application/json' --data '{}')
             else
               status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' "$base$route")
             fi
