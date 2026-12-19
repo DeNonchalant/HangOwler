@@ -1007,11 +1007,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       const currentTime = now();
       const [communityEvents, publicEvents] = await Promise.all([
         env.DB.prepare(
-          "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE starts_at >= ? ORDER BY starts_at ASC LIMIT 100"
-        ).bind(currentTime).all<DiscoveryEventRow>(),
+          "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at ASC LIMIT 100"
+        ).bind(currentTime, "2026-12-31T21:00:00.000Z").all<DiscoveryEventRow>(),
         env.DB.prepare(
           "SELECT id,title,venue,starts_at,source_url AS ticket_url,created_at,source_name,city,category,price_label,time_label FROM public_discovery_events WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at ASC LIMIT 100"
-        ).bind(currentTime, "2027-01-01T00:00:00.000Z").all<DiscoveryEventRow>()
+        ).bind(currentTime, "2026-12-31T21:00:00.000Z").all<DiscoveryEventRow>()
       ]);
       const community = (communityEvents.results ?? []).map(event => ({
         ...event,
@@ -1024,7 +1024,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const events = [...(publicEvents.results ?? []), ...community]
         .sort((left, right) => left.starts_at.localeCompare(right.starts_at))
         .slice(0, 100);
-      return json({ events, window: { startsAt: currentTime, endsAt: "2026-12-31T23:59:59.999+03:00" } }, 200, { "cache-control": "no-store" });
+      return json({ events, window: { startsAt: currentTime, endsAt: "2026-12-31T20:59:59.999Z" } }, 200, { "cache-control": "no-store" });
     }
     if (request.method === "POST") {
       const input = await body(request);
