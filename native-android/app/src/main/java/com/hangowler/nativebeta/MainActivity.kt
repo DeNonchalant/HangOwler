@@ -290,6 +290,15 @@ private val OwlDarkPalette = OwlPalette(
     Color(0xFF24202F), Color(0xFFFF8B83)
 )
 internal val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
+private val LocalOwlReduceMotion = staticCompositionLocalOf { false }
+private enum class OwlAccent(val key: String, val light: Color, val dark: Color, val lightDeep: Color, val darkDeep: Color, val lightTint: Color, val darkTint: Color) {
+    Violet("Violet", Color(0xFF6D4AFF), Color(0xFFB9A5FF), Color(0xFF38256D), Color(0xFF34265D), Color(0xFFF0EDFF), Color(0xFF2A2438)),
+    Blue("Ocean blue", Color(0xFF2868C8), Color(0xFF8AB9FF), Color(0xFF173D78), Color(0xFF294A75), Color(0xFFEAF2FF), Color(0xFF202C40)),
+    Teal("Mint teal", Color(0xFF087F78), Color(0xFF72D9CC), Color(0xFF07534F), Color(0xFF245B57), Color(0xFFE2F7F3), Color(0xFF203B39)),
+    Rose("Soft rose", Color(0xFFC04470), Color(0xFFFFA0C0), Color(0xFF762340), Color(0xFF6B3349), Color(0xFFFFEDF3), Color(0xFF402530)),
+    Amber("Warm amber", Color(0xFF9A6500), Color(0xFFFFCA76), Color(0xFF684400), Color(0xFF674B22), Color(0xFFFFF4DB), Color(0xFF3B3020));
+    companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: Violet }
+}
 private enum class AppearanceMode(val key: String) {
     System("System default"), Light("Light mode"), Dark("Dark mode");
     companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
@@ -1461,12 +1470,19 @@ private fun HangOwlerNativeApp(
     val preferences = remember(appContext) { appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE) }
     var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(preferences.getString("app_language", "en") ?: "en")) }
     var appearanceMode by remember { mutableStateOf(AppearanceMode.fromKey(preferences.getString("appearance_mode", "System default") ?: "System default")) }
+    var owlAccent by remember { mutableStateOf(OwlAccent.fromKey(preferences.getString("appearance_accent", "Violet") ?: "Violet")) }
+    var reduceMotion by remember { mutableStateOf(preferences.getBoolean("appearance_reduce_motion", false)) }
     val darkTheme = when (appearanceMode) {
         AppearanceMode.System -> isSystemInDarkTheme()
         AppearanceMode.Light -> false
         AppearanceMode.Dark -> true
     }
-    val palette = if (darkTheme) OwlDarkPalette else OwlLightPalette
+    val basePalette = if (darkTheme) OwlDarkPalette else OwlLightPalette
+    val palette = basePalette.copy(
+        primary = if (darkTheme) owlAccent.dark else owlAccent.light,
+        deepPurple = if (darkTheme) owlAccent.darkDeep else owlAccent.lightDeep,
+        lilac = if (darkTheme) owlAccent.darkTint else owlAccent.lightTint
+    )
     var openedConversation by remember {
         mutableStateOf(
             if (launchIntent?.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) == true) null
@@ -1674,6 +1690,7 @@ private fun HangOwlerNativeApp(
     ) {
         CompositionLocalProvider(
             LocalOwlPalette provides palette,
+            LocalOwlReduceMotion provides reduceMotion,
             LocalAppLanguage provides appLanguage,
             LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
         ) {
@@ -1786,8 +1803,12 @@ private fun HangOwlerNativeApp(
                 AnimatedContent(
                     targetState = selected,
                     transitionSpec = {
-                    (slideInHorizontally(tween(260)) { it / 14 } + fadeIn(tween(190)) + scaleIn(initialScale = 0.985f, animationSpec = tween(240))) togetherWith
-                        (slideOutHorizontally(tween(230)) { -it / 18 } + fadeOut(tween(150)) + scaleOut(targetScale = 0.992f, animationSpec = tween(180)))
+                    if (reduceMotion) {
+                        fadeIn(tween(110)) togetherWith fadeOut(tween(90))
+                    } else {
+                        (slideInHorizontally(tween(260)) { it / 14 } + fadeIn(tween(190)) + scaleIn(initialScale = 0.985f, animationSpec = tween(240))) togetherWith
+                            (slideOutHorizontally(tween(230)) { -it / 18 } + fadeOut(tween(150)) + scaleOut(targetScale = 0.992f, animationSpec = tween(180)))
+                    }
                 },
                     label = "hangowler-page-transition",
                     modifier = Modifier.weight(1f)
@@ -2350,6 +2371,14 @@ private fun NativePage(
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true && account.usernameRequired != true, openConversation)
             Destination.Settings -> SettingsPanel(
                 api, refresh, appLanguage, onLanguageChange, appearanceMode, onAppearanceChange,
+                owlAccent, { selectedAccent ->
+                    owlAccent = selectedAccent
+                    preferences.edit().putString("appearance_accent", selectedAccent.key).apply()
+                },
+                reduceMotion, { enabled ->
+                    reduceMotion = enabled
+                    preferences.edit().putBoolean("appearance_reduce_motion", enabled).apply()
+                },
                 appLockEnabled, appLockAvailable, onAppLockChange, onLockNow
             )
             Destination.Profile -> ProfilePanel(account, refresh, loading, api, chats) { navigate(Destination.Settings) }
@@ -4262,6 +4291,10 @@ private fun SettingsPanel(
     onLanguageChange: (AppLanguage) -> Unit,
     appearanceMode: AppearanceMode,
     onAppearanceChange: (AppearanceMode) -> Unit,
+    owlAccent: OwlAccent,
+    onAccentChange: (OwlAccent) -> Unit,
+    reduceMotion: Boolean,
+    onReduceMotionChange: (Boolean) -> Unit,
     appLockEnabled: Boolean,
     appLockAvailable: Boolean,
     onAppLockChange: (Boolean) -> Unit,
@@ -4647,20 +4680,54 @@ private fun SettingsPanel(
             }
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Appearance", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppearanceMode.entries.forEach { mode ->
-                        HangOwlerFilterChip(
-                            selected = appearanceMode == mode,
-                            onClick = { onAppearanceChange(mode) },
-                            label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f),
-                            shape = CircleShape
-                        )
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(appText("Looks & Feel", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Make HangOwler feel like yours. Changes are saved on this device.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Surface(color = LocalOwlPalette.current.surfaceAlt, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                            Text("H", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(appText("HangOwler preview", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(appText("Your chosen colors across the app", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                        Surface(color = LocalOwlPalette.current.primary, shape = RoundedCornerShape(50)) {
+                            Text(appText("Preview", activeAppLanguage), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                        }
                     }
                 }
-                Text(appText(appText("System default follows your device appearance setting.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Text(appText("Theme", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppearanceMode.entries.forEach { mode ->
+                        HangOwlerFilterChip(selected = appearanceMode == mode, onClick = { onAppearanceChange(mode) },
+                            label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                    }
+                }
+                Text(appText("System default follows your device appearance setting.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Text(appText("Accent color", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    OwlAccent.entries.forEach { accent ->
+                        val swatch = if (darkTheme) accent.dark else accent.light
+                        val isSelected = owlAccent == accent
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size(38.dp).clip(CircleShape).background(swatch)
+                                .then(if (isSelected) Modifier.border(3.dp, LocalOwlPalette.current.ink, CircleShape) else Modifier)
+                                .clickable { onAccentChange(accent) }, contentAlignment = Alignment.Center) {
+                                if (isSelected) Icon(Icons.Filled.Check, contentDescription = appText("Selected", activeAppLanguage), tint = Color.White, modifier = Modifier.size(19.dp))
+                            }
+                            Text(appText(accent.key, activeAppLanguage), color = if (isSelected) LocalOwlPalette.current.ink else LocalOwlPalette.current.muted, fontSize = 9.sp, maxLines = 1)
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(appText("Reduce motion", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(appText("Use simpler, quicker page transitions.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = reduceMotion, onCheckedChange = onReduceMotionChange)
+                }
             }
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
