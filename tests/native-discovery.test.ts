@@ -13,7 +13,7 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(map, /tile\.openstreetmap\.org/);
   assert.match(map, /cdn\.jsdelivr\.net\/npm\/leaflet/);
   assert.match(map, /tile\.openstreetmap\.de/);
-  assert.match(map, /Map tiles could not load/);
+  assert.match(map, /Map imagery is temporarily unavailable/);
   assert.match(map, /OpenStreetMap contributors/);
   assert.match(map, /DiscoveryCategory\("hotspots", "Hotspots"\)/);
   assert.match(map, /DiscoveryCategory\("events"/);
