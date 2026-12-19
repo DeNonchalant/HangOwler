@@ -1,10 +1,11 @@
 # HangOwler NativeBeta 2.0
 
 - Ship the native Android app through the verified in-app Orion updater.
-- Keep HangOwler App Lock independent of the phone screen lock, with PIN and password unlock options.
+- Keep HangOwler App Lock independent of the phone screen lock, with six-digit PIN and password setup, confirmation, and unlock options.
+- Keep screen-off relocking enabled independently of the Android device lock.
 - Include the Device section for reviewing active sessions and signing out other devices.
-- Verify the signed APK and update integrity before Android installation.
+- Provide Wi-Fi-only and Wi-Fi + mobile data download choices in Update Center.
+- Verify the signed APK package, version, SHA-256 digest, and signing certificate before Android installation.
+- Keep the existing NativeBeta application identity and signing certificate for in-place upgrades.
 
-The Update Center state and in-app check/install actions are now wired to the verified Orion updater. This release is built and published only by the NativeBeta 2.0 release workflow.
-- Add a manual refresh action to Device sessions so users can reload their active-device list.
-- Keep release publication gated on Android compilation, unit tests, and signing-certificate verification.
+The native App Lock setup and unlock surfaces follow the selected HangOwler light/dark palette. Update Center and the in-app install prompt share the saved download-network preference. This release is built and published only after Android compilation, unit tests, and signing-certificate verification succeed.
