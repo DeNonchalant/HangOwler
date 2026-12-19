@@ -3,6 +3,7 @@ import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachme
 import { reserveAttachmentUpload, releaseAttachmentReservation, commitAttachmentReservation, accountDeletedAttachment, consumeAttachmentClassAOperation, consumeAttachmentClassBOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
 import { APP_STORAGE_CAP_BYTES, planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
+import { EVENT_COLUMNS, EVENT_CATEGORIES, publicEvent, eventFingerprint, eventWindow, runScheduledEventSync, safeHttpsUrl, sameEvent, syncEventSource, validateSubmission, type EventRow, type EventSourceRow, type EventWhen } from "./events.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, tokenSessionId, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
@@ -33,6 +34,8 @@ interface Env {
   APP_UPDATES?: R2BucketLike;
   /** Dedicated private chat attachment bucket; never reuse APP_UPDATES. */
   CHAT_ATTACHMENTS?: AttachmentR2Bucket;
+  /** Secret for moderator-only Events endpoints (verify, sources, manual sync). Unset = those endpoints are disabled. */
+  EVENTS_ADMIN_TOKEN?: string;
 }
 interface R2ObjectLike { body: ReadableStream<Uint8Array>; text(): Promise<string>; }
 interface R2ObjectHeadLike { size: number; }
@@ -859,6 +862,103 @@ async function route(request: Request, env: Env): Promise<Response> {
 // Discovery reliability release: deploy the event routes and guarded production schema with the native client update.
 // Keep the signed NativeBeta app release and Worker deployment in the same approved rollout.
   // Production Discovery schema is deployed by the guarded additive migration step in the Worker-only workflow.
+  // ---- HangOwler Events platform (independent of any ticketing vendor) ----
+  if (path === "/api/events" || path.startsWith("/api/events/")) {
+    const eventAdmin = (): Response | null => {
+      if (!env.EVENTS_ADMIN_TOKEN) return error("Event moderation is not enabled on this server.", 503);
+      const supplied = request.headers.get("x-events-admin-token") || "";
+      return supplied && safeEqual(supplied, env.EVENTS_ADMIN_TOKEN) ? null : error("Moderator access required.", 403);
+    };
+    const adminPath = path === "/api/events/sources" || path === "/api/events/sync" || /^\/api\/events\/[a-f0-9-]{36}\/(verify|status)$/i.test(path);
+    let eventUser: UserRow | null = null;
+    if (!adminPath) { eventUser = await authUser(request, env); if (!eventUser) return error("Sign in to use Events.", 401); }
+    if (request.method === "GET" && path === "/api/events") {
+      const whenRaw = (url.searchParams.get("when") || "upcoming").toLowerCase();
+      const when = (["today","weekend","upcoming","all"].includes(whenRaw) ? whenRaw : "upcoming") as EventWhen;
+      const categoryRaw = (url.searchParams.get("category") || "all").toLowerCase();
+      if (categoryRaw !== "all" && !(EVENT_CATEGORIES as readonly string[]).includes(categoryRaw)) return error("Choose a valid event category.", 400);
+      const verification = (url.searchParams.get("verification") || "all").toLowerCase();
+      if (!["all","verified","unverified"].includes(verification)) return error("Choose a valid verification filter.", 400);
+      const city = (url.searchParams.get("city") || "").trim().slice(0, 80);
+      const search = (url.searchParams.get("q") || "").trim().slice(0, 80);
+      const limit = Math.min(100, Math.max(1, Math.floor(Number(url.searchParams.get("limit") || "50")) || 50));
+      const nowMs = Date.now(), window = eventWindow(when, nowMs), nowIso = new Date(nowMs).toISOString();
+      const where = ["status IN ('scheduled','postponed','cancelled')", "verification != 'rejected'", "(starts_at >= ? OR (ends_at IS NOT NULL AND ends_at >= ?))"];
+      const params: unknown[] = [window.from, nowIso];
+      if (window.to) { where.push("starts_at < ?"); params.push(window.to); }
+      if (categoryRaw !== "all") { where.push("category = ?"); params.push(categoryRaw); }
+      if (verification !== "all") { where.push("verification = ?"); params.push(verification); }
+      if (city) { where.push("lower(city) = lower(?)"); params.push(city); }
+      if (search) { where.push("(lower(title) LIKE ? OR lower(venue) LIKE ? OR lower(city) LIKE ?)"); const like = "%" + search.toLowerCase().replace(/[%_]/g, "") + "%"; params.push(like, like, like); }
+      const rows = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE " + where.join(" AND ") + " ORDER BY starts_at ASC LIMIT ?").bind(...params, limit).all<EventRow>();
+      return json({ events: (rows.results ?? []).map(publicEvent), filters: { when, category: categoryRaw, city: city || null, verification }, generatedAt: nowIso }, 200, { "cache-control": "private, max-age=60" });
+    }
+    const eventMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})$/i);
+    if (request.method === "GET" && eventMatch) {
+      const row = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ? AND status != 'removed' AND verification != 'rejected'").bind(eventMatch[1].toLowerCase()).first<EventRow>();
+      if (!row) return error("This event is no longer listed. It may have been removed by the organiser.", 404);
+      return json({ event: publicEvent(row) }, 200, { "cache-control": "private, max-age=60" });
+    }
+    if (request.method === "POST" && path === "/api/events") {
+      const input = await body(request);
+      const checked = validateSubmission(input, Date.now());
+      if (!checked.ok) return error(checked.error, 400);
+      const event = checked.event, createdAt = now();
+      const recent = await env.DB.prepare("SELECT COUNT(*) AS count FROM events WHERE submitted_by = ? AND created_at >= ?").bind(eventUser!.id, new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).first<{ count: number }>();
+      if ((recent?.count ?? 0) >= 5) return error("You can submit up to 5 events a day. Please try again tomorrow.", 429);
+      const nearby = await env.DB.prepare("SELECT id, title, starts_at FROM events WHERE starts_at BETWEEN ? AND ? AND status != 'removed'").bind(new Date(Date.parse(event.startsAt) - 86400000).toISOString(), new Date(Date.parse(event.startsAt) + 86400000).toISOString()).all<{ id: string; title: string; starts_at: string }>();
+      const duplicate = (nearby.results ?? []).find(row => sameEvent({ title: row.title, startsAt: row.starts_at }, event));
+      if (duplicate) return json({ error: "This event is already listed.", eventId: duplicate.id }, 409);
+      const eventId = id();
+      await env.DB.prepare("INSERT INTO events (id,title,description,cover_image_url,starts_at,ends_at,venue,address,city,latitude,longitude,organizer_name,organizer_url,category,ticket_url,price_label,source_type,source_name,source_url,status,verification,fingerprint,submitted_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'organizer','HangOwler organiser submission',?, 'scheduled','unverified',?,?,?,?)")
+        .bind(eventId, event.title, event.description, event.coverImageUrl, event.startsAt, event.endsAt, event.venue, event.address, event.city, event.latitude, event.longitude, event.organizerName || eventUser!.display_name, event.organizerUrl, event.category, event.ticketUrl, event.priceLabel, event.ticketUrl, eventFingerprint(event.title, event.startsAt, event.venue), eventUser!.id, createdAt, createdAt).run();
+      const row = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ?").bind(eventId).first<EventRow>();
+      return json({ event: row ? publicEvent(row) : null, message: "Event submitted. It is listed as unverified until a moderator confirms it with the organiser." }, 201, { "cache-control": "no-store" });
+    }
+    if (path === "/api/events/sources") {
+      const denied = eventAdmin(); if (denied) return denied;
+      if (request.method === "GET") {
+        const rows = await env.DB.prepare("SELECT id,name,kind,url,enabled,default_city,default_category,trusted,last_synced_at,last_status,last_error,last_event_count,consecutive_failures FROM event_sources ORDER BY name").bind().all();
+        return json({ sources: rows.results ?? [] }, 200, { "cache-control": "no-store" });
+      }
+      if (request.method === "POST") {
+        const input = await body(request);
+        const name = typeof input?.name === "string" ? input.name.trim().slice(0, 80) : "";
+        const kind = input?.kind === "ics" || input?.kind === "json" ? input.kind : "";
+        const feedUrl = safeHttpsUrl(input?.url);
+        if (name.length < 2 || !kind || !feedUrl) return error("Send a source name, kind (ics or json) and a public HTTPS feed URL.", 400);
+        const sourceId = id();
+        await env.DB.prepare("INSERT OR IGNORE INTO event_sources (id,name,kind,url,enabled,default_city,default_category,trusted,created_at) VALUES (?,?,?,?,1,?,?,?,?)")
+          .bind(sourceId, name, kind, feedUrl, typeof input?.defaultCity === "string" ? input.defaultCity.trim().slice(0, 80) : "", typeof input?.defaultCategory === "string" ? input.defaultCategory.trim().slice(0, 40) : "", input?.trusted === true ? 1 : 0, now()).run();
+        return json({ added: true, url: feedUrl }, 201, { "cache-control": "no-store" });
+      }
+      return error("Method not allowed.", 405);
+    }
+    if (request.method === "POST" && path === "/api/events/sync") {
+      const denied = eventAdmin(); if (denied) return denied;
+      const rows = await env.DB.prepare("SELECT id,name,kind,url,enabled,default_city,default_category,trusted,last_synced_at,consecutive_failures FROM event_sources WHERE enabled=1").bind().all<EventSourceRow>();
+      const results = [];
+      for (const source of rows.results ?? []) { const result = await syncEventSource(env.DB, source, (target, init) => fetch(target, init), Date.now()); results.push({ source: source.name, ok: result.ok, message: result.message, count: result.count ?? 0, outcome: result.outcome ?? null }); }
+      return json({ results }, 200, { "cache-control": "no-store" });
+    }
+    const moderation = path.match(/^\/api\/events\/([a-f0-9-]{36})\/(verify|status)$/i);
+    if (request.method === "POST" && moderation) {
+      const denied = eventAdmin(); if (denied) return denied;
+      const input = await body(request);
+      if (moderation[2] === "verify") {
+        const verification = input?.verification;
+        if (verification !== "verified" && verification !== "unverified" && verification !== "rejected") return error("Choose verified, unverified or rejected.", 400);
+        const stamp = now();
+        const changed = await env.DB.prepare("UPDATE events SET verification=?, verified_at=?, updated_at=? WHERE id=?").bind(verification, verification === "verified" ? stamp : null, stamp, moderation[1].toLowerCase()).run();
+        return json({ updated: (changed.meta?.changes ?? 0) > 0 }, 200, { "cache-control": "no-store" });
+      }
+      const status = input?.status;
+      if (!["scheduled","postponed","cancelled","completed","removed"].includes(String(status))) return error("Choose a valid event status.", 400);
+      const changed = await env.DB.prepare("UPDATE events SET status=?, updated_at=? WHERE id=?").bind(status, now(), moderation[1].toLowerCase()).run();
+      return json({ updated: (changed.meta?.changes ?? 0) > 0 }, 200, { "cache-control": "no-store" });
+    }
+    return error("Events route not found.", 404);
+  }
   if (request.method === "GET" && path === "/api/discovery/places") {
     const user = await authUser(request, env);
     if (!user) return error("Sign in to use Discovery.", 401);
@@ -2848,6 +2948,12 @@ export default {
       console.warn("Sign-in rate-limit cleanup is waiting for its D1 migration:", rateLimitCleanupError);
     }
     await deliverDueScheduledMessages(env);
+    try {
+      // Pull due public event feeds (every 30 minutes per source) and retire finished events.
+      await runScheduledEventSync(env.DB, (target, init) => fetch(target, init), Date.now());
+    } catch (eventSyncError) {
+      console.warn("Event sync is waiting for its D1 migration or a feed failed:", eventSyncError);
+    }
   }
 };
 
