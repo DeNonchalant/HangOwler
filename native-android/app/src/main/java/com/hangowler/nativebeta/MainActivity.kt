@@ -3225,11 +3225,24 @@ private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolea
 }
 
 @Composable
+
+@Composable
 private fun AuthSecondaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        label = "auth-secondary-press"
+    )
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        interactionSource = interactionSource,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
         shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, SignupViolet.copy(alpha = if (enabled) 0.55f else 0.25f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = SignupViolet)
@@ -3259,12 +3272,25 @@ private fun GoogleGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
+
+@Composable
 private fun AuthGoogleButton(text: String, onClick: () -> Unit, enabled: Boolean) {
     val palette = LocalOwlPalette.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        label = "auth-google-press"
+    )
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        interactionSource = interactionSource,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
         shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, palette.line),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = palette.surface, contentColor = palette.ink)
