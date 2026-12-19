@@ -8,6 +8,8 @@ import android.location.LocationManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import android.webkit.JavascriptInterface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -161,6 +163,8 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     var eventMarkers by remember { mutableStateOf("[]") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var eventsError by remember { mutableStateOf<String?>(null) }
+    var hotspotsError by remember { mutableStateOf<String?>(null) }
     var mapReady by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(false) }
 
@@ -194,23 +198,45 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     LaunchedEffect(refreshKey) {
         loading = true
         error = null
+        eventsError = null
+        hotspotsError = null
         try {
-            val result = api.discoveryPlaces(center.first, center.second, 7000, "all")
-            if (result.isSuccess) {
-                places = result.json?.optJSONArray("places")?.toString() ?: "[]"
-                val eventResult = api.discoveryEvents()
-                eventMarkers = if (eventResult.isSuccess) eventResult.json?.optJSONArray("events")?.toString() ?: "[]" else "[]"
-                val hotspotResult = api.discoveryHotspots(center.first, center.second)
-                hotspotCounts = if (hotspotResult.isSuccess) hotspotResult.json?.optJSONArray("hotspots")?.toString() ?: "[]" else "[]"
-            } else {
-                error = result.errorMessage
-                places = "[]"
+            // Load each Discovery source independently. A slow or unavailable Overpass
+            // server must never prevent community events or recent check-ins from appearing.
+            coroutineScope {
+                val placesRequest = async { runCatching { api.discoveryPlaces(center.first, center.second, 7000, "all") } }
+                val eventsRequest = async { runCatching { api.discoveryEvents() } }
+                val hotspotsRequest = async { runCatching { api.discoveryHotspots(center.first, center.second) } }
+
+                val placesOutcome = placesRequest.await()
+                val placesResult = placesOutcome.getOrNull()
+                if (placesResult?.isSuccess == true) {
+                    places = placesResult.json?.optJSONArray("places")?.toString() ?: "[]"
+                } else {
+                    error = placesResult?.errorMessage ?: placesOutcome.exceptionOrNull()?.message ?: "Could not load nearby places."
+                    // Keep the last successful map visible during temporary upstream failures.
+                }
+
+                val eventsOutcome = eventsRequest.await()
+                val eventsResult = eventsOutcome.getOrNull()
+                if (eventsResult?.isSuccess == true) {
+                    eventMarkers = eventsResult.json?.optJSONArray("events")?.toString() ?: "[]"
+                } else {
+                    eventsError = eventsResult?.errorMessage ?: eventsOutcome.exceptionOrNull()?.message ?: "Community events are temporarily unavailable."
+                }
+
+                val hotspotsOutcome = hotspotsRequest.await()
+                val hotspotsResult = hotspotsOutcome.getOrNull()
+                if (hotspotsResult?.isSuccess == true) {
+                    hotspotCounts = hotspotsResult.json?.optJSONArray("hotspots")?.toString() ?: "[]"
+                } else {
+                    hotspotsError = hotspotsResult?.errorMessage ?: hotspotsOutcome.exceptionOrNull()?.message ?: "Hotspot activity is temporarily unavailable."
+                }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message ?: "Could not load nearby places."
-            places = "[]"
+            error = failure.message ?: "Could not refresh Discovery."
         } finally {
             loading = false
         }
@@ -266,6 +292,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     Text("Trending Nearby", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
                         liveHotspotItems.firstOrNull()?.let { "${it.first} · ${it.second} check-ins in the last 2 hours" }
+                            ?: hotspotsError?.let { "Trending activity is temporarily unavailable. Refresh to try again." }
                             ?: "Places start trending when people check in nearby.",
                         color = palette.muted, fontSize = 11.sp, maxLines = 3
                     )
@@ -280,6 +307,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     Text("Happening Right Now", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
                         upcomingEventItems.firstOrNull()?.let { "${it.first} · ${it.second}" }
+                            ?: eventsError?.let { "Community events are temporarily unavailable. Refresh to try again." }
                             ?: "No community events are listed right now. Share an event to get it discovered.",
                         color = palette.muted, fontSize = 11.sp, maxLines = 3
                     )
@@ -294,7 +322,8 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     Text("Active Hotspots", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
                         if (liveHotspotItems.isNotEmpty()) "${liveHotspotItems.size} places with check-ins in the last 2 hours · " + liveHotspotItems.take(2).joinToString { it.first }
-                        else "No active check-ins nearby yet. Check in when you arrive somewhere.",
+                        else hotspotsError?.let { "Hotspot activity is temporarily unavailable. Refresh to try again." }
+                        ?: "No active check-ins nearby yet. Check in when you arrive somewhere.",
                         color = palette.muted, fontSize = 11.sp, maxLines = 3
                     )
                 }
