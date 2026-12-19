@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import android.webkit.JavascriptInterface
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -303,7 +304,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Card(
-                modifier = Modifier.width(226.dp),
+                modifier = Modifier.width(226.dp).clickable { category = "hotspots" },
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -318,7 +319,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 }
             }
             Card(
-                modifier = Modifier.width(226.dp),
+                modifier = Modifier.width(226.dp).clickable { onOpenEvents() },
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -333,7 +334,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 }
             }
             Card(
-                modifier = Modifier.width(226.dp),
+                modifier = Modifier.width(226.dp).clickable { category = "hotspots" },
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -348,7 +349,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 }
             }
             Card(
-                modifier = Modifier.width(226.dp),
+                modifier = Modifier.width(226.dp).clickable { category = "nightlife" },
                 colors = CardDefaults.cardColors(containerColor = palette.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
