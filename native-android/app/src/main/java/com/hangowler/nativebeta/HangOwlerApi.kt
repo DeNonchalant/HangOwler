@@ -839,6 +839,8 @@ class HangOwlerApi(
         request("/api/events?when=" + java.net.URLEncoder.encode(whenFilter, "UTF-8") + "&limit=100")
     suspend fun eventDetail(eventId: String): ApiResult =
         request("/api/events/" + java.net.URLEncoder.encode(eventId, "UTF-8"))
+    suspend fun eventTicketTypes(eventId: String): ApiResult =
+        request("/api/events/" + java.net.URLEncoder.encode(eventId, "UTF-8") + "/tickets")
     suspend fun submitEvent(title: String, venue: String, startsAt: String, link: String): ApiResult =
         request("/api/events", "POST", JSONObject()
             .put("title", title.trim())
