@@ -4594,11 +4594,14 @@ private fun SettingsPanel(
                     if (appLockEnabled) {
                         OutlinedTextField(
                             value = appLockCurrentCredential,
-                            onValueChange = { appLockCurrentCredential = it },
+                            onValueChange = { appLockCurrentCredential = it.take(64) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(appText("Current App Lock credential", activeAppLanguage)) },
-                            visualTransformation = PasswordVisualTransformation()
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = if ((securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") ?: "pin") == "password") KeyboardType.Password else KeyboardType.NumberPassword
+                            )
                         )
                     }
                     Text(appText("Choose lock type", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -4608,6 +4611,8 @@ private fun SettingsPanel(
                                 selected = appLockMethod == method,
                                 onClick = {
                                     appLockMethod = method
+                                    appLockPin = ""; appLockPinConfirm = ""
+                                    appLockPassword = ""; appLockPasswordConfirm = ""
                                     appLockSetupError = null
                                 },
                                 label = { Text(appText(if (method == "pin") "6-digit PIN" else "Password", activeAppLanguage), maxLines = 1) },
@@ -4619,27 +4624,30 @@ private fun SettingsPanel(
                     if (appLockMethod == "pin") {
                         OutlinedTextField(
                             value = appLockPin,
-                            onValueChange = { value -> appLockPin = value.filter(Char::isDigit).take(6) },
+                            onValueChange = { value -> appLockPin = value.filter(Char::isDigit).take(6); appLockSetupError = null },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(appText("Create 6-digit PIN", activeAppLanguage)) },
-                            visualTransformation = PasswordVisualTransformation()
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                         )
                         OutlinedTextField(
                             value = appLockPinConfirm,
-                            onValueChange = { value -> appLockPinConfirm = value.filter(Char::isDigit).take(6) },
+                            onValueChange = { value -> appLockPinConfirm = value.filter(Char::isDigit).take(6); appLockSetupError = null },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(appText("Confirm 6-digit PIN", activeAppLanguage)) },
-                            visualTransformation = PasswordVisualTransformation()
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                         )
                     } else {
                         OutlinedTextField(
                             value = appLockPassword,
-                            onValueChange = { appLockPassword = it },
+                            onValueChange = { appLockPassword = it.take(64); appLockSetupError = null },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(appText("Create password (8+ characters)", activeAppLanguage)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             visualTransformation = if (appLockPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
                                 TextButton(onClick = { appLockPasswordVisible = !appLockPasswordVisible }) {
@@ -4649,11 +4657,12 @@ private fun SettingsPanel(
                         )
                         OutlinedTextField(
                             value = appLockPasswordConfirm,
-                            onValueChange = { appLockPasswordConfirm = it },
+                            onValueChange = { appLockPasswordConfirm = it.take(64); appLockSetupError = null },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(appText("Confirm password", activeAppLanguage)) },
-                            visualTransformation = PasswordVisualTransformation()
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                         )
                     }
                     if (appLockSetupError != null) {
