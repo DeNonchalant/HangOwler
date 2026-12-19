@@ -1,3 +1,4 @@
+// Discovery map rendering reliability update; release this native client change in NativeBeta 2.0.
 package com.hangowler.nativebeta
 
 import android.Manifest
