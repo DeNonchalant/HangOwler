@@ -303,6 +303,10 @@ private enum class AppearanceMode(val key: String) {
     System("System default"), Light("Light mode"), Dark("Dark mode");
     companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
 }
+private enum class OwlTextScale(val key: String, val factor: Float) {
+    Compact("Compact", 0.92f), Standard("Standard", 1f), Large("Large", 1.12f);
+    companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: Standard }
+}
 
 class MainActivity : FragmentActivity() {
     private val notificationIntentState = mutableStateOf<Intent?>(null)
@@ -1472,6 +1476,7 @@ private fun HangOwlerNativeApp(
     var appearanceMode by remember { mutableStateOf(AppearanceMode.fromKey(preferences.getString("appearance_mode", "System default") ?: "System default")) }
     var owlAccent by remember { mutableStateOf(OwlAccent.fromKey(preferences.getString("appearance_accent", "Violet") ?: "Violet")) }
     var reduceMotion by remember { mutableStateOf(preferences.getBoolean("appearance_reduce_motion", false)) }
+    var textScale by remember { mutableStateOf(OwlTextScale.fromKey(preferences.getString("appearance_text_scale", "Standard") ?: "Standard")) }
     val darkTheme = when (appearanceMode) {
         AppearanceMode.System -> isSystemInDarkTheme()
         AppearanceMode.Light -> false
@@ -1688,7 +1693,9 @@ private fun HangOwlerNativeApp(
             extraLarge = RoundedCornerShape(32.dp)
         )
     ) {
+        val currentDensity = androidx.compose.ui.platform.LocalDensity.current
         CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides currentDensity.copy(fontScale = currentDensity.fontScale * textScale.factor),
             LocalOwlPalette provides palette,
             LocalOwlReduceMotion provides reduceMotion,
             LocalAppLanguage provides appLanguage,
@@ -2378,6 +2385,10 @@ private fun NativePage(
                 reduceMotion, { enabled ->
                     reduceMotion = enabled
                     preferences.edit().putBoolean("appearance_reduce_motion", enabled).apply()
+                },
+                textScale, { selectedScale ->
+                    textScale = selectedScale
+                    preferences.edit().putString("appearance_text_scale", selectedScale.key).apply()
                 },
                 appLockEnabled, appLockAvailable, onAppLockChange, onLockNow
             )
@@ -4295,6 +4306,8 @@ private fun SettingsPanel(
     onAccentChange: (OwlAccent) -> Unit,
     reduceMotion: Boolean,
     onReduceMotionChange: (Boolean) -> Unit,
+    textScale: OwlTextScale,
+    onTextScaleChange: (OwlTextScale) -> Unit,
     appLockEnabled: Boolean,
     appLockAvailable: Boolean,
     onAppLockChange: (Boolean) -> Unit,
@@ -4722,6 +4735,19 @@ private fun SettingsPanel(
                         }
                     }
                 }
+                Text(appText("Text size", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OwlTextScale.entries.forEach { scale ->
+                        HangOwlerFilterChip(
+                            selected = textScale == scale,
+                            onClick = { onTextScaleChange(scale) },
+                            label = { Text(appText(scale.key, activeAppLanguage), fontSize = 11.sp, maxLines = 1) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                }
+                Text(appText("Text size changes apply across the app and are saved on this device.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(appText("Reduce motion", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
