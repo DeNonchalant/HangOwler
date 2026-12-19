@@ -6,6 +6,7 @@ on:
       - nativebeta-2.0
     paths:
       - .github/workflows/nativebeta-discovery-migrations.yml
+      - worker/index.ts
   workflow_dispatch:
 
 permissions:
