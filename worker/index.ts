@@ -878,7 +878,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       hotspots: ['nwr' + around + '["amenity"~"^(pub|bar|nightclub|restaurant|cafe)$"]; ', 'nwr' + around + '["leisure"~"^(amusement_arcade|adult_gaming_centre|bowling_alley)$"]; ', 'nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"]; '],
       activities: ['nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"];', 'nwr' + around + '["leisure"~"^(sports_centre|water_park|fitness_centre)$"];']
     };
-    const selected = category === "all" ? Object.values(clauses).flat() : clauses[category];
+    const selected = category === "all" ? Object.entries(clauses).filter(([key]) => key !== "hotspots").flatMap(([, value]) => value) : clauses[category];
     const queryText = "[out:json][timeout:18];(\n" + selected.join("\n") + "\n);out center tags;";
     try {
       const upstream = await fetch("https://overpass-api.de/api/interpreter", {
