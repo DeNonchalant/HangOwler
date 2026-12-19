@@ -1145,15 +1145,21 @@ async function route(request: Request, env: Env): Promise<Response> {
           "SELECT id,title,venue,starts_at,source_url AS ticket_url,created_at,source_name,city,category,price_label,time_label FROM public_discovery_events WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at ASC LIMIT 100"
         ).bind(currentTime, "2026-12-31T21:00:00.000Z").all<DiscoveryEventRow>()
       ]);
+      const publicListings = (publicEvents.results ?? []).map(event => ({
+        ...event,
+        // A named public source is attribution, not proof that the organiser confirmed this event.
+        verification: "source_listed"
+      }));
       const community = (communityEvents.results ?? []).map(event => ({
         ...event,
         source_name: "HangOwler community",
         city: "Tanzania",
         category: "Community",
         price_label: "Check with organiser",
-        time_label: ""
+        time_label: "",
+        verification: "unverified"
       }));
-      const events = [...(publicEvents.results ?? []), ...community]
+      const events = [...publicListings, ...community]
         .sort((left, right) => left.starts_at.localeCompare(right.starts_at))
         .slice(0, 100);
       return json({ events, window: { startsAt: currentTime, endsAt: "2026-12-31T20:59:59.999Z" } }, 200, { "cache-control": "no-store" });
