@@ -4301,6 +4301,7 @@ private fun SettingsPanel(
     onLockNow: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val darkAppearance = LocalOwlPalette.current.canvas == OwlDarkPalette.canvas
     var languageMenuOpen by remember { mutableStateOf(false) }
     var lastSeenVisible by remember { mutableStateOf(true) }
     var privacyLoading by remember { mutableStateOf(true) }
@@ -4709,7 +4710,7 @@ private fun SettingsPanel(
                 Text(appText("Accent color", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     OwlAccent.entries.forEach { accent ->
-                        val swatch = if (darkTheme) accent.dark else accent.light
+                        val swatch = if (darkAppearance) accent.dark else accent.light
                         val isSelected = owlAccent == accent
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Box(Modifier.size(38.dp).clip(CircleShape).background(swatch)
