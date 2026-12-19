@@ -1,4 +1,4 @@
-// Discovery map rendering reliability update; vertical scrolling support included for NativeBeta 2.0.
+// Discovery map rendering reliability update; vertical scrolling and user-triggered tile recovery included for NativeBeta 2.0.
 // Discovery data sources now load independently so map outages do not hide events or hotspots.
 package com.hangowler.nativebeta
 
