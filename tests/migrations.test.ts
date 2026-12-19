@@ -68,3 +68,16 @@ test("an existing legacy account survives the public-username migration with its
     { id: "legacy2", display_name: "Email Owl", password_hash: "hash", public_username: null }
   ]);
 });
+
+test("Discovery events have validated, unique Otapp ticket links and an upcoming-event index", () => {
+  const db = migratedDatabase();
+  assert.ok(tables(db).has("discovery_events"), "discovery_events table missing");
+  for (const column of ["id", "title", "venue", "starts_at", "ticket_url", "created_by", "created_at"]) {
+    assert.ok(columns(db, "discovery_events").has(column), `discovery_events.${column} missing`);
+  }
+  db.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES ('u1','one@example.com','One','h','s','t')").run();
+  const insert = db.prepare("INSERT INTO discovery_events (id,title,venue,starts_at,ticket_url,created_by,created_at) VALUES (?,?,?,?,?,?,?)");
+  insert.run("e1","Zanzibar Festival","Kendwa Rocks","2027-01-01T18:00:00.000Z","https://otapp.co.tz/events/ticket-selection?eid=one","u1","t");
+  assert.throws(() => insert.run("e2","Another Festival","Kendwa Rocks","2027-01-02T18:00:00.000Z","https://otapp.co.tz/events/ticket-selection?eid=one","u1","t"), /UNIQUE constraint failed/);
+  assert.equal((db.prepare("SELECT count(*) AS n FROM discovery_events WHERE starts_at >= '2027-01-01T00:00:00.000Z'").get() as { n:number }).n,1);
+});

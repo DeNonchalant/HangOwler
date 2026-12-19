@@ -38,7 +38,8 @@ import {
   type UserProfileData,
 } from "./hangowlerStore";
 
-type TabKey = "chats" | "calls" | "contacts" | "settings" | "profile";
+type TabKey = "chats" | "discovery" | "calls" | "contacts" | "settings" | "profile";
+type DiscoveryEvent = { id:string; title:string; venue:string; starts_at:string; ticket_url:string; created_at:string };
 type FilterType = "all" | "private" | "group" | "archived";
 type SettingsSubView = "menu" | "notifications" | "sounds" | "privacy" | "appearance" | "language" | "advanced" | "support" | "updates" | "appLock";
 type CallHistoryEntry = { callId:string; conversationId:string; peerId:string; peerName:string; media:"audio"|"video"; direction:"incoming"|"outgoing"; startedAt:number; endedAt:number; connectedAt:number|null; error:string|null };
@@ -225,6 +226,15 @@ export function HangOwlerApp() {
 
   const [activeTab, setActiveTab] = useState<TabKey>("chats");
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [discoveryEvents, setDiscoveryEvents] = useState<DiscoveryEvent[]>([]);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryBusy, setDiscoveryBusy] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState("");
+  const [discoveryTitle, setDiscoveryTitle] = useState("");
+  const [discoveryVenue, setDiscoveryVenue] = useState("");
+  const [discoveryStartsAt, setDiscoveryStartsAt] = useState("");
+  const [discoveryTicketUrl, setDiscoveryTicketUrl] = useState("");
+  const [discoverySearch, setDiscoverySearch] = useState("");
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -376,6 +386,49 @@ export function HangOwlerApp() {
   async function refreshChannels() {
     const data = await api("/api/channels");
     setChannels(data.channels ?? []);
+  }
+
+  async function refreshDiscoveryEvents() {
+    setDiscoveryLoading(true);
+    setDiscoveryError("");
+    try {
+      const data = await api("/api/discovery/events");
+      setDiscoveryEvents(Array.isArray(data.events) ? data.events : []);
+    } catch (error) {
+      setDiscoveryError(error instanceof Error ? error.message : "Could not load Discovery events.");
+    } finally {
+      setDiscoveryLoading(false);
+    }
+  }
+
+  async function addDiscoveryEvent(event: React.FormEvent) {
+    event.preventDefault();
+    if (discoveryBusy) return;
+    setDiscoveryBusy(true);
+    setDiscoveryError("");
+    try {
+      if (!discoveryStartsAt) throw new Error("Choose the event date and time.");
+      const startsAt = new Date(discoveryStartsAt);
+      if (!Number.isFinite(startsAt.getTime())) throw new Error("The event date and time are invalid.");
+      await api("/api/discovery/events", {
+        method: "POST",
+        body: JSON.stringify({
+          title: discoveryTitle.trim(),
+          venue: discoveryVenue.trim(),
+          startsAt: startsAt.toISOString(),
+          ticketUrl: discoveryTicketUrl.trim()
+        })
+      });
+      setDiscoveryTitle("");
+      setDiscoveryVenue("");
+      setDiscoveryStartsAt("");
+      setDiscoveryTicketUrl("");
+      await refreshDiscoveryEvents();
+    } catch (error) {
+      setDiscoveryError(error instanceof Error ? error.message : "Could not add this event.");
+    } finally {
+      setDiscoveryBusy(false);
+    }
   }
   async function openChannels() {
     setChannelView(true); setCreatingChat(false); setActiveChannel(null); setChannelError("");
@@ -1988,6 +2041,42 @@ export function HangOwlerApp() {
         </section>
       )}
 
+      {activeTab === "discovery" && (
+        <section className="discovery-screen">
+          <header className="discovery-heading">
+            <div><span className="discovery-eyebrow">GO OUT. MEET PEOPLE. MAKE MEMORIES.</span><h1>Discovery</h1><p>Find real events and share plans with your people.</p></div>
+            <span className="discovery-owl" aria-hidden="true">✦</span>
+          </header>
+          <a className="discovery-otapp-link" href="https://otapp.co.tz/events" target="_blank" rel="noopener noreferrer">
+            <span><strong>Explore live events on Otapp</strong><small>Browse current concerts, parties, sports and more on Otapp.</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <div className="discovery-section-heading"><div><h2>Events shared on HangOwler</h2><p>Upcoming events shared by the community.</p></div><button type="button" onClick={() => void refreshDiscoveryEvents()} disabled={discoveryLoading}>{discoveryLoading ? "Loading…" : "Refresh"}</button></div>
+          <label className="discovery-search"><span aria-hidden="true">⌕</span><input type="search" value={discoverySearch} onChange={event => setDiscoverySearch(event.target.value)} placeholder="Search events or venues" aria-label="Search events or venues" /></label>
+          {discoveryError && <p className="discovery-error" role="alert">{discoveryError}</p>}
+          {discoveryLoading && <p className="discovery-empty" role="status">Loading upcoming events…</p>}
+          {!discoveryLoading && discoveryEvents.filter(item => (item.title+" "+item.venue).toLowerCase().includes(discoverySearch.trim().toLowerCase())).length === 0 && (
+            <div className="discovery-empty"><span aria-hidden="true">🦉</span><strong>{discoverySearch.trim() ? "No matching events" : "No community events yet"}</strong><p>{discoverySearch.trim() ? "Try another event name or venue." : "Find an event on Otapp and share its ticket link here so other HangOwler members can discover it."}</p></div>
+          )}
+          <div className="discovery-event-list">
+            {discoveryEvents.filter(item => (item.title+" "+item.venue).toLowerCase().includes(discoverySearch.trim().toLowerCase())).map(item => (
+              <article className="discovery-event-card" key={item.id}>
+                <div className="discovery-event-date"><strong>{new Date(item.starts_at).toLocaleDateString(authLanguage,{day:"2-digit"})}</strong><span>{new Date(item.starts_at).toLocaleDateString(authLanguage,{month:"short"})}</span></div>
+                <div className="discovery-event-copy"><h3>{item.title}</h3><p><span aria-hidden="true">⌖</span> {item.venue}</p><time dateTime={item.starts_at}>{new Date(item.starts_at).toLocaleString(authLanguage,{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</time><a href={item.ticket_url} target="_blank" rel="noopener noreferrer">View tickets on Otapp ↗</a></div>
+              </article>
+            ))}
+          </div>
+          <form className="discovery-submit-card" onSubmit={addDiscoveryEvent}>
+            <div><h2>Share an Otapp event</h2><p>Add an upcoming event so HangOwler members can find it. Ticket purchases stay on Otapp.</p></div>
+            <label>Event name<input value={discoveryTitle} onChange={event => setDiscoveryTitle(event.target.value)} maxLength={120} placeholder="e.g. Zanzibar Beach Festival" required /></label>
+            <label>Venue / location<input value={discoveryVenue} onChange={event => setDiscoveryVenue(event.target.value)} maxLength={180} placeholder="e.g. Kendwa Rocks, Zanzibar" required /></label>
+            <label>Date and time<input type="datetime-local" value={discoveryStartsAt} onChange={event => setDiscoveryStartsAt(event.target.value)} required /></label>
+            <label>Otapp event or ticket link<input type="url" value={discoveryTicketUrl} onChange={event => setDiscoveryTicketUrl(event.target.value)} placeholder="https://otapp.co.tz/events/…" required /></label>
+            <button type="submit" disabled={discoveryBusy || !discoveryTitle.trim() || !discoveryVenue.trim() || !discoveryStartsAt || !discoveryTicketUrl.trim()}>{discoveryBusy ? "Sharing event…" : "Share event"}</button>
+            <small>Only Otapp event links are accepted. HangOwler never asks for or stores your Otapp password.</small>
+          </form>
+        </section>
+      )}
+
       {activeTab === "calls" && (
         <section className="calls-screen calls-screen-redesign calls-screen-figma">
           <header className="calls-heading-redesign">
@@ -2340,6 +2429,7 @@ export function HangOwlerApp() {
         {(
           [
             ["chats", appText.chats],
+            ["discovery", "Discover"],
             ["calls", appText.calls],
             ["contacts", appText.contacts],
             ["settings", appText.settings],
@@ -2354,6 +2444,7 @@ export function HangOwlerApp() {
             onClick={() => {
               setActiveChatId(null);
               setActiveTab(key);
+              if (key === "discovery" && authToken) void refreshDiscoveryEvents();
             }}
           >
             <span className={`nav-icon nav-icon-${key}`} aria-hidden="true">{({ chats: "◉", calls: "☎\uFE0E", contacts: "◎", settings: "⚙\uFE0E", profile: "♙" } as Record<TabKey, string>)[key]}</span>

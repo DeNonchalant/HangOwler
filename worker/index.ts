@@ -854,6 +854,43 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
+  if (path === "/api/discovery/events") {
+    const user = await authUser(request, env);
+    if (!user) return error("Sign in to use Discovery.", 401);
+    if (request.method === "GET") {
+      const events = await env.DB.prepare(
+        "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE starts_at >= ? ORDER BY starts_at ASC LIMIT 100"
+      ).bind(now()).all<DiscoveryEventRow>();
+      return json({ events: events.results ?? [] }, 200, { "cache-control": "no-store" });
+    }
+    if (request.method === "POST") {
+      const input = await body(request);
+      const title = typeof input?.title === "string" ? input.title.trim() : "";
+      const venue = typeof input?.venue === "string" ? input.venue.trim() : "";
+      const startsAtRaw = typeof input?.startsAt === "string" ? input.startsAt : "";
+      const ticketUrlRaw = typeof input?.ticketUrl === "string" ? input.ticketUrl.trim() : "";
+      if (title.length < 3 || title.length > 120) return error("Event name must be between 3 and 120 characters.", 400);
+      if (venue.length < 2 || venue.length > 180) return error("Venue must be between 2 and 180 characters.", 400);
+      const startsAtDate = new Date(startsAtRaw);
+      if (!startsAtRaw || !Number.isFinite(startsAtDate.getTime())) return error("Choose a valid event date and time.", 400);
+      let ticketUrl: URL;
+      try { ticketUrl = new URL(ticketUrlRaw); } catch { return error("Enter a valid Otapp event link.", 400); }
+      if (ticketUrl.protocol !== "https:" || !["otapp.co.tz", "www.otapp.co.tz"].includes(ticketUrl.hostname.toLowerCase()) || !ticketUrl.pathname.startsWith("/events/") || ticketUrl.username || ticketUrl.password) {
+        return error("Only secure Otapp event links are accepted.", 400);
+      }
+      const canonicalTicketUrl = ticketUrl.toString();
+      const createdAt = now();
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO discovery_events (id,title,venue,starts_at,ticket_url,created_by,created_at) VALUES (?,?,?,?,?,?,?)"
+      ).bind(id(), title, venue, startsAtDate.toISOString(), canonicalTicketUrl, user.id, createdAt).run();
+      const saved = await env.DB.prepare(
+        "SELECT id,title,venue,starts_at,ticket_url,created_at FROM discovery_events WHERE ticket_url = ?"
+      ).bind(canonicalTicketUrl).first<DiscoveryEventRow>();
+      if (!saved) return error("Could not save this event. Please try again.", 500);
+      return json({ event: saved }, 201, { "cache-control": "no-store" });
+    }
+    return error("Method not allowed.", 405);
+  }
   if (request.method === "GET" && path === "/api/push/public-key") {
     const setting = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>();
     return setting?.value ? json({ publicKey: setting.value }) : error("Push notifications are not configured.", 503);
