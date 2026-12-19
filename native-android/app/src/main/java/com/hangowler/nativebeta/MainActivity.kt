@@ -4582,10 +4582,88 @@ private fun SettingsPanel(
             onDismissRequest = { showAppLockSettings = false; appLockSetupError = null },
             title = { Text(appText("App lock", activeAppLanguage)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(appText("Choose how you want to unlock HangOwler. This lock works independently of your phone's screen lock.", activeAppLanguage), fontSize = 13.sp)
-                    if (appLockSetupError != null) Text(appLockSetupError!!, color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                    Text(appText("Your credential is protected with a salted PBKDF2 hash on this device, not stored as readable text.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        appText("Choose how you want to unlock HangOwler. This lock works independently of your phone's screen lock.", activeAppLanguage),
+                        fontSize = 13.sp,
+                        color = LocalOwlPalette.current.muted
+                    )
+                    if (appLockEnabled) {
+                        OutlinedTextField(
+                            value = appLockCurrentCredential,
+                            onValueChange = { appLockCurrentCredential = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(appText("Current App Lock credential", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                    }
+                    Text(appText("Choose lock type", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("pin", "password").forEach { method ->
+                            HangOwlerFilterChip(
+                                selected = appLockMethod == method,
+                                onClick = {
+                                    appLockMethod = method
+                                    appLockSetupError = null
+                                },
+                                label = { Text(appText(if (method == "pin") "6-digit PIN" else "Password", activeAppLanguage), maxLines = 1) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                    }
+                    if (appLockMethod == "pin") {
+                        OutlinedTextField(
+                            value = appLockPin,
+                            onValueChange = { value -> appLockPin = value.filter(Char::isDigit).take(6) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(appText("Create 6-digit PIN", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                        OutlinedTextField(
+                            value = appLockPinConfirm,
+                            onValueChange = { value -> appLockPinConfirm = value.filter(Char::isDigit).take(6) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(appText("Confirm 6-digit PIN", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = appLockPassword,
+                            onValueChange = { appLockPassword = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(appText("Create password (8+ characters)", activeAppLanguage)) },
+                            visualTransformation = if (appLockPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                TextButton(onClick = { appLockPasswordVisible = !appLockPasswordVisible }) {
+                                    Text(appText(if (appLockPasswordVisible) "Hide" else "Show", activeAppLanguage))
+                                }
+                            }
+                        )
+                        OutlinedTextField(
+                            value = appLockPasswordConfirm,
+                            onValueChange = { appLockPasswordConfirm = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(appText("Confirm password", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                    }
+                    if (appLockSetupError != null) {
+                        Text(appLockSetupError!!, color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                    }
+                    Text(
+                        appText("Your credential is protected with a salted PBKDF2 hash on this device, not stored as readable text.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 11.sp
+                    )
                 }
             },
             confirmButton = {
@@ -4981,7 +5059,14 @@ private fun SettingsPanel(
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp
                 )
                 Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { showAppLockSettings = true },
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        appLockMethod = securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") ?: "pin"
+                        appLockPin = ""; appLockPinConfirm = ""
+                        appLockPassword = ""; appLockPasswordConfirm = ""
+                        appLockCurrentCredential = ""; appLockSetupError = null
+                        appLockPasswordVisible = false
+                        showAppLockSettings = true
+                    },
                     color = LocalOwlPalette.current.surfaceAlt,
                     shape = RoundedCornerShape(16.dp)
                 ) {
