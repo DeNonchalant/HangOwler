@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -153,6 +154,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var mapReady by remember { mutableStateOf(false) }
+    var filtersExpanded by remember { mutableStateOf(false) }
 
     val liveHotspotItems = remember(hotspotCounts) {
         runCatching {
@@ -220,18 +222,27 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
             }) {
                 Icon(Icons.Filled.MyLocation, contentDescription = appText("Use my location", activeAppLanguage), tint = palette.primary)
             }
+            Box {
+                IconButton(onClick = { filtersExpanded = true }) {
+                    Icon(Icons.Filled.Settings, contentDescription = appText("Discovery filters", activeAppLanguage), tint = palette.primary)
+                }
+                DropdownMenu(
+                    expanded = filtersExpanded,
+                    onDismissRequest = { filtersExpanded = false },
+                    containerColor = palette.surface
+                ) {
+                    Text("Filter places", modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    discoveryCategories.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(appText(item.label, activeAppLanguage), color = palette.ink) },
+                            trailingIcon = { if (category == item.id) Text("✓", color = palette.primary, fontWeight = FontWeight.Bold) },
+                            onClick = { category = item.id; filtersExpanded = false }
+                        )
+                    }
+                }
+            }
             IconButton(onClick = { refreshKey++ }, enabled = !loading) {
                 Icon(Icons.Filled.Refresh, contentDescription = appText("Refresh map", activeAppLanguage), tint = palette.primary)
-            }
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            discoveryCategories.forEach { item ->
-                FilterChip(
-                    selected = category == item.id,
-                    onClick = { category = item.id },
-                    label = { Text(appText(item.label, activeAppLanguage), fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = palette.lilac, selectedLabelColor = palette.primary)
-                )
             }
         }
         Row(
