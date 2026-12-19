@@ -912,6 +912,30 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json({ places, source: "OpenStreetMap contributors", center: { latitude, longitude }, radiusMeters: radius, updatedAt: now() }, 200, { "cache-control": "private, max-age=180" });
     } catch (cause) { console.warn("Discovery places lookup failed", cause); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
   }
+  if (path === "/api/discovery/checkins") {
+    const user = await authUser(request, env);
+    if (!user) return error("Sign in to use Discovery.", 401);
+    if (request.method === "GET") {
+      const lat = Number(url.searchParams.get("lat"));
+      const lon = Number(url.searchParams.get("lon"));
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) return error("Choose a valid map location.", 400);
+      const rows = await env.DB.prepare("SELECT place_id, place_name, category, latitude, longitude, COUNT(*) AS checkin_count, MAX(checked_at) AS last_checkin FROM discovery_checkins WHERE checked_at >= ? AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ? GROUP BY place_id, place_name, category, latitude, longitude ORDER BY checkin_count DESC LIMIT 100").bind(new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), Math.max(-90,lat-0.15), Math.min(90,lat+0.15), Math.max(-180,lon-0.15), Math.min(180,lon+0.15)).all<{place_id:string;place_name:string;category:string;latitude:number;longitude:number;checkin_count:number;last_checkin:string}>();
+      return json({ hotspots: rows.results ?? [], windowHours: 2 }, 200, { "cache-control": "no-store" });
+    }
+    if (request.method === "POST") {
+      const input = await body(request);
+      const placeId = typeof input?.placeId === "string" ? input.placeId.trim().slice(0,100) : "";
+      const placeName = typeof input?.placeName === "string" ? input.placeName.trim().slice(0,180) : "";
+      const category = typeof input?.category === "string" ? input.category.trim().slice(0,30) : "";
+      const latitude = Number(input?.latitude), longitude = Number(input?.longitude);
+      if (!placeId || !placeName || !["nightlife","food","games","activities"].includes(category) || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return error("Choose a valid mapped place to check in.", 400);
+      const checkedAt = now();
+      await env.DB.prepare("INSERT INTO discovery_checkins (id,user_id,place_id,place_name,category,latitude,longitude,checked_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(user_id,place_id) DO UPDATE SET place_name=excluded.place_name, category=excluded.category, latitude=excluded.latitude, longitude=excluded.longitude, checked_at=excluded.checked_at").bind(id(),user.id,placeId,placeName,category,latitude,longitude,checkedAt).run();
+      const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM discovery_checkins WHERE place_id = ? AND checked_at >= ?").bind(placeId,new Date(Date.now()-2*60*60*1000).toISOString()).first<{count:number}>();
+      return json({ checkedIn: true, placeId, checkinCount: count?.count ?? 1, windowHours: 2 }, 200, { "cache-control": "no-store" });
+    }
+    return error("Method not allowed.", 405);
+  }
   if (path === "/api/discovery/events") {
     const user = await authUser(request, env);
     if (!user) return error("Sign in to use Discovery.", 401);
