@@ -20,6 +20,9 @@ test("NativeBeta Discovery uses a real interactive OpenStreetMap map", () => {
   assert.match(map, /DiscoveryCategory\("games"/);
   assert.match(map, /DiscoveryCategory\("food"/);
   assert.match(map, /api\.discoveryPlaces\(/);
+  assert.match(map, /RequestMultiplePermissions\(\)/);
+  assert.match(map, /window\.setCenter/);
+  assert.match(map, /Use my location/);
   assert.match(api, /\/api\/discovery\/places\?/);
 });
 
@@ -30,6 +33,7 @@ test("Discovery places endpoint uses authenticated live OSM data and validates m
   assert.match(worker, /radiusRaw < 500 \|\| radiusRaw > 15000/);
   assert.match(worker, /allowedCategories/);
   assert.match(worker, /category === "hotspots"/);
+  assert.match(worker, /all\.findIndex\(candidate => candidate\.id === place\.id\)/);
   assert.match(worker, /"nightlife","food","games","activities"/);
   assert.match(worker, /if \(!user\) return error\("Sign in to use Discovery\.", 401\)/);
 });
