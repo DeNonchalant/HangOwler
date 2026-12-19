@@ -6581,6 +6581,9 @@ private fun ConversationDetail(
                                 )
                                 Surface(
                                     color = if (mine) Color.Transparent else LocalOwlPalette.current.surfaceAlt,
+                                    // A transparent surface has no matching content colour, so set it
+                                    // explicitly or un-coloured text would fall back to dark ink.
+                                    contentColor = if (mine) Color.White else LocalOwlPalette.current.ink,
                                     shape = bubbleShape,
                                     border = if (mine) null else androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
                                     modifier = Modifier.widthIn(max = 300.dp).clip(bubbleShape)
@@ -6764,7 +6767,7 @@ private fun ConversationDetail(
                                             Text(bubbleText, color = if (mine) Color.White else LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                         }
                                         if (message.optString("edited_at").isNotBlank()) {
-                                            Text(appText("Edited", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                            Text(appText("Edited", activeAppLanguage), color = if (mine) Color.White.copy(alpha = 0.75f) else LocalOwlPalette.current.muted, fontSize = 10.sp, modifier = Modifier.align(Alignment.End))
                                         }
                                         if (message.optString("pinned_at").isNotBlank()) {
                                             Text(appText("Pinned", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))

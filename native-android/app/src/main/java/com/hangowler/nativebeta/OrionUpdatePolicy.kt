@@ -1,6 +1,7 @@
 package com.hangowler.nativebeta
 
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -84,6 +85,22 @@ object OrionPolicy {
         is IOException -> "The download was interrupted. Try again."
         is IllegalStateException -> failure.message ?: "Could not update HangOwler."
         else -> "Could not update HangOwler."
+    }
+
+    /** Lower-case hex SHA-256 of a DER signing certificate. */
+    fun certificateFingerprint(certificate: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(certificate).joinToString("") { "%02x".format(it) }
+
+    /** First 8 hex characters, short enough to show in an error without cluttering it. */
+    fun shortFingerprint(certificate: ByteArray): String = certificateFingerprint(certificate).take(8)
+
+    /**
+     * True only when both sides produced at least one signer and the two sets of signing
+     * certificates are identical. An unreadable (empty) side never counts as a match.
+     */
+    fun signersMatch(installed: List<ByteArray>, archive: List<ByteArray>): Boolean {
+        if (installed.isEmpty() || archive.isEmpty()) return false
+        return installed.map(::certificateFingerprint).toSet() == archive.map(::certificateFingerprint).toSet()
     }
 
     fun isRetryable(failure: Throwable): Boolean = when (failure) {

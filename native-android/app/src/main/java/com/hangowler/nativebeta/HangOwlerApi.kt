@@ -982,7 +982,25 @@ class HangOwlerApi(
     }
 }
 
+/**
+ * Android's org.json turns a JSON null into the literal text "null" when read with optString, which
+ * showed up as "null" in chat bubbles and the chat list. Removing null values once, when a response is
+ * parsed, makes every optString/has check behave as if the field were simply absent.
+ */
+internal fun stripJsonNulls(value: Any?) {
+    when (value) {
+        is JSONObject -> {
+            val keys = mutableListOf<String>()
+            val iterator = value.keys()
+            while (iterator.hasNext()) keys.add(iterator.next())
+            for (key in keys) if (value.isNull(key)) value.remove(key) else stripJsonNulls(value.opt(key))
+        }
+        is org.json.JSONArray -> for (index in 0 until value.length()) stripJsonNulls(value.opt(index))
+    }
+}
+
 data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
+    init { stripJsonNulls(json) }
     val isSuccess: Boolean get() = status in 200..299
     val isUnauthorized: Boolean get() = status == 401
     val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true

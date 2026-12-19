@@ -305,19 +305,9 @@ object OrionUpdateEngine {
         if (context.packageName != "com.hangowler.beta") {
             throw SecurityException("This updater is only for com.hangowler.beta.")
         }
-        val flags = if (Build.VERSION.SDK_INT >= 28) {
-            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            android.content.pm.PackageManager.GET_SIGNATURES
-        }
         val manager = context.packageManager
-        val archive = if (Build.VERSION.SDK_INT >= 33) {
-            manager.getPackageArchiveInfo(apk.absolutePath, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            manager.getPackageArchiveInfo(apk.absolutePath, flags)
-        } ?: throw SecurityException("The downloaded file is not a valid Android APK.")
+        val archive = archiveInfo(manager, apk, signingCertificates = true)
+            ?: throw SecurityException("The downloaded file is not a valid Android APK.")
         if (archive.packageName != context.packageName) {
             throw SecurityException("The update APK belongs to a different Android app.")
         }
@@ -328,28 +318,53 @@ object OrionUpdateEngine {
         if (archiveVersion != release.versionCode) {
             throw SecurityException("The APK version does not match the Orion release manifest.")
         }
-        val installed = if (Build.VERSION.SDK_INT >= 33) {
-            manager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            manager.getPackageInfo(context.packageName, flags)
+        val installed = installedInfo(manager, context.packageName, signingCertificates = true)
+        // Android does not always return signing details for an archive when asked through the
+        // modern API, so retry through the legacy signatures API. An unreadable signer is still a
+        // hard failure: the update is never installed unless both signers were read and are equal.
+        var installedSigners = signerCertificates(installed)
+        if (installedSigners.isEmpty()) installedSigners = signerCertificates(installedInfo(manager, context.packageName, signingCertificates = false))
+        var archiveSigners = signerCertificates(archive)
+        if (archiveSigners.isEmpty()) archiveSigners = signerCertificates(archiveInfo(manager, apk, signingCertificates = false) ?: archive)
+        if (installedSigners.isEmpty()) {
+            throw SecurityException("This app's own signing certificate could not be read, so the update was not installed. Your installed app was not changed.")
         }
-        val installedSigners = if (Build.VERSION.SDK_INT >= 28) {
-            installed.signingInfo?.apkContentsSigners
-        } else {
-            @Suppress("DEPRECATION")
-            installed.signatures
-        } ?: emptyArray()
-        val archiveSigners = if (Build.VERSION.SDK_INT >= 28) {
-            archive.signingInfo?.apkContentsSigners
-        } else {
-            @Suppress("DEPRECATION")
-            archive.signatures
-        } ?: emptyArray()
-        if (installedSigners.isEmpty() || archiveSigners.isEmpty() ||
-            installedSigners.size != archiveSigners.size ||
-            installedSigners.any { current -> archiveSigners.none { candidate -> current.toByteArray().contentEquals(candidate.toByteArray()) } }) {
-            throw SecurityException("The update is signed with a different certificate. Your installed app was not changed.")
+        if (archiveSigners.isEmpty()) {
+            throw SecurityException("The downloaded update's signing certificate could not be read, so it was not installed. Your installed app was not changed.")
         }
+        if (!OrionPolicy.signersMatch(installedSigners, archiveSigners)) {
+            val have = installedSigners.joinToString(",") { OrionPolicy.shortFingerprint(it) }
+            val got = archiveSigners.joinToString(",") { OrionPolicy.shortFingerprint(it) }
+            throw SecurityException("The update is signed with a different certificate (installed $have, update $got). Your installed app was not changed.")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun archiveInfo(manager: android.content.pm.PackageManager, apk: File, signingCertificates: Boolean): android.content.pm.PackageInfo? {
+        val flags = if (signingCertificates && Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            else android.content.pm.PackageManager.GET_SIGNATURES
+        return if (Build.VERSION.SDK_INT >= 33) manager.getPackageArchiveInfo(apk.absolutePath, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+            else manager.getPackageArchiveInfo(apk.absolutePath, flags)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun installedInfo(manager: android.content.pm.PackageManager, packageName: String, signingCertificates: Boolean): android.content.pm.PackageInfo {
+        val flags = if (signingCertificates && Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            else android.content.pm.PackageManager.GET_SIGNATURES
+        return if (Build.VERSION.SDK_INT >= 33) manager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+            else manager.getPackageInfo(packageName, flags)
+    }
+
+    /** Current signing certificates from whichever API populated them (modern first, legacy second). */
+    @Suppress("DEPRECATION")
+    private fun signerCertificates(info: android.content.pm.PackageInfo): List<ByteArray> {
+        if (Build.VERSION.SDK_INT >= 28) {
+            val signing = info.signingInfo
+            val current = signing?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
+            if (current.isNotEmpty()) return current
+            val history = signing?.signingCertificateHistory?.map { it.toByteArray() }.orEmpty()
+            if (history.isNotEmpty()) return listOf(history.last())
+        }
+        return info.signatures?.map { it.toByteArray() }.orEmpty()
     }
 }
