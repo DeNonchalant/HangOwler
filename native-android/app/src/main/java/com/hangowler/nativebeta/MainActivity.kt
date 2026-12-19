@@ -2244,8 +2244,12 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation, onNewChat, showArchivedChats) { showArchivedChats = it }
                 }
             }
-            Destination.Discover -> DiscoverPanel(onOpenEvents = { selected = Destination.Events })
-            Destination.Events -> EventsPanel(api)
+            Destination.Discover -> DiscoverPanel()
+            Destination.Events -> FeatureEmptyPanel(
+                Icons.Filled.Event,
+                appText("Events are on their way", appLanguage),
+                appText("Meetups you can join and host will appear here once this feature is ready. Nothing is shown until it is real.", appLanguage)
+            )
             Destination.Groups -> ChannelsPanel(api, {})
             Destination.Calls -> when {
                 account == null && loading -> LoadingPanel(appText("Loading conversations", activeAppLanguage), appText("Your account is connected. Getting your chats…", activeAppLanguage))
@@ -5436,11 +5440,6 @@ private fun ConversationRow(
 }
 
 @Composable
-private fun DiscoverPanel() {
-    var filters by rememberSaveable { mutableStateOf(false) }
-    var map by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
-@Composable
 private fun DiscoverPanel(onOpenEvents: () -> Unit) {
     val context = LocalContext.current
     val palette = LocalOwlPalette.current
@@ -5661,7 +5660,10 @@ private fun EventsPanel(api: HangOwlerApi) {
         }
     }
 }
-, so handle the same authentication and username
+
+@Composable
+private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi, chats: ApiResult? = null, openSettings: () -> Unit = {}) {
+    // Profile is a first-class entry point, so handle the same authentication and username
     // gates as Chats and Calls instead of showing a generic "H" error state.
     if (account?.isUnauthorized == true) {
         NativeAuthPanel(api, refresh)
