@@ -831,7 +831,9 @@ class HangOwlerApi(
 
     suspend fun discoveryPlaces(latitude: Double, longitude: Double, radiusMeters: Int, category: String): ApiResult {
         val encodedCategory = java.net.URLEncoder.encode(category, "UTF-8")
-        return request("/api/discovery/places?lat=$latitude&lon=$longitude&radius=$radiusMeters&category=$encodedCategory")
+        // The Worker races several public Overpass servers for up to ~22 s before it answers or serves its cached
+        // copy, so the 15 s default gave up first on every cold lookup and the map showed no places.
+        return request("/api/discovery/places?lat=$latitude&lon=$longitude&radius=$radiusMeters&category=$encodedCategory", readTimeoutMs = 35_000)
     }
     suspend fun discoveryEvents(): ApiResult = request("/api/discovery/events")
     /** HangOwler Events platform. [whenFilter] is today, weekend, upcoming or all. */
@@ -954,10 +956,11 @@ class HangOwlerApi(
     private suspend fun request(
         path: String,
         method: String = "GET",
-        payload: JSONObject? = null
+        payload: JSONObject? = null,
+        readTimeoutMs: Int = 15_000
     ): ApiResult {
         val cookieUsedForFirstAttempt = sessionCookie
-        val firstAttempt = requestOnce(path, method, payload, cookieUsedForFirstAttempt)
+        val firstAttempt = requestOnce(path, method, payload, cookieUsedForFirstAttempt, readTimeoutMs)
         // Any authenticated API call can encounter the 30-day Worker session expiry.
         // Never attempt Firebase restoration for sign-in, logout, or legacy login requests.
         if (!firstAttempt.isUnauthorized ||
@@ -972,21 +975,22 @@ class HangOwlerApi(
             SessionVault.clear(appContext)
         }
         if (!restoreFirebaseSession()) return firstAttempt
-        return requestOnce(path, method, payload, sessionCookie)
+        return requestOnce(path, method, payload, sessionCookie, readTimeoutMs)
     }
 
     private suspend fun requestOnce(
         path: String,
         method: String,
         payload: JSONObject?,
-        cookieForRequest: String?
+        cookieForRequest: String?,
+        readTimeoutMs: Int = 15_000
     ): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = 15_000
-                readTimeout = 15_000
+                readTimeout = readTimeoutMs
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Origin", workerOrigin)

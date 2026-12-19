@@ -383,6 +383,31 @@ export interface EventRow {
 }
 export const EVENT_COLUMNS = "id,title,description,cover_image_url,starts_at,ends_at,time_label,venue,address,city,latitude,longitude,organizer_name,organizer_url,category,ticket_url,price_label,source_type,source_name,source_url,status,verification,verified_at,updated_at";
 
+/**
+ * Events created on the platform get UUIDs, but listings backfilled from the earlier Discovery tables keep the
+ * readable ids they already had (for example "event_wabunifu_3"). Every event route must accept both, otherwise
+ * opening, ticketing or moderating a backfilled event returns "route not found".
+ */
+export const EVENT_ID_PATTERN = "[A-Za-z0-9_-]{1,80}";
+/** Event path segments that are routes of their own and must never be read as an event id. */
+export const RESERVED_EVENT_SEGMENTS: ReadonlySet<string> = new Set(["sources", "sync"]);
+const UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+/** UUIDs are stored lower-case; readable legacy ids are stored exactly as written and must not be changed. */
+export function normalizeEventId(raw: string): string {
+  return UUID_PATTERN.test(raw) ? raw.toLowerCase() : raw;
+}
+
+/**
+ * What the app is told about an event's verification. The database keeps "unverified" until a moderator confirms an
+ * event with its organiser. A listing taken from a named public source (or a synced feed) is attributed, though not
+ * organiser-confirmed, so it is reported as "source_listed" and is never shown as verified. Anonymous community or
+ * organiser submissions stay "unverified".
+ */
+export function publicVerification(row: Pick<EventRow, "verification" | "source_type">): string {
+  if (row.verification === "unverified" && (row.source_type === "listing" || row.source_type === "feed")) return "source_listed";
+  return row.verification;
+}
+
 export function publicEvent(row: EventRow) {
   return {
     id: row.id, title: row.title, description: row.description, coverImageUrl: row.cover_image_url || null,
@@ -391,7 +416,7 @@ export function publicEvent(row: EventRow) {
     location: row.latitude !== null && row.longitude !== null ? { latitude: row.latitude, longitude: row.longitude } : null,
     organizer: { name: row.organizer_name || row.source_name || null, url: row.organizer_url || null },
     category: row.category, ticket: { url: row.ticket_url || null, priceLabel: row.price_label || null },
-    status: row.status, verification: row.verification, verifiedAt: row.verified_at,
+    status: row.status, verification: publicVerification(row), verifiedAt: row.verified_at,
     source: { type: row.source_type, name: row.source_name || null, url: row.source_url || null },
     updatedAt: row.updated_at
   };

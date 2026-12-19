@@ -3,7 +3,7 @@ import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachme
 import { reserveAttachmentUpload, releaseAttachmentReservation, commitAttachmentReservation, accountDeletedAttachment, consumeAttachmentClassAOperation, consumeAttachmentClassBOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
 import { APP_STORAGE_CAP_BYTES, planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
-import { EVENT_COLUMNS, EVENT_CATEGORIES, publicEvent, eventFingerprint, eventWindow, runScheduledEventSync, safeHttpsUrl, sameEvent, syncEventSource, validateSubmission, type EventRow, type EventSourceRow, type EventWhen } from "./events.ts";
+import { EVENT_COLUMNS, EVENT_CATEGORIES, EVENT_ID_PATTERN, RESERVED_EVENT_SEGMENTS, normalizeEventId, publicEvent, eventFingerprint, eventWindow, runScheduledEventSync, safeHttpsUrl, sameEvent, syncEventSource, validateSubmission, type EventRow, type EventSourceRow, type EventWhen } from "./events.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, tokenSessionId, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
@@ -869,7 +869,9 @@ async function route(request: Request, env: Env): Promise<Response> {
       const supplied = request.headers.get("x-events-admin-token") || "";
       return supplied && safeEqual(supplied, env.EVENTS_ADMIN_TOKEN) ? null : error("Moderator access required.", 403);
     };
-    const adminPath = path === "/api/events/sources" || path === "/api/events/sync" || /^\/api\/events\/[a-f0-9-]{36}\/(verify|status)$/i.test(path);
+    // Event ids are UUIDs for platform events and readable ids (event_*) for listings backfilled from Discovery.
+    const eventIdRoute = (suffix: string) => new RegExp("^/api/events/(" + EVENT_ID_PATTERN + ")" + suffix + "$", "i");
+    const adminPath = path === "/api/events/sources" || path === "/api/events/sync" || eventIdRoute("/(?:verify|status)").test(path);
     let eventUser: UserRow | null = null;
     if (!adminPath) { eventUser = await authUser(request, env); if (!eventUser) return error("Sign in to use Events.", 401); }
     if (request.method === "GET" && path === "/api/events") {
@@ -893,9 +895,9 @@ async function route(request: Request, env: Env): Promise<Response> {
       const rows = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE " + where.join(" AND ") + " ORDER BY starts_at ASC LIMIT ?").bind(...params, limit).all<EventRow>();
       return json({ events: (rows.results ?? []).map(publicEvent), filters: { when, category: categoryRaw, city: city || null, verification }, generatedAt: nowIso }, 200, { "cache-control": "private, max-age=60" });
     }
-    const eventTicketsMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})\/tickets$/i);
-    if (request.method === "GET" && eventTicketsMatch) {
-      const eventId = eventTicketsMatch[1].toLowerCase();
+    const eventTicketsMatch = path.match(eventIdRoute("/tickets"));
+    if (request.method === "GET" && eventTicketsMatch && !RESERVED_EVENT_SEGMENTS.has(eventTicketsMatch[1])) {
+      const eventId = normalizeEventId(eventTicketsMatch[1]);
       const event = await env.DB.prepare("SELECT id,starts_at,status,verification FROM events WHERE id = ?").bind(eventId).first<{id:string;starts_at:string;status:string;verification:string}>();
       if (!event || event.status === "removed" || event.status === "cancelled" || event.verification === "rejected") return error("This event is not available for booking.", 404);
       const rows = await env.DB.prepare("SELECT id,name,description,currency,unit_amount,quantity_total,quantity_reserved,sales_start_at,sales_end_at,status FROM event_ticket_types WHERE event_id = ? AND status IN ('on_sale','sold_out') ORDER BY unit_amount ASC").bind(eventId).all<{
@@ -917,9 +919,9 @@ async function route(request: Request, env: Env): Promise<Response> {
       ).bind(eventUser!.id).all<Record<string, unknown>>();
       return json({ bookings: rows.results ?? [] }, 200, { "cache-control": "no-store" });
     }
-    const eventMatch = path.match(/^\/api\/events\/([a-f0-9-]{36})$/i);
-    if (request.method === "GET" && eventMatch) {
-      const row = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ? AND status != 'removed' AND verification != 'rejected'").bind(eventMatch[1].toLowerCase()).first<EventRow>();
+    const eventMatch = path.match(eventIdRoute(""));
+    if (request.method === "GET" && eventMatch && !RESERVED_EVENT_SEGMENTS.has(eventMatch[1])) {
+      const row = await env.DB.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ? AND status != 'removed' AND verification != 'rejected'").bind(normalizeEventId(eventMatch[1])).first<EventRow>();
       if (!row) return error("This event is no longer listed. It may have been removed by the organiser.", 404);
       return json({ event: publicEvent(row) }, 200, { "cache-control": "private, max-age=60" });
     }
@@ -965,7 +967,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       for (const source of rows.results ?? []) { const result = await syncEventSource(env.DB, source, (target, init) => fetch(target, init), Date.now()); results.push({ source: source.name, ok: result.ok, message: result.message, count: result.count ?? 0, outcome: result.outcome ?? null }); }
       return json({ results }, 200, { "cache-control": "no-store" });
     }
-    const moderation = path.match(/^\/api\/events\/([a-f0-9-]{36})\/(verify|status)$/i);
+    const moderation = path.match(eventIdRoute("/(verify|status)"));
     if (request.method === "POST" && moderation) {
       const denied = eventAdmin(); if (denied) return denied;
       const input = await body(request);
@@ -973,12 +975,12 @@ async function route(request: Request, env: Env): Promise<Response> {
         const verification = input?.verification;
         if (verification !== "verified" && verification !== "unverified" && verification !== "rejected") return error("Choose verified, unverified or rejected.", 400);
         const stamp = now();
-        const changed = await env.DB.prepare("UPDATE events SET verification=?, verified_at=?, updated_at=? WHERE id=?").bind(verification, verification === "verified" ? stamp : null, stamp, moderation[1].toLowerCase()).run();
+        const changed = await env.DB.prepare("UPDATE events SET verification=?, verified_at=?, updated_at=? WHERE id=?").bind(verification, verification === "verified" ? stamp : null, stamp, normalizeEventId(moderation[1])).run();
         return json({ updated: (changed.meta?.changes ?? 0) > 0 }, 200, { "cache-control": "no-store" });
       }
       const status = input?.status;
       if (!["scheduled","postponed","cancelled","completed","removed"].includes(String(status))) return error("Choose a valid event status.", 400);
-      const changed = await env.DB.prepare("UPDATE events SET status=?, updated_at=? WHERE id=?").bind(status, now(), moderation[1].toLowerCase()).run();
+      const changed = await env.DB.prepare("UPDATE events SET status=?, updated_at=? WHERE id=?").bind(status, now(), normalizeEventId(moderation[1])).run();
       return json({ updated: (changed.meta?.changes ?? 0) > 0 }, 200, { "cache-control": "no-store" });
     }
     return error("Events route not found.", 404);

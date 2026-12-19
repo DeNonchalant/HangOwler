@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.view.MotionEvent
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.launch
@@ -98,7 +99,8 @@ function useNextTileSource(){
  tileSourceIndex++;
  if(tileSourceIndex>=tileSources.length){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';return;}
  const source=tileSources[tileSourceIndex];let tileFailures=0,successfulTiles=0;
- activeTileLayer=L.tileLayer(source.url,{maxZoom:19,attribution:source.attribution,crossOrigin:true}).addTo(map);
+ // No crossOrigin: tiles are only displayed, never read back, and requiring CORS headers makes servers that omit them fail outright.
+ activeTileLayer=L.tileLayer(source.url,{maxZoom:19,attribution:source.attribution}).addTo(map);
  activeTileLayer.on('tileload',function(){successfulTiles++;if(successfulTiles>0){const notice=document.getElementById('tileNotice');if(notice)notice.style.display='none';}});
  activeTileLayer.on('tileerror',function(){tileFailures++;if(tileFailures>=3&&successfulTiles===0){if(tileSourceIndex<tileSources.length-1)useNextTileSource();else{const notice=document.getElementById('tileNotice');if(notice)notice.style.display='block';}}});
 }
@@ -109,15 +111,21 @@ let discoveryEvents=[];
 let discoveryHotspots=[];
 let discoveryPlaces=[];
 let selectedCategory='all';
-window.setHotspots=function(raw){try{discoveryHotspots=JSON.parse(raw)||[]}catch(e){discoveryHotspots=[];}};
-window.setEvents=function(raw){try{discoveryEvents=JSON.parse(raw)||[]}catch(e){discoveryEvents=[];} };
+// The app pushes its full state on every Compose update. Ignore pushes that change nothing, so the map does not
+// snap back to the centre, rebuild its pins or close the popup the person is reading each time data refreshes.
+let lastPlacesRaw=null,lastEventsRaw=null,lastHotspotsRaw=null,lastCenterKey='$latitude,$longitude',openPlaceId=null,rendering=false;
+map.on('popupclose',function(){if(!rendering)openPlaceId=null;});
+window.setHotspots=function(raw){if(raw===lastHotspotsRaw)return;lastHotspotsRaw=raw;try{discoveryHotspots=JSON.parse(raw)||[]}catch(e){discoveryHotspots=[];}window.renderPlaces();};
+window.setEvents=function(raw){if(raw===lastEventsRaw)return;lastEventsRaw=raw;try{discoveryEvents=JSON.parse(raw)||[]}catch(e){discoveryEvents=[];}window.renderPlaces();};
 const colors={events:'#6D4AFF',nightlife:'#D94685',beaches:'#0D9FC2',cinema:'#7656C9',games:'#E08B26',food:'#299B70',activities:'#6373A6'};
 const symbols={events:'★',nightlife:'♫',beaches:'≈',cinema:'▶',games:'◆',food:'☕',activities:'●'};
 function safe(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-window.setCenter=function(lat,lon){map.setView([lat,lon],15,{animate:true});};
-window.setCategory=function(value){selectedCategory=value||'all';window.renderPlaces();};
-window.setPlaces=function(raw){try{discoveryPlaces=JSON.parse(raw)||[]}catch(e){discoveryPlaces=[];}window.renderPlaces();};
+window.setCenter=function(lat,lon){const key=lat+','+lon;if(key===lastCenterKey)return;lastCenterKey=key;map.setView([lat,lon],15,{animate:true});};
+window.setCategory=function(value){const next=value||'all';if(next===selectedCategory)return;selectedCategory=next;window.renderPlaces();};
+window.setPlaces=function(raw){if(raw===lastPlacesRaw)return;lastPlacesRaw=raw;try{discoveryPlaces=JSON.parse(raw)||[]}catch(e){discoveryPlaces=[];}window.renderPlaces();};
 window.renderPlaces=function(){
+ rendering=true;
+ let reopenMarker=null;
  layer.clearLayers();
  const list=discoveryPlaces.filter(p=>selectedCategory==='all'||(selectedCategory==='hotspots'?['nightlife','food','games','activities'].includes(p.category):p.category===selectedCategory));
  list.forEach(p=>{
@@ -134,8 +142,11 @@ window.renderPlaces=function(){
   const website=p.website&&/^https?:\/\//i.test(p.website)?'<a target="_blank" rel="noopener" href="'+safe(p.website)+'">Website ↗</a>':'';
   const directions='<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.latitude+','+p.longitude+'">Directions ↗</a>';
   marker.bindPopup('<div class="name">'+safe(p.name)+'</div>'+activityInfo+eventInfo+addr+hours+website+(website?' · ':'')+directions+checkin);
-  marker.on('popupopen',function(){const btn=document.querySelector('.leaflet-popup .checkin');if(btn)btn.onclick=()=>{if(window.HangOwler)window.HangOwler.checkIn(p.id,p.name,p.category,p.latitude,p.longitude);};});
+  marker.on('popupopen',function(){openPlaceId=p.id;const btn=document.querySelector('.leaflet-popup .checkin');if(btn)btn.onclick=()=>{if(window.HangOwler)window.HangOwler.checkIn(p.id,p.name,p.category,p.latitude,p.longitude);};});
+  if(openPlaceId&&p.id===openPlaceId)reopenMarker=marker;
  });
+ rendering=false;
+ if(reopenMarker)reopenMarker.openPopup();else openPlaceId=null;
 };
 }
 </script></body></html>
@@ -228,15 +239,8 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 val eventsRequest = async { runCatching { api.discoveryEvents() } }
                 val hotspotsRequest = async { runCatching { api.discoveryHotspots(center.first, center.second) } }
 
-                val placesOutcome = placesRequest.await()
-                val placesResult = placesOutcome.getOrNull()
-                if (placesResult?.isSuccess == true) {
-                    places = placesResult.json?.optJSONArray("places")?.toString() ?: "[]"
-                } else {
-                    error = placesResult?.errorMessage ?: placesOutcome.exceptionOrNull()?.message ?: "Could not load nearby places."
-                    // Keep the last successful map visible during temporary upstream failures.
-                }
-
+                // Apply the fast sources first. Places can take many seconds when the public Overpass servers are
+                // busy, and the event and hotspot cards must not sit on "unavailable" while they wait for it.
                 val eventsOutcome = eventsRequest.await()
                 val eventsResult = eventsOutcome.getOrNull()
                 if (eventsResult?.isSuccess == true) {
@@ -251,6 +255,15 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     hotspotCounts = hotspotsResult.json?.optJSONArray("hotspots")?.toString() ?: "[]"
                 } else {
                     hotspotsError = hotspotsResult?.errorMessage ?: hotspotsOutcome.exceptionOrNull()?.message ?: "Hotspot activity is temporarily unavailable."
+                }
+
+                val placesOutcome = placesRequest.await()
+                val placesResult = placesOutcome.getOrNull()
+                if (placesResult?.isSuccess == true) {
+                    places = placesResult.json?.optJSONArray("places")?.toString() ?: "[]"
+                } else {
+                    error = placesResult?.errorMessage ?: placesOutcome.exceptionOrNull()?.message ?: "Could not load nearby places."
+                    // Keep the last successful map visible during temporary upstream failures.
                 }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -373,6 +386,16 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
                         addJavascriptInterface(mapBridge, "HangOwler")
+                        // The map sits inside a vertically scrolling page. Without this the page scroll takes over
+                        // every vertical drag and the map can only be panned sideways. While a finger is on the map
+                        // the map keeps the gesture; the page still scrolls from anywhere outside it.
+                        setOnTouchListener { touched, event ->
+                            when (event.actionMasked) {
+                                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> touched.parent?.requestDisallowInterceptTouchEvent(true)
+                                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touched.parent?.requestDisallowInterceptTouchEvent(false)
+                            }
+                            false
+                        }
                         webViewClient = object : WebViewClient() {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 mapReady = true

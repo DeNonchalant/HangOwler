@@ -6081,13 +6081,22 @@ private fun EventsPanel(api: HangOwlerApi) {
         // Re-read the event so its status and details are current; a removed event is reported, not shown stale.
         val current = selectedEvent ?: return@LaunchedEffect
         if (!current.optBoolean("platform", false)) return@LaunchedEffect
+        val currentId = current.optString("id")
         val fresh = runCatching { api.eventDetail(current.optString("id")) }.getOrNull() ?: return@LaunchedEffect
         if (fresh.isSuccess) {
             fresh.json?.optJSONObject("event")?.let { selectedEvent = legacyEventShape(it) }
         } else if (fresh.status == 404) {
-            selectedEvent = null
-            notice = appText("This event is no longer listed.", activeAppLanguage)
+            // A 404 from the detail lookup alone must not slam the sheet shut: the person just opened this event
+            // from the list. Refresh the list and only close the sheet when the event has really left it. If the
+            // refresh itself failed (offline, server error) keep showing the event they opened.
             loadEvents()
+            val refreshed = result?.takeIf { it.isSuccess }?.json?.optJSONArray("events")
+            val stillListed = refreshed == null ||
+                (0 until refreshed.length()).any { refreshed.optJSONObject(it)?.optString("id") == currentId }
+            if (!stillListed && selectedEvent?.optString("id") == currentId) {
+                selectedEvent = null
+                notice = appText("This event is no longer listed.", activeAppLanguage)
+            }
         }
     }
     val events = remember(result?.raw, usingPlatform) {

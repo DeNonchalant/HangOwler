@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
   classifyCategory, eventWindow, expireFinishedEvents, parseIcs, parseIcsDate, parseJsonFeed, runScheduledEventSync,
-  safeHttpsUrl, sameEvent, syncEventSource, validateSubmission, publicEvent, EVENT_COLUMNS,
+  safeHttpsUrl, sameEvent, syncEventSource, validateSubmission, publicEvent, publicVerification, normalizeEventId,
+  EVENT_COLUMNS, EVENT_ID_PATTERN, RESERVED_EVENT_SEGMENTS,
   type EventDb, type EventRow, type EventSourceRow, type FetchLike
 } from "../worker/events.ts";
 
@@ -185,9 +186,61 @@ test("migration backfills existing listings as unverified, and the public shape 
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM events WHERE verification='verified'").get() as { n: number }).n, 0);
   const row = db.prepare(`SELECT ${EVENT_COLUMNS} FROM events LIMIT 1`).get() as unknown as EventRow;
   const shaped = publicEvent(row);
-  assert.equal(shaped.verification, "unverified");
+  assert.notEqual(shaped.verification, "verified", "nothing is reported verified without a moderator action");
   assert.equal(shaped.coverImageUrl, null, "no cover image is invented");
   assert.equal(shaped.location, null, "no map pin is invented");
+});
+
+test("attributed public listings are reported as source_listed, never verified, while the database stays unverified", () => {
+  const db = migrated();
+  const listing = db.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE source_type='listing' LIMIT 1`).get() as unknown as EventRow;
+  assert.ok(listing, "the migration backfills attributed public listings");
+  assert.equal(listing.verification, "unverified", "the stored state is only changed by a moderator");
+  assert.equal(publicEvent(listing).verification, "source_listed");
+  assert.equal(publicVerification({ verification: "unverified", source_type: "feed" }), "source_listed");
+  // Anonymous submissions are not attributed to any source, so they stay plainly unverified.
+  assert.equal(publicVerification({ verification: "unverified", source_type: "community" }), "unverified");
+  assert.equal(publicVerification({ verification: "unverified", source_type: "organizer" }), "unverified");
+  // A moderator decision always wins over the source label.
+  assert.equal(publicVerification({ verification: "verified", source_type: "listing" }), "verified");
+  assert.equal(publicVerification({ verification: "rejected", source_type: "listing" }), "rejected");
+});
+
+test("backfilled events keep readable ids, and every event route accepts them (opening one must not 404)", () => {
+  const db = migrated();
+  const listing = db.prepare("SELECT id FROM events WHERE source_type='listing' LIMIT 1").get() as { id: string };
+  assert.ok(!/^[a-f0-9-]{36}$/i.test(listing.id), "backfilled listings do not have UUID ids: " + listing.id);
+  const route = (suffix: string) => new RegExp("^/api/events/(" + EVENT_ID_PATTERN + ")" + suffix + "$", "i");
+  const uuid = "3f2b8c1e-9d44-4a77-8f10-2c5e7a9b1d00";
+  for (const id of [listing.id, "event_mama_day_out", uuid]) {
+    assert.ok(route("").test("/api/events/" + id), "detail route accepts " + id);
+    assert.ok(route("/tickets").test("/api/events/" + id + "/tickets"), "tickets route accepts " + id);
+    assert.ok(route("/(verify|status)").test("/api/events/" + id + "/verify"), "moderation route accepts " + id);
+  }
+  for (const bad of ["a/b", "x".repeat(81), "event id", "event%20id", ".."]) {
+    assert.ok(!route("").test("/api/events/" + bad), "detail route rejects " + bad);
+  }
+  assert.equal(normalizeEventId(uuid.toUpperCase()), uuid, "UUIDs are stored lower-case");
+  assert.equal(normalizeEventId("event_wabunifu_3"), "event_wabunifu_3", "readable ids are never altered");
+  assert.ok(RESERVED_EVENT_SEGMENTS.has("sources") && RESERVED_EVENT_SEGMENTS.has("sync"));
+  // The real lookup the detail route performs finds a backfilled event by its readable id.
+  const found = db.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ? AND status != 'removed' AND verification != 'rejected'").get(normalizeEventId(listing.id)) as unknown as EventRow | undefined;
+  assert.ok(found, "the detail query returns the backfilled event");
+  assert.equal(publicEvent(found!).id, listing.id);
+  // And a moderator can verify it, after which it is reported as verified.
+  db.prepare("UPDATE events SET verification='verified', verified_at='2026-12-20T00:00:00Z' WHERE id = ?").run(normalizeEventId(listing.id));
+  const verified = db.prepare("SELECT " + EVENT_COLUMNS + " FROM events WHERE id = ?").get(listing.id) as unknown as EventRow;
+  assert.equal(publicEvent(verified).verification, "verified");
+});
+
+test("Worker event routes resolve ids through the shared pattern and keep the reserved routes reachable", () => {
+  assert.match(worker, /EVENT_ID_PATTERN/);
+  assert.match(worker, /eventIdRoute\("\/tickets"\)/);
+  assert.match(worker, /eventIdRoute\(""\)/);
+  assert.match(worker, /eventIdRoute\("\/\(verify\|status\)"\)/);
+  assert.match(worker, /RESERVED_EVENT_SEGMENTS\.has\(eventMatch\[1\]\)/);
+  assert.doesNotMatch(worker, /\/\^\\\/api\\\/events\\\/\(\[a-f0-9-\]\{36\}\)/, "no event route is limited to UUID ids any more");
+  assert.doesNotMatch(worker, /moderation\[1\]\.toLowerCase\(\)/, "legacy ids are not lower-cased");
 });
 
 test("Worker exposes the events API, moderation guard and cron sync", () => {
@@ -209,6 +262,13 @@ test("Android Events screen uses the platform API, falls back safely and exposes
   assert.match(main, /platform\.status == 404 \|\| platform\.status == 405/);
   assert.match(main, /api\.eventDetail\(current\.optString\("id"\)\)/);
   assert.match(main, /This event is no longer listed\./);
+  // Opening an event must never close it just because the detail lookup 404s: the list decides whether it is gone.
+  const detailEffect = main.slice(main.indexOf("val currentId = current.optString(\"id\")"), main.indexOf("val events = remember(result?.raw, usingPlatform)"));
+  assert.ok(detailEffect.length > 0, "detail refresh effect found");
+  assert.match(detailEffect, /else if \(fresh\.status == 404\) \{\s*\/\/[^\n]*\n[^]*loadEvents\(\)/);
+  assert.match(detailEffect, /val stillListed = refreshed == null \|\|/);
+  assert.match(detailEffect, /if \(!stillListed && selectedEvent\?\.optString\("id"\) == currentId\)/);
+  assert.doesNotMatch(detailEffect, /\} else if \(fresh\.status == 404\) \{\s*selectedEvent = null/, "a bare 404 no longer dismisses the sheet");
   assert.match(main, /fun shareEvent\(event: JSONObject\)/);
   assert.match(main, /fun openEventOnMap\(event: JSONObject\)/);
   assert.match(main, /"weekend" to "This weekend"/);
