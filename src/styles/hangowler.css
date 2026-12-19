@@ -5060,3 +5060,124 @@ html { scroll-behavior: smooth; }
     transform: none !important;
   }
 }
+
+
+/* NativeBeta follow-through: target the actual mounted HangOwler screens and menus. */
+.hangowler-main > .chats-screen,
+.hangowler-main > .discovery-screen,
+.hangowler-main > .calls-screen,
+.hangowler-main > .contacts-screen,
+.hangowler-main > .settings-screen,
+.hangowler-main > .profile-screen,
+.hangowler-chat-room {
+  transform-origin: 50% 12%;
+  backface-visibility: hidden;
+}
+.hangowler-main .chats-top-redesign,
+.hangowler-main .discovery-heading,
+.hangowler-main .calls-heading-redesign,
+.hangowler-main .contacts-top,
+.hangowler-main .settings-heading,
+.hangowler-main .profile-top-redesign {
+  animation: ho-header-enter 260ms var(--ho-motion-ease) both;
+}
+@keyframes ho-header-enter {
+  from { opacity: 0; transform: translate3d(0, -5px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.hangowler-main .thread-list > li,
+.hangowler-main .calls-people > li,
+.hangowler-main .discovery-event-list > .discovery-event-card,
+.hangowler-main .settings-menu-list > .settings-menu-row {
+  animation: ho-row-enter 240ms var(--ho-motion-ease) both;
+}
+.hangowler-main .thread-list > li:nth-child(2),
+.hangowler-main .calls-people > li:nth-child(2),
+.hangowler-main .discovery-event-list > .discovery-event-card:nth-child(2),
+.hangowler-main .settings-menu-list > .settings-menu-row:nth-child(2) { animation-delay: 25ms; }
+.hangowler-main .thread-list > li:nth-child(3),
+.hangowler-main .calls-people > li:nth-child(3),
+.hangowler-main .discovery-event-list > .discovery-event-card:nth-child(3),
+.hangowler-main .settings-menu-list > .settings-menu-row:nth-child(3) { animation-delay: 45ms; }
+.hangowler-main .thread-list > li:nth-child(4),
+.hangowler-main .calls-people > li:nth-child(4),
+.hangowler-main .discovery-event-list > .discovery-event-card:nth-child(4),
+.hangowler-main .settings-menu-list > .settings-menu-row:nth-child(4) { animation-delay: 65ms; }
+@keyframes ho-row-enter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.hangowler-main .nav-tab {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hangowler-main .nav-tab::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px 10px;
+  border-radius: 14px;
+  background: var(--app-accent, #8b5cf6);
+  opacity: 0;
+  transform: scale(.88);
+  transition: opacity 190ms var(--ho-motion-ease), transform 220ms var(--ho-motion-ease);
+}
+.hangowler-main .nav-tab.active::before {
+  opacity: .12;
+  transform: scale(1);
+}
+.hangowler-main .nav-tab .nav-icon {
+  display: inline-grid;
+  transition: transform 190ms var(--ho-motion-ease);
+}
+.hangowler-main .nav-tab.active .nav-icon {
+  transform: translateY(-1px) scale(1.06);
+}
+.hangowler-chat-room .chat-dropdown,
+.hangowler-main .settings-menu-list,
+.hangowler-main .discovery-submit-card,
+.hangowler-main .group-invites-panel,
+.hangowler-main .channels-hub {
+  animation: ho-panel-enter 190ms var(--ho-motion-ease) both;
+  transform-origin: top center;
+}
+@keyframes ho-panel-enter {
+  from { opacity: 0; transform: translate3d(0, -4px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.hangowler-main .chat-search-redesign input,
+.hangowler-main .discovery-search input,
+.hangowler-main input,
+.hangowler-main textarea {
+  transition: border-color 180ms var(--ho-motion-ease), box-shadow 180ms var(--ho-motion-ease), background-color 180ms var(--ho-motion-ease);
+}
+.hangowler-main input:focus,
+.hangowler-main textarea:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent, #8b5cf6) 18%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hangowler-main .chats-top-redesign,
+  .hangowler-main .discovery-heading,
+  .hangowler-main .calls-heading-redesign,
+  .hangowler-main .contacts-top,
+  .hangowler-main .settings-heading,
+  .hangowler-main .profile-top-redesign,
+  .hangowler-main .thread-list > li,
+  .hangowler-main .calls-people > li,
+  .hangowler-main .discovery-event-list > .discovery-event-card,
+  .hangowler-main .settings-menu-list > .settings-menu-row,
+  .hangowler-chat-room .chat-dropdown,
+  .hangowler-main .settings-menu-list,
+  .hangowler-main .discovery-submit-card,
+  .hangowler-main .group-invites-panel,
+  .hangowler-main .channels-hub {
+    animation: none !important;
+  }
+  .hangowler-main .nav-tab::before,
+  .hangowler-main .nav-tab .nav-icon,
+  .hangowler-main input,
+  .hangowler-main textarea {
+    transition: none !important;
+  }
+}
