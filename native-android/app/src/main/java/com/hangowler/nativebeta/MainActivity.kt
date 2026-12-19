@@ -77,6 +77,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive as MenuArchive
+import androidx.compose.material.icons.outlined.Chat as MenuChats
 import androidx.compose.material.icons.outlined.ChatBubbleOutline as NavChatOutlined
 import androidx.compose.material.icons.outlined.Explore as NavExploreOutlined
 import androidx.compose.material.icons.outlined.Event as NavEventOutlined
@@ -2162,6 +2164,7 @@ private fun NativePage(
     ) {
         val pageTitle = destination.label
         var headerMenuExpanded by remember { mutableStateOf(false) }
+        var showArchivedChats by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = if (destination.parent != null) 8.dp else 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -2203,6 +2206,11 @@ private fun NativePage(
                             onClick = { headerMenuExpanded = false; navigate(Destination.Contacts) }
                         )
                         DropdownMenuItem(
+                            text = { Text(appText(if (showArchivedChats) "Chats" else "Archived", appLanguage)) },
+                            leadingIcon = { Icon(if (showArchivedChats) Icons.Outlined.MenuChats else Icons.Outlined.MenuArchive, contentDescription = null) },
+                            onClick = { headerMenuExpanded = false; showArchivedChats = !showArchivedChats }
+                        )
+                        DropdownMenuItem(
                             text = { Text(appText("Refresh", appLanguage)) },
                             leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
                             enabled = !loading,
@@ -2233,7 +2241,7 @@ private fun NativePage(
                     chats == null && loading -> LoadingPanel(appText("Loading conversations", activeAppLanguage), appText("Your account is connected. Getting your chats…", activeAppLanguage))
                     chats == null -> ErrorPanel(appText("Chats aren’t ready", activeAppLanguage), loadError ?: appText("We couldn’t retrieve your conversations.", activeAppLanguage), refresh)
                     !chats.isSuccess -> ErrorPanel(appText("Chats unavailable", activeAppLanguage), localizedApiError(chats, activeAppLanguage), refresh)
-                    else -> ConversationList(chats, api, openConversation, onNewChat)
+                    else -> ConversationList(chats, api, openConversation, onNewChat, showArchivedChats) { showArchivedChats = it }
                 }
             }
             Destination.Discover -> DiscoverPanel()
@@ -5023,14 +5031,16 @@ private fun SettingsPanel(
 }
 
 @Composable
-private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit, onNewChat: () -> Unit) {
+private fun ConversationList(
+    result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit, onNewChat: () -> Unit,
+    showArchived: Boolean, onShowArchivedChange: (Boolean) -> Unit
+) {
     val list = result?.json?.optJSONArray("conversations")
     val scope = rememberCoroutineScope()
     var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
     var preferencesLoaded by remember { mutableStateOf(false) }
     var preferenceError by remember { mutableStateOf<String?>(null) }
     var preferenceReload by remember { mutableIntStateOf(0) }
-    var showArchived by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var folderDialogConversation by remember { mutableStateOf<String?>(null) }
@@ -5062,6 +5072,13 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeUnless { name -> name.isBlank() || name == "null" } }.distinct().sorted() }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
+    // Switching between Chats and Archived (from the header menu) always starts from a clean view.
+    LaunchedEffect(showArchived) {
+        query = ""
+        filter = "All"
+        favoritesOnly = false
+        selectedFolder = null
+    }
     val visible = remember(conversations, query, filter, preferences, showArchived, favoritesOnly, selectedFolder) {
         conversations.filter { item ->
             val id = item.optString("id")
@@ -5149,7 +5166,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     Text("${visible.size} archived conversations", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 TextButton(onClick = {
-                    showArchived = false
+                    onShowArchivedChange(false)
                     query = ""
                     filter = "All"
                     favoritesOnly = false
@@ -5165,15 +5182,6 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 Text(appText(if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
                     modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
-                TextButton(onClick = {
-                    showArchived = true
-                    query = ""
-                    filter = "All"
-                    favoritesOnly = false
-                    selectedFolder = null
-                }) {
-                    Text(appText("Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
-                }
             }
         }
         if (!showArchived && query.isBlank() && filter == "All" && !favoritesOnly && selectedFolder == null && recentPeople.isNotEmpty()) {
