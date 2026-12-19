@@ -98,7 +98,6 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     val context = LocalContext.current
     val palette = LocalOwlPalette.current
     var center by remember(context) { mutableStateOf(discoveryMapCenter(context)) }
-    var mapWebView by remember { mutableStateOf<WebView?>(null) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
