@@ -829,6 +829,14 @@ class HangOwlerApi(
             .put("isGroup", isGroup)
             .put("maxParticipants", 250))
 
+    suspend fun discoveryEvents(): ApiResult = request("/api/discovery/events")
+    suspend fun shareDiscoveryEvent(title: String, venue: String, startsAt: String, ticketUrl: String): ApiResult =
+        request("/api/discovery/events", "POST", JSONObject()
+            .put("title", title.trim())
+            .put("venue", venue.trim())
+            .put("startsAt", startsAt)
+            .put("ticketUrl", ticketUrl.trim()))
+
     suspend fun channels(): ApiResult = request("/api/channels")
     suspend fun createChannel(title: String, username: String, description: String = "", isPublic: Boolean = true): ApiResult =
         request("/api/channels", "POST", JSONObject().put("title", title).put("username", username)

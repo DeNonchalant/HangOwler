@@ -2244,12 +2244,8 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation, onNewChat, showArchivedChats) { showArchivedChats = it }
                 }
             }
-            Destination.Discover -> DiscoverPanel()
-            Destination.Events -> FeatureEmptyPanel(
-                Icons.Filled.Event,
-                appText("Events are on their way", appLanguage),
-                appText("Meetups you can join and host will appear here once this feature is ready. Nothing is shown until it is real.", appLanguage)
-            )
+            Destination.Discover -> DiscoverPanel(onOpenEvents = { selected = Destination.Events })
+            Destination.Events -> EventsPanel(api)
             Destination.Groups -> ChannelsPanel(api, {})
             Destination.Calls -> when {
                 account == null && loading -> LoadingPanel(appText("Loading conversations", activeAppLanguage), appText("Your account is connected. Getting your chats…", activeAppLanguage))
@@ -5444,126 +5440,225 @@ private fun DiscoverPanel() {
     var filters by rememberSaveable { mutableStateOf(false) }
     var map by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("All") }
-    var vibe by rememberSaveable { mutableStateOf("Chill") }
-    var noise by rememberSaveable { mutableStateOf("Moderate") }
-    var hours by rememberSaveable { mutableStateOf("Open Now") }
-    var activity by rememberSaveable { mutableFloatStateOf(70f) }
-    var distance by rememberSaveable { mutableFloatStateOf(10f) }
-    val purple = Color(0xFF6D4AFF)
-    val ink = LocalOwlPalette.current.ink
-    val muted = LocalOwlPalette.current.muted
-    val surface = LocalOwlPalette.current.surface
-    val venues = listOf("Moonlight Café" to "Cafes · Chill · 4.6 ★", "Night Owl Lounge" to "Live Music · Social · 4.5 ★", "Pixel Arcade" to "Arcades · Gaming · 4.6 ★", "Late Night Diner" to "Diners · Foodie · 4.4 ★")
-    Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
-        if (filters) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { filters = false }) { Icon(Icons.Filled.ArrowBack, null) }
-                Text(appText("Filter Discoveries", activeAppLanguage), Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                TextButton(onClick = { hours = "Any time"; vibe = "Any"; noise = "Any"; activity = 0f; distance = 25f }) { Text(appText("Reset", activeAppLanguage), color = purple) }
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Hours", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
-                listOf("Open Now", "24/7 Only", "Open past 2:00 AM", "Open past 4:00 AM").forEach { item -> FilterChip(selected = hours == item, onClick = { hours = item }, label = { Text(item) }) }
-                Divider()
-                Text(appText("Vibe / Activity", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Chill", "Party", "Study", "Gaming", "Music", "Foodie", "Social").forEach { item -> FilterChip(selected = vibe == item, onClick = { vibe = item }, label = { Text(item) }) }
+@Composable
+private fun DiscoverPanel(onOpenEvents: () -> Unit) {
+    val context = LocalContext.current
+    val palette = LocalOwlPalette.current
+    Column(
+        Modifier.fillMaxSize().background(palette.canvas).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(appText("Discovery", activeAppLanguage), color = palette.ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(appText("Find real things to do and places to go.", activeAppLanguage), color = palette.muted, fontSize = 13.sp)
+        }
+        Surface(color = palette.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(palette.lilac), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(27.dp))
                 }
-                Divider()
-                Text(appText("Atmosphere / Noise", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("Quiet", "Moderate", "Loud", "Very Loud").forEach { item -> FilterChip(selected = noise == item, onClick = { noise = item }, label = { Text(item) }) }
+                Text(appText("Real events, not sample listings", activeAppLanguage), color = palette.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Explore upcoming events shared by HangOwler members, with ticket links that take you directly to Otapp. We never invent event listings or attendee counts.", activeAppLanguage), color = palette.muted, fontSize = 13.sp, lineHeight = 19.sp)
+                Button(onClick = onOpenEvents, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = palette.primary)) {
+                    Text(appText("Explore events in HangOwler", activeAppLanguage))
                 }
-                Text(appText("Night-Owl Activity Level: ", activeAppLanguage) + activity.toInt() + "%+", color = ink, fontWeight = FontWeight.Bold)
-                Slider(value = activity, onValueChange = { activity = it }, valueRange = 0f..100f)
-                Text(appText("Distance: Up to ", activeAppLanguage) + distance.toInt() + " km", color = ink, fontWeight = FontWeight.Bold)
-                Slider(value = distance, onValueChange = { distance = it }, valueRange = 1f..25f)
-            }
-            Button(onClick = { filters = false }, Modifier.fillMaxWidth().padding(16.dp).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text(appText("Show Night-Owl Spots", activeAppLanguage)) }
-        } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(appText("Discover", activeAppLanguage), Modifier.weight(1f), color = ink, fontWeight = FontWeight.Bold, fontSize = 25.sp)
-                IconButton(onClick = { map = !map }) { Icon(Icons.Filled.Explore, "Map view", tint = purple) }
-                IconButton(onClick = { filters = true }) { Icon(Icons.Filled.Settings, "Filters", tint = purple) }
-            }
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text(if (map) "Search places near you…" else "Where are you hanging out tonight?") }, leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(18.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("All", "Cafes", "Bars & Diners", "Live Music", "Arcades", "Night Markets").forEach { item -> FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) }) }
-            }
-            if (map) {
-                Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF202A3A))) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val road = Color(0xFF526078)
-                        for (i in 1..8) {
-                            drawLine(road, Offset(size.width * i / 9f, 0f), Offset(size.width * i / 9f, size.height), 2.dp.toPx())
-                            drawLine(road, Offset(0f, size.height * i / 9f), Offset(size.width, size.height * i / 9f), 2.dp.toPx())
-                        }
-                    }
-                    Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
-                        Text(appText("Map & Live Hotspots", activeAppLanguage), color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(appText("Illustrative map · live location data not connected", activeAppLanguage), color = Color.LightGray, fontSize = 11.sp)
-                    }
-                    listOf("12 owls", "28 owls", "9 owls").forEachIndexed { i, label ->
-                        Surface(color = purple, shape = RoundedCornerShape(18.dp), modifier = Modifier.align(listOf(Alignment.CenterStart, Alignment.Center, Alignment.BottomEnd)[i]).padding(16.dp)) { Text(label, color = Color.White, modifier = Modifier.padding(10.dp), fontWeight = FontWeight.Bold) }
-                    }
-                    Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), color = surface, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(appText("Moonlight Café · Preview", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold)
-                            Text(appText("Sample rating · live check-ins unavailable", activeAppLanguage), color = muted, fontSize = 12.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = {}) { Text(appText("Get Directions", activeAppLanguage)) }
-                                Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = purple)) { Text(appText("Join Hangout", activeAppLanguage)) }
-                            }
-                        }
-                    }
+                OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://otapp.co.tz/events"))) } }, modifier = Modifier.fillMaxWidth()) {
+                    Text(appText("Browse all public Otapp events ↗", activeAppLanguage))
                 }
-            } else {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(appText("Happening Right Now · Active Hotspots", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(appText("Sample venue cards — live hotspot data is not connected.", activeAppLanguage), color = muted, fontSize = 11.sp)
-                    venues.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pair.forEach { venue ->
-                                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(surface).padding(10.dp)) {
-                                    Box(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(purple, Color(0xFF241A48))))) { Icon(Icons.Filled.Explore, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(34.dp)) }
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(venue.first, color = ink, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text(venue.second, color = muted, fontSize = 10.sp)
-                                }
-                            }
-                        }
-                    }
-                    Text(appText("Curated Late-Night Guides", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Surface(color = Color(0xFF241A48), shape = RoundedCornerShape(18.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Explore, null, tint = Color.White, modifier = Modifier.size(36.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(appText("Top Late-Night Spots in Your City", activeAppLanguage), color = Color.White, fontWeight = FontWeight.Bold)
-                                Text(appText("Eat · Drink · Hang Out", activeAppLanguage), color = Color.LightGray, fontSize = 12.sp)
-                            }
-                            Icon(Icons.Filled.ChevronRight, null, tint = Color.White)
-                        }
-                    }
-                    Text(appText("Trending Nearby", activeAppLanguage), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    venues.take(3).forEach { venue ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Explore, null, tint = purple)
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) { Text(venue.first, color = ink, fontWeight = FontWeight.SemiBold); Text(venue.second, color = muted, fontSize = 11.sp) }
-                            Text(appText("Preview", activeAppLanguage), color = purple, fontSize = 11.sp)
-                        }
-                    }
-                }
+            }
+        }
+        Surface(color = palette.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(appText("Nearby places", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(appText("Verified venue listings and live check-ins are not connected yet. This section will stay honest rather than showing made-up places or fake live activity.", activeAppLanguage), color = palette.muted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
     }
 }
 
 @Composable
-private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi, chats: ApiResult? = null, openSettings: () -> Unit = {}) {
-    // Profile is a first-class entry point, so handle the same authentication and username
+private fun EventsPanel(api: HangOwlerApi) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val palette = LocalOwlPalette.current
+    var result by remember { mutableStateOf<ApiResult?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var showForm by rememberSaveable { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var venue by rememberSaveable { mutableStateOf("") }
+    var startsAt by rememberSaveable { mutableStateOf("") }
+    var ticketUrl by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    suspend fun loadEvents() {
+        loading = true
+        error = null
+        try {
+            result = api.discoveryEvents()
+            if (result?.isSuccess != true) error = localizedApiError(result, activeAppLanguage)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = localizedExceptionError(failure, activeAppLanguage)
+        } finally {
+            loading = false
+        }
+    }
+    LaunchedEffect(Unit) { loadEvents() }
+    val events = remember(result?.raw) {
+        val array = result?.json?.optJSONArray("events")
+        if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+    }
+    fun openLink(link: String) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+            .onFailure { error = appText("No browser is available to open this event link.", activeAppLanguage) }
+    }
+    fun chooseEventDateTime() {
+        val now = java.util.Calendar.getInstance()
+        android.app.DatePickerDialog(context, { _, year, month, day ->
+            val selectedDate = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.YEAR, year)
+                set(java.util.Calendar.MONTH, month)
+                set(java.util.Calendar.DAY_OF_MONTH, day)
+            }
+            android.app.TimePickerDialog(context, { _, hour, minute ->
+                selectedDate.set(java.util.Calendar.HOUR_OF_DAY, hour)
+                selectedDate.set(java.util.Calendar.MINUTE, minute)
+                selectedDate.set(java.util.Calendar.SECOND, 0)
+                selectedDate.set(java.util.Calendar.MILLISECOND, 0)
+                startsAt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US).format(selectedDate.time)
+            }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), true).show()
+        }, now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH)).show()
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(11.dp), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(appText("Events", activeAppLanguage), color = palette.ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("Real upcoming events shared by the community.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                }
+                IconButton(onClick = { scope.launch { loadEvents() } }, enabled = !loading) {
+                    Icon(Icons.Filled.Refresh, contentDescription = appText("Refresh events", activeAppLanguage), tint = palette.primary)
+                }
+            }
+        }
+        item {
+            Surface(color = palette.surface, shape = RoundedCornerShape(19.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+                Row(Modifier.fillMaxWidth().clickable { openLink("https://otapp.co.tz/events") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(palette.lilac), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary)
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(appText("Browse live events on Otapp", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(appText("Open the public Otapp event catalogue and ticket pages.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
+                }
+            }
+        }
+        if (notice != null) item { Text(notice!!, color = Color(0xFF16865C), fontSize = 12.sp) }
+        if (error != null) item {
+            Surface(color = palette.surface, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(error!!, color = palette.danger, fontSize = 12.sp)
+                    TextButton(onClick = { scope.launch { loadEvents() } }) { Text(appText("Try again", activeAppLanguage)) }
+                }
+            }
+        }
+        if (loading) item {
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = palette.primary) }
+        }
+        if (!loading && events.isEmpty() && error == null) item {
+            Surface(color = palette.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(30.dp))
+                    Text(appText("No community events yet", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold)
+                    Text(appText("Share an upcoming Otapp event below so other HangOwler members can discover it.", activeAppLanguage), color = palette.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        items(events, key = { it.optString("id") }) { event ->
+            val eventTitle = event.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) }
+            val eventVenue = event.optString("venue")
+            val eventStart = event.optString("starts_at")
+            val formattedDate = runCatching {
+                val parsed = java.time.Instant.parse(eventStart)
+                java.text.SimpleDateFormat("EEE, d MMM · h:mm a", java.util.Locale.getDefault()).format(java.util.Date.from(parsed))
+            }.getOrDefault(eventStart)
+            Surface(color = palette.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(eventTitle, color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(eventVenue, color = palette.muted, fontSize = 12.sp)
+                        Text(formattedDate, color = palette.muted, fontSize = 11.sp)
+                        TextButton(onClick = { openLink(event.optString("ticket_url")) }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                            Text(appText("View tickets on Otapp ↗", activeAppLanguage), color = palette.primary, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Surface(color = palette.surface, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(appText("Share an Otapp event", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(appText("Add a real event link for the HangOwler community.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                        }
+                        TextButton(onClick = { showForm = !showForm }) {
+                            Text(appText(if (showForm) "Close" else "Add", activeAppLanguage), color = palette.primary)
+                        }
+                    }
+                    if (showForm) {
+                        OutlinedTextField(title, { title = it; error = null }, Modifier.fillMaxWidth(), label = { Text(appText("Event name", activeAppLanguage)) }, singleLine = true)
+                        OutlinedTextField(venue, { venue = it; error = null }, Modifier.fillMaxWidth(), label = { Text(appText("Venue / location", activeAppLanguage)) }, singleLine = true)
+                        OutlinedButton(onClick = { chooseEventDateTime() }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (startsAt.isBlank()) appText("Choose date and time", activeAppLanguage) else startsAt)
+                        }
+                        OutlinedTextField(ticketUrl, { ticketUrl = it; error = null }, Modifier.fillMaxWidth(), label = { Text(appText("Otapp event or ticket link", activeAppLanguage)) }, singleLine = true)
+                        if (error != null) Text(error!!, color = palette.danger, fontSize = 12.sp)
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    error = null
+                                    notice = null
+                                    try {
+                                        val saved = api.shareDiscoveryEvent(title, venue, startsAt, ticketUrl)
+                                        if (!saved.isSuccess) {
+                                            error = localizedApiError(saved, activeAppLanguage)
+                                        } else {
+                                            title = ""; venue = ""; startsAt = ""; ticketUrl = ""
+                                            showForm = false
+                                            notice = appText("Event shared with HangOwler.", activeAppLanguage)
+                                            loadEvents()
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        error = localizedExceptionError(failure, activeAppLanguage)
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                            enabled = !busy && title.trim().length >= 3 && venue.trim().length >= 2 && startsAt.isNotBlank() && ticketUrl.trim().startsWith("https://"),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                        ) { Text(appText(if (busy) "Sharing event…" else "Share event", activeAppLanguage)) }
+                        Text(appText("Only Otapp event links are accepted. HangOwler never asks for or stores your Otapp password.", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+, so handle the same authentication and username
     // gates as Chats and Calls instead of showing a generic "H" error state.
     if (account?.isUnauthorized == true) {
         NativeAuthPanel(api, refresh)
