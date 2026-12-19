@@ -63,7 +63,7 @@ private fun discoveryMapCenter(context: Context): Pair<Double,Double> {
 
 private fun discoveryMapHtml(latitude: Double, longitude: Double): String = """
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'">
 <style>
 html,body,#map{height:100%;width:100%;margin:0;background:#f5f3fa;font-family:Arial,sans-serif}
 .leaflet-popup-content-wrapper{border-radius:14px}.leaflet-popup-content{margin:12px;min-width:145px}
@@ -72,7 +72,11 @@ html,body,#map{height:100%;width:100%;margin:0;background:#f5f3fa;font-family:Ar
 a{color:#6d4aff;font-weight:700;text-decoration:none}
 </style></head><body><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\\/script>');</script>
 <script>
+if(!window.L){
+ document.getElementById('map').innerHTML='<div style="padding:24px;color:#625b70;text-align:center">Map tiles could not load. Check your connection and tap Refresh map to try again.</div>';
+}else{
 const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 const layer=L.layerGroup().addTo(map);
@@ -108,6 +112,7 @@ window.renderPlaces=function(){
   marker.on('popupopen',function(){const btn=document.querySelector('.leaflet-popup .checkin');if(btn)btn.onclick=()=>{if(window.HangOwler)window.HangOwler.checkIn(p.id,p.name,p.category,p.latitude,p.longitude);};});
  });
 };
+}
 </script></body></html>
 """.trimIndent()
 
