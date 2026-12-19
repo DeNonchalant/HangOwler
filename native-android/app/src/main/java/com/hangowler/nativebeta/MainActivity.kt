@@ -323,8 +323,21 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(247, 245, 252)
-        window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
+        // Match the system splash and first Activity frame to the saved appearance mode.
+        // This prevents a bright/dark flash before Compose applies the user's palette.
+        val savedAppearance = getSharedPreferences("hangowler_preferences", MODE_PRIVATE)
+            .getString("appearance_mode", "System default")
+        val systemDarkAtLaunch = (resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val darkAtLaunch = savedAppearance == "Dark mode" ||
+            (savedAppearance != "Light mode" && systemDarkAtLaunch)
+        window.statusBarColor = if (darkAtLaunch) android.graphics.Color.rgb(17, 16, 25)
+            else android.graphics.Color.rgb(247, 245, 252)
+        window.navigationBarColor = if (darkAtLaunch) android.graphics.Color.rgb(28, 25, 38)
+            else android.graphics.Color.rgb(255, 255, 255)
+        window.decorView.systemUiVisibility = if (darkAtLaunch) 0 else
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         // Preserve notification deep links on cold start as well as onNewIntent.
         notificationIntentState.value = intent.takeIf {
             it.hasExtra(OrionUpdateCheckWorker.EXTRA_OPEN_UPDATE_CENTER) ||
@@ -1404,6 +1417,7 @@ private fun HangOwlerNativeApp(
 ) {
     val appContext = LocalContext.current
     val launchIntent = notificationIntent ?: (appContext as? Activity)?.intent
+    val hapticFeedback = LocalHapticFeedback.current
     var selected by remember {
         mutableStateOf(if (launchIntent?.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) == true) Destination.Calls else Destination.Chats)
     }
@@ -1663,7 +1677,14 @@ private fun HangOwlerNativeApp(
                                 )
                                 NavigationBarItem(
                                     selected = isSelected,
-                                    onClick = { if (!isSelected || selected != destination) { selected = destination; channelsOpen = false; openedConversation = null } },
+                                    onClick = {
+                                        if (!isSelected || selected != destination) {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selected = destination
+                                            channelsOpen = false
+                                            openedConversation = null
+                                        }
+                                    },
                                     icon = {
                                         Box(Modifier.graphicsLayer(scaleX = iconScale, scaleY = iconScale)) {
                                             Icon(icon, contentDescription = appText(destination.label, appLanguage))
