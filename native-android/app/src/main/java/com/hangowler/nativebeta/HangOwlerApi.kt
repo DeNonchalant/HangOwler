@@ -834,6 +834,12 @@ class HangOwlerApi(
         return request("/api/discovery/places?lat=$latitude&lon=$longitude&radius=$radiusMeters&category=$encodedCategory")
     }
     suspend fun discoveryEvents(): ApiResult = request("/api/discovery/events")
+    suspend fun discoveryHotspots(latitude: Double, longitude: Double): ApiResult =
+        request("/api/discovery/checkins?lat=$latitude&lon=$longitude")
+    suspend fun checkInDiscoveryPlace(placeId: String, placeName: String, category: String, latitude: Double, longitude: Double): ApiResult =
+        request("/api/discovery/checkins", "POST", JSONObject()
+            .put("placeId", placeId).put("placeName", placeName).put("category", category)
+            .put("latitude", latitude).put("longitude", longitude))
     suspend fun shareDiscoveryEvent(title: String, venue: String, startsAt: String, ticketUrl: String): ApiResult =
         request("/api/discovery/events", "POST", JSONObject()
             .put("title", title.trim())
