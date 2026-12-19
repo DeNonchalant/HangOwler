@@ -3203,6 +3203,7 @@ private fun AuthTextField(
 }
 
 @Composable
+// Shared auth actions use the same spring press response so taps feel consistent.
 @Composable
 private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) {
     val interactionSource = remember { MutableInteractionSource() }
