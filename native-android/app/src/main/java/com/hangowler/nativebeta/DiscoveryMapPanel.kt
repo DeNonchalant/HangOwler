@@ -112,6 +112,18 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     val scope = rememberCoroutineScope()
     var checkInMessage by remember { mutableStateOf<String?>(null) }
     var hotspotCounts by remember { mutableStateOf("[]") }
+    var center by remember(context) { mutableStateOf(discoveryMapCenter(context)) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val hasLocation = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (hasLocation) {
+            center = discoveryMapCenter(context)
+            refreshKey++
+        }
+    }
     val mapBridge = remember(api) {
         object {
             @JavascriptInterface
@@ -128,18 +140,6 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     }
                 }
             }
-        }
-    }
-    var center by remember(context) { mutableStateOf(discoveryMapCenter(context)) }
-    var refreshKey by remember { mutableIntStateOf(0) }
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        val hasLocation = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (hasLocation) {
-            center = discoveryMapCenter(context)
-            refreshKey++
         }
     }
     var category by rememberSaveable { mutableStateOf("all") }
@@ -211,6 +211,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                         settings.domStorageEnabled = true
                         settings.allowFileAccess = false
                         settings.allowContentAccess = false
+                        addJavascriptInterface(mapBridge, "HangOwler")
                         webViewClient = object : WebViewClient() {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 mapReady = true
