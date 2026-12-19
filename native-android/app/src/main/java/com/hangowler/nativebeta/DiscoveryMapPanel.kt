@@ -72,13 +72,15 @@ html,body,#map{height:100%;width:100%;margin:0;background:#f5f3fa;font-family:Ar
 a{color:#6d4aff;font-weight:700;text-decoration:none}
 </style></head><body><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\\/script>');</script>
+<script>if(!window.L)document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');</script>
 <script>
 if(!window.L){
  document.getElementById('map').innerHTML='<div style="padding:24px;color:#625b70;text-align:center">Map tiles could not load. Check your connection and tap Refresh map to try again.</div>';
 }else{
 const map=L.map('map',{zoomControl:true}).setView([$latitude,$longitude],14);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+const primaryTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+let tileFallbackUsed=false;
+primaryTiles.on('tileerror',function(){if(tileFallbackUsed)return;tileFallbackUsed=true;map.removeLayer(primaryTiles);L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);});
 const layer=L.layerGroup().addTo(map);
 let discoveryEvents=[];
 let discoveryHotspots=[];
