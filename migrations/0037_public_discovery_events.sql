@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS idx_public_discovery_events_upcoming
 INSERT OR IGNORE INTO public_discovery_events
   (id,title,venue,starts_at,ends_at,source_url,source_name,city,category,price_label,time_label,verified_at,created_at)
 VALUES
-('event_mama_day_out','Mama’s Day Out','Garden, Serena Hotel','2026-12-19T14:00:00Z',NULL,'https://www.jumena-events.co.tz/','Jumena Events','Dar es Salaam','Community','TZS 150,000','14:00','2026-12-19T10:20:00.000Z','2026-12-19T10:20:00.000Z'),
+('event_mama_day_out','Mama’s Day Out','Garden, Serena Hotel','2026-12-19T11:00:00Z',NULL,'https://www.jumena-events.co.tz/','Jumena Events','Dar es Salaam','Community','TZS 150,000','14:00','2026-12-19T10:20:00.000Z','2026-12-19T10:20:00.000Z'),
 ('event_old_school_reunion','Ultimate Old School Reunion Party 2026','St Laurent Diabetes Centre, Kawe Roundabout','2026-12-19T13:00:00Z',NULL,'https://www.jumena-events.co.tz/','Jumena Events','Dar es Salaam','Music','From TZS 30,000','16:00','2026-12-19T10:20:00.000Z','2026-12-19T10:20:00.000Z'),
 ('event_wabunifu_3','Wabunifu 3','Ohsnap Studios, Masaki','2026-12-19T14:00:00Z',NULL,'https://wapi2go.com/event/wabunifu/','Wapi2Go','Dar es Salaam','Arts','Free','17:00','2026-12-19T10:20:00.000Z','2026-12-19T10:20:00.000Z'),
 ('event_dj_marek_19','Sunset session with DJ Marek','The 5th, Upendo House, Stone Town','2026-12-19T14:30:00Z',NULL,'https://moe.space/whats-on/events/upendo-house-marek-20261219/','Moe Space Global','Zanzibar','Music','Confirm with venue','17:30–21:30','2026-12-19T10:20:00.000Z','2026-12-19T10:20:00.000Z'),
