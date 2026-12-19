@@ -36,6 +36,14 @@ test("Discovery places endpoint uses authenticated live OSM data and validates m
   assert.match(worker, /radiusRaw < 500 \|\| radiusRaw > 15000/);
   assert.match(worker, /allowedCategories/);
   assert.match(worker, /category === "hotspots"/);
+  assert.match(worker, /\/api\/discovery\/checkins/);
+  assert.match(worker, /INSERT INTO discovery_checkins/);
+  assert.match(worker, /2 \* 60 \* 60 \* 1000/);
+  assert.match(api, /discoveryHotspots\(/);
+  assert.match(api, /checkInDiscoveryPlace\(/);
+  assert.match(map, /HangOwler\.checkIn/);
+  assert.match(map, /I’m here · Check in/);
+
   assert.match(worker, /all\.findIndex\(candidate => candidate\.id === place\.id\)/);
   assert.match(worker, /"nightlife","food","games","activities"/);
   assert.match(worker, /if \(!user\) return error\("Sign in to use Discovery\.", 401\)/);
