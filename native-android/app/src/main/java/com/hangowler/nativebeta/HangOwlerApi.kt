@@ -834,6 +834,17 @@ class HangOwlerApi(
         return request("/api/discovery/places?lat=$latitude&lon=$longitude&radius=$radiusMeters&category=$encodedCategory")
     }
     suspend fun discoveryEvents(): ApiResult = request("/api/discovery/events")
+    /** HangOwler Events platform. [whenFilter] is today, weekend, upcoming or all. */
+    suspend fun events(whenFilter: String): ApiResult =
+        request("/api/events?when=" + java.net.URLEncoder.encode(whenFilter, "UTF-8") + "&limit=100")
+    suspend fun eventDetail(eventId: String): ApiResult =
+        request("/api/events/" + java.net.URLEncoder.encode(eventId, "UTF-8"))
+    suspend fun submitEvent(title: String, venue: String, startsAt: String, link: String): ApiResult =
+        request("/api/events", "POST", JSONObject()
+            .put("title", title.trim())
+            .put("venue", venue.trim())
+            .put("startsAt", startsAt)
+            .put("ticketUrl", link.trim()))
     suspend fun discoveryHotspots(latitude: Double, longitude: Double): ApiResult =
         request("/api/discovery/checkins?lat=$latitude&lon=$longitude")
     suspend fun checkInDiscoveryPlace(placeId: String, placeName: String, category: String, latitude: Double, longitude: Double): ApiResult =

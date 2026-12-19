@@ -1276,6 +1276,28 @@ private fun appTextCommonPart16(): Map<String, List<String>> = mapOf(
     "HangOwler authenticator setup key" to listOf("HangOwler authenticator setup key", "Ufunguo wa usanidi wa uthibitishaji wa HangOwler", "Clé de configuration de l’authentification HangOwler", "مفتاح إعداد مصادقة HangOwler", "Chave de configuração do autenticador HangOwler", "Clave de configuración del autenticador de HangOwler", "HangOwler 身份验证器设置密钥", "HangOwler 驗證器設定金鑰", "HangOwler 인증 앱 설정 키", "HangOwler 認証アプリ設定キー"),
 )
 
+private fun appTextTPart100(): Map<String, List<String>> = mapOf(
+    "Today" to listOf("Today", "Leo", "Aujourd’hui", "اليوم", "Hoje", "Hoy", "今天", "今天", "오늘", "今日"),
+    "This weekend" to listOf("This weekend", "Wikendi hii", "Ce week-end", "نهاية هذا الأسبوع", "Este fim de semana", "Este fin de semana", "本周末", "本週末", "이번 주말", "今週末"),
+    "Upcoming" to listOf("Upcoming", "Zijazo", "À venir", "القادمة", "Próximos", "Próximos", "即将举行", "即將舉行", "예정", "開催予定"),
+    "Verified" to listOf("Verified", "Imethibitishwa", "Vérifié", "موثّق", "Verificado", "Verificado", "已验证", "已驗證", "확인됨", "確認済み"),
+    "Unverified" to listOf("Unverified", "Haijathibitishwa", "Non vérifié", "غير موثّق", "Não verificado", "No verificado", "未验证", "未驗證", "미확인", "未確認"),
+    "Cancelled" to listOf("Cancelled", "Imeghairiwa", "Annulé", "ملغى", "Cancelado", "Cancelado", "已取消", "已取消", "취소됨", "中止"),
+    "Postponed" to listOf("Postponed", "Imeahirishwa", "Reporté", "مؤجل", "Adiado", "Aplazado", "已推迟", "已延期", "연기됨", "延期"),
+    "Share" to listOf("Share", "Shiriki", "Partager", "مشاركة", "Partilhar", "Compartir", "分享", "分享", "공유", "共有"),
+    "Open in maps" to listOf("Open in maps", "Fungua kwenye ramani", "Ouvrir dans les cartes", "فتح في الخرائط", "Abrir nos mapas", "Abrir en mapas", "在地图中打开", "在地圖中開啟", "지도에서 열기", "地図で開く"),
+    "About this event" to listOf("About this event", "Kuhusu tukio hili", "À propos de cet événement", "حول هذه الفعالية", "Sobre este evento", "Acerca de este evento", "活动详情", "活動詳情", "이벤트 정보", "イベントについて"),
+    "Organiser" to listOf("Organiser", "Mwandaaji", "Organisateur", "المنظّم", "Organizador", "Organizador", "主办方", "主辦單位", "주최자", "主催者"),
+    "Concert" to listOf("Concert", "Tamasha", "Concert", "حفل موسيقي", "Concerto", "Concierto", "音乐会", "演唱會", "콘서트", "コンサート"),
+    "Beach party" to listOf("Beach party", "Sherehe ya ufukweni", "Fête à la plage", "حفلة على الشاطئ", "Festa na praia", "Fiesta en la playa", "沙滩派对", "沙灘派對", "비치 파티", "ビーチパーティー"),
+    "Social" to listOf("Social", "Kijamii", "Social", "اجتماعي", "Social", "Social", "社交", "社交", "소셜", "交流"),
+    "Business" to listOf("Business", "Biashara", "Affaires", "أعمال", "Negócios", "Negocios", "商务", "商務", "비즈니스", "ビジネス"),
+    "Cultural" to listOf("Cultural", "Utamaduni", "Culturel", "ثقافي", "Cultural", "Cultural", "文化", "文化", "문화", "文化"),
+    "Movies" to listOf("Movies", "Filamu", "Films", "أفلام", "Filmes", "Películas", "电影", "電影", "영화", "映画"),
+    "Not confirmed by the organiser yet. Check details before you travel." to listOf("Not confirmed by the organiser yet. Check details before you travel.", "Bado haijathibitishwa na mwandaaji. Hakikisha maelezo kabla ya kusafiri.", "Pas encore confirmé par l’organisateur. Vérifiez les détails avant de vous déplacer.", "لم يؤكده المنظّم بعد. تحقق من التفاصيل قبل السفر.", "Ainda não confirmado pelo organizador. Confirme os detalhes antes de viajar.", "Aún no confirmado por el organizador. Comprueba los detalles antes de viajar.", "主办方尚未确认。出发前请核实详情。", "主辦單位尚未確認。出發前請核實詳情。", "주최자가 아직 확인하지 않았습니다. 이동 전에 세부 정보를 확인하세요.", "主催者による確認はまだです。出かける前に詳細をご確認ください。"),
+    "This event is no longer listed." to listOf("This event is no longer listed.", "Tukio hili halionyeshwi tena.", "Cet événement n’est plus répertorié.", "لم تعد هذه الفعالية مدرجة.", "Este evento já não está listado.", "Este evento ya no figura en la lista.", "此活动已不再列出。", "此活動已不再列出。", "이 이벤트는 더 이상 목록에 없습니다.", "このイベントは掲載されなくなりました。")
+)
+
 private fun appTextTPart98(): Map<String, List<String>> = mapOf(
     "Audio" to listOf("Audio", "Sauti", "Audio", "صوت", "Áudio", "Audio", "语音", "語音", "음성", "音声"),
     "Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once." to listOf("Enter one of the 10-character recovery codes you saved when you turned on two-step verification. Each code works once.", "Weka mojawapo ya misimbo ya urejeshaji ya herufi 10 uliyohifadhi ulipowasha uthibitishaji wa hatua mbili. Kila msimbo hutumika mara moja.", "Saisissez l’un des codes de récupération à 10 caractères enregistrés lors de l’activation de la vérification en deux étapes. Chaque code ne fonctionne qu’une fois.", "أدخل أحد رموز الاسترداد المكوّنة من 10 أحرف التي حفظتها عند تفعيل التحقق بخطوتين. يعمل كل رمز مرة واحدة فقط.", "Introduza um dos códigos de recuperação de 10 caracteres que guardou ao ativar a verificação em dois passos. Cada código funciona uma só vez.", "Introduce uno de los códigos de recuperación de 10 caracteres que guardaste al activar la verificación en dos pasos. Cada código funciona una sola vez.", "输入你在开启两步验证时保存的 10 位恢复码之一。每个恢复码只能使用一次。", "輸入你在開啟兩步驟驗證時儲存的 10 位復原碼之一。每個復原碼只能使用一次。", "2단계 인증을 켤 때 저장한 10자리 복구 코드 중 하나를 입력하세요. 각 코드는 한 번만 사용할 수 있습니다.", "2段階認証をオンにしたときに保存した10文字の復旧コードのいずれかを入力してください。各コードは1回だけ使えます。"),
@@ -1377,7 +1399,7 @@ private fun appTextCommonPart19(): Map<String, List<String>> = mapOf(
 
 
 private val appTextTranslations: Map<String, List<String>> by lazy {
-    appTextTPart0() + appTextTPart1() + appTextTPart98() + appTextTPart99() + appTextCommonPart16() +
+    appTextTPart0() + appTextTPart1() + appTextTPart98() + appTextTPart99() + appTextTPart100() + appTextCommonPart16() +
         appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
         appTextCommonPart3() + appTextCommonPart4() + appTextCommonPart5() +
         appTextCommonPart6() + appTextCommonPart7() + appTextCommonPart8() +
@@ -5888,6 +5910,73 @@ private fun DiscoverPanel(onOpenEvents: () -> Unit) {
     }
 }
 
+private fun JSONObject?.cleanString(key: String): String =
+    this?.optString(key).orEmpty().takeIf { it != "null" }.orEmpty()
+
+/** Maps an /api/events record onto the flat field names the Events screen already renders. */
+private fun legacyEventShape(source: JSONObject): JSONObject {
+    val organizer = source.optJSONObject("organizer")
+    val ticket = source.optJSONObject("ticket")
+    val location = source.optJSONObject("location")
+    val origin = source.optJSONObject("source")
+    val shaped = JSONObject()
+        .put("id", source.cleanString("id"))
+        .put("platform", true)
+        .put("title", source.cleanString("title"))
+        .put("description", source.cleanString("description"))
+        .put("cover_image_url", source.cleanString("coverImageUrl"))
+        .put("starts_at", source.cleanString("startsAt"))
+        .put("ends_at", source.cleanString("endsAt"))
+        .put("time_label", source.cleanString("timeLabel"))
+        .put("venue", source.cleanString("venue"))
+        .put("address", source.cleanString("address"))
+        .put("city", source.cleanString("city"))
+        .put("category", source.cleanString("category"))
+        .put("organizer_name", organizer.cleanString("name"))
+        .put("ticket_url", ticket.cleanString("url"))
+        .put("price_label", ticket.cleanString("priceLabel"))
+        .put("status", source.cleanString("status"))
+        .put("verification", source.cleanString("verification"))
+        .put("source_name", origin.cleanString("name"))
+    if (location != null && location.has("latitude") && location.has("longitude")) {
+        shaped.put("latitude", location.optDouble("latitude")).put("longitude", location.optDouble("longitude"))
+    }
+    return shaped
+}
+
+private fun eventCategoryLabel(category: String): String = when (category.trim().lowercase()) {
+    "music" -> "Music"
+    "festival" -> "Festival"
+    "concert" -> "Concert"
+    "sports" -> "Sports"
+    "beach_party" -> "Beach party"
+    "social" -> "Social"
+    "business" -> "Business"
+    "cultural" -> "Cultural"
+    "movies" -> "Movies"
+    "arts" -> "Arts"
+    "food" -> "Food"
+    "", "other" -> "Community"
+    else -> category.substringBefore(" & ")
+}
+
+/** Loads an HTTPS cover image off the main thread; shows nothing if it fails so the card keeps its icon. */
+@Composable
+private fun EventCoverImage(url: String, modifier: Modifier) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, url) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                if (!url.startsWith("https://")) return@runCatching null
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                connection.inputStream.use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
+    }
+    bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop) }
+}
+
 @Composable
 private fun EventsPanel(api: HangOwlerApi) {
     val context = LocalContext.current
@@ -5907,12 +5996,22 @@ private fun EventsPanel(api: HangOwlerApi) {
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var selectedEvent by remember { mutableStateOf<JSONObject?>(null) }
+    var selectedWhen by rememberSaveable { mutableStateOf("upcoming") }
+    var usingPlatform by remember { mutableStateOf(true) }
 
     suspend fun loadEvents() {
         loading = true
         error = null
         try {
-            result = api.discoveryEvents()
+            val platform = api.events(selectedWhen)
+            if (platform.status == 404 || platform.status == 405) {
+                // A server that predates the Events platform still serves the older listing; keep Events usable.
+                usingPlatform = false
+                result = api.discoveryEvents()
+            } else {
+                usingPlatform = true
+                result = platform
+            }
             if (result?.isSuccess != true) error = localizedApiError(result, activeAppLanguage)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -5922,17 +6021,31 @@ private fun EventsPanel(api: HangOwlerApi) {
             loading = false
         }
     }
-    LaunchedEffect(Unit) { loadEvents() }
-    val events = remember(result?.raw) {
+    LaunchedEffect(selectedWhen) { loadEvents() }
+    LaunchedEffect(selectedEvent?.optString("id")) {
+        // Re-read the event so its status and details are current; a removed event is reported, not shown stale.
+        val current = selectedEvent ?: return@LaunchedEffect
+        if (!current.optBoolean("platform", false)) return@LaunchedEffect
+        val fresh = runCatching { api.eventDetail(current.optString("id")) }.getOrNull() ?: return@LaunchedEffect
+        if (fresh.isSuccess) {
+            fresh.json?.optJSONObject("event")?.let { selectedEvent = legacyEventShape(it) }
+        } else if (fresh.status == 404) {
+            selectedEvent = null
+            notice = appText("This event is no longer listed.", activeAppLanguage)
+            loadEvents()
+        }
+    }
+    val events = remember(result?.raw, usingPlatform) {
         val array = result?.json?.optJSONArray("events")
-        if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+        val raw = if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+        if (usingPlatform) raw.map { legacyEventShape(it) } else raw
     }
     val cities = remember(events) {
         listOf("All", "Zanzibar", "Dar es Salaam") + events.map { it.optString("city") }
             .filter { it.isNotBlank() && it !in setOf("Zanzibar", "Dar es Salaam", "Tanzania") }
             .distinct().sorted().let { other -> if (other.isEmpty()) emptyList() else listOf("Other Tanzania") }
     }
-    val categories = listOf("All", "Music", "Culture", "Sports", "Food", "Arts", "Nightlife", "Comedy", "Family", "Expo", "Festival", "Activities", "Community")
+    val categories = listOf("All", "Music", "Festival", "Concert", "Sports", "Beach party", "Social", "Business", "Cultural", "Movies", "Arts", "Food")
     val visibleEvents = events.filter { event ->
         val titleAndVenue = (event.optString("title") + " " + event.optString("venue") + " " + event.optString("city")).lowercase()
         val matchesSearch = searchQuery.isBlank() || titleAndVenue.contains(searchQuery.trim().lowercase())
@@ -5940,8 +6053,8 @@ private fun EventsPanel(api: HangOwlerApi) {
         val matchesCity = selectedCity == "All" ||
             (selectedCity == "Other Tanzania" && city !in setOf("Zanzibar", "Dar es Salaam", "Tanzania")) ||
             city.equals(selectedCity, ignoreCase = true)
-        val category = event.optString("category").lowercase()
-        val matchesCategory = selectedCategory == "All" || category.contains(selectedCategory.lowercase())
+        val category = event.optString("category").lowercase().replace("_", " ")
+        val matchesCategory = selectedCategory == "All" || category.contains(selectedCategory.lowercase().take(5))
         matchesSearch && matchesCity && matchesCategory
     }
     fun openLink(link: String) {
@@ -5960,6 +6073,23 @@ private fun EventsPanel(api: HangOwlerApi) {
         val pattern = if (includeTime && timeLabel.isBlank()) "EEE, d MMM · h:mm a" else "EEE, d MMM yyyy"
         val date = parsed?.let { java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(it) } ?: start
         return if (timeLabel.isNotBlank()) "$date · $timeLabel" else date
+    }
+    fun shareEvent(event: JSONObject) {
+        val text = listOf(
+            event.optString("title"), dateLabel(event, true),
+            listOf(event.optString("venue"), event.optString("city")).filter { it.isNotBlank() }.joinToString(", "),
+            event.optString("ticket_url")
+        ).filter { it.isNotBlank() }.joinToString("\n")
+        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
+        runCatching { context.startActivity(Intent.createChooser(send, null)) }
+    }
+    fun openEventOnMap(event: JSONObject) {
+        val venueQuery = listOf(event.optString("venue"), event.optString("city")).filter { it.isNotBlank() }.joinToString(" ")
+        val geo = if (event.has("latitude") && event.has("longitude")) {
+            "geo:" + event.optDouble("latitude") + "," + event.optDouble("longitude") + "?q=" + event.optDouble("latitude") + "," + event.optDouble("longitude") + "(" + Uri.encode(event.optString("title")) + ")"
+        } else "geo:0,0?q=" + Uri.encode(venueQuery)
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(geo))) }
+            .onFailure { openLink("https://www.openstreetmap.org/search?query=" + Uri.encode(venueQuery)) }
     }
     fun chooseEventDateTime() {
         val now = java.util.Calendar.getInstance()
@@ -6005,6 +6135,11 @@ private fun EventsPanel(api: HangOwlerApi) {
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("upcoming" to "Upcoming", "today" to "Today", "weekend" to "This weekend").forEach { (value, label) ->
+                        FilterChip(selected = selectedWhen == value, onClick = { selectedWhen = value }, label = { Text(appText(label, activeAppLanguage)) })
+                    }
+                }
                 Text(appText("Location", activeAppLanguage), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     cities.forEach { city ->
@@ -6055,6 +6190,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(palette.lilac), contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(23.dp))
+                        if (event.optString("cover_image_url").isNotBlank()) EventCoverImage(event.optString("cover_image_url"), Modifier.matchParentSize())
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -6062,9 +6198,18 @@ private fun EventsPanel(api: HangOwlerApi) {
                         Text("$eventVenue · $city", color = palette.muted, fontSize = 12.sp)
                         Text(dateLabel(event, true), color = palette.muted, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(appText(category.substringBefore(" & "), activeAppLanguage), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(appText(eventCategoryLabel(category), activeAppLanguage), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(3.dp))
                             Text(price, color = palette.muted, fontSize = 10.sp, maxLines = 2)
+                        }
+                        if (event.optBoolean("platform", false)) {
+                            val eventStatus = event.optString("status")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (event.optString("verification") == "verified") Text(appText("Verified", activeAppLanguage), color = Color(0xFF16865C), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                else Text(appText("Unverified", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
+                                if (eventStatus == "cancelled") Text(appText("Cancelled", activeAppLanguage), color = palette.danger, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                if (eventStatus == "postponed") Text(appText("Postponed", activeAppLanguage), color = palette.danger, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                     Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
@@ -6098,7 +6243,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                                     error = null
                                     notice = null
                                     try {
-                                        val saved = api.shareDiscoveryEvent(title, venue, startsAt, ticketUrl)
+                                        val saved = if (usingPlatform) api.submitEvent(title, venue, startsAt, ticketUrl) else api.shareDiscoveryEvent(title, venue, startsAt, ticketUrl)
                                         if (!saved.isSuccess) {
                                             error = localizedApiError(saved, activeAppLanguage)
                                         } else {
@@ -6116,7 +6261,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                                     }
                                 }
                             },
-                            enabled = !busy && title.trim().length >= 3 && venue.trim().length >= 2 && startsAt.isNotBlank() && ticketUrl.trim().startsWith("https://"),
+                            enabled = !busy && title.trim().length >= 3 && venue.trim().length >= 2 && startsAt.isNotBlank() && (ticketUrl.isBlank() && usingPlatform || ticketUrl.trim().startsWith("https://")),
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                         ) { Text(appText(if (busy) "Sharing event…" else "Share event", activeAppLanguage)) }
@@ -6141,6 +6286,11 @@ private fun EventsPanel(api: HangOwlerApi) {
                             Icon(Icons.Filled.ArrowBack, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
                         }
                     }
+                    if (event.optString("cover_image_url").isNotBlank()) {
+                        Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(16.dp)).background(palette.lilac)) {
+                            EventCoverImage(event.optString("cover_image_url"), Modifier.fillMaxSize())
+                        }
+                    }
                     Text(event.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) }, color = palette.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.LocationOn, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
@@ -6150,16 +6300,39 @@ private fun EventsPanel(api: HangOwlerApi) {
                         Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
                         Text(dateLabel(event, true), color = palette.muted, fontSize = 13.sp)
                     }
-                    Text(event.optString("category").ifBlank { "Community" }, color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appText(eventCategoryLabel(event.optString("category")), activeAppLanguage), color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (event.optBoolean("platform", false)) {
+                        val eventStatus = event.optString("status")
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (event.optString("verification") == "verified") Text(appText("Verified", activeAppLanguage), color = Color(0xFF16865C), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            else Text(appText("Unverified", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                            if (eventStatus == "cancelled") Text(appText("Cancelled", activeAppLanguage), color = palette.danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            if (eventStatus == "postponed") Text(appText("Postponed", activeAppLanguage), color = palette.danger, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (event.optString("verification") != "verified") Text(appText("Not confirmed by the organiser yet. Check details before you travel.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                    }
+                    if (event.optString("description").isNotBlank()) {
+                        Text(appText("About this event", activeAppLanguage), color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(event.optString("description"), color = palette.muted, fontSize = 13.sp, maxLines = 12)
+                    }
+                    if (event.optString("organizer_name").isNotBlank()) {
+                        Text(appText("Organiser", activeAppLanguage) + ": " + event.optString("organizer_name"), color = palette.muted, fontSize = 12.sp)
+                    }
                     Text(event.optString("price_label").ifBlank { appText("Confirm with organiser", activeAppLanguage) }, color = palette.ink, fontSize = 13.sp)
                     if (event.optString("source_name").isNotBlank()) {
                         Text(appText("Listing source: ", activeAppLanguage) + event.optString("source_name"), color = palette.muted, fontSize = 10.sp)
                     }
-                    Button(
-                        onClick = { openLink(event.optString("ticket_url")) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
-                    ) { Text(appText("Event details & tickets ↗", activeAppLanguage)) }
+                    if (event.optString("ticket_url").isNotBlank()) {
+                        Button(
+                            onClick = { openLink(event.optString("ticket_url")) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                        ) { Text(appText("Event details & tickets ↗", activeAppLanguage)) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { openEventOnMap(event) }, modifier = Modifier.weight(1f)) { Text(appText("Open in maps", activeAppLanguage)) }
+                        OutlinedButton(onClick = { shareEvent(event) }, modifier = Modifier.weight(1f)) { Text(appText("Share", activeAppLanguage)) }
+                    }
                     TextButton(onClick = { selectedEvent = null }, modifier = Modifier.fillMaxWidth()) {
                         Text(appText("Close", activeAppLanguage), color = palette.muted)
                     }

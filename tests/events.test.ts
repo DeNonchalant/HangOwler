@@ -197,3 +197,20 @@ test("Worker exposes the events API, moderation guard and cron sync", () => {
   assert.match(worker, /runScheduledEventSync\(env\.DB/);
   assert.match(worker, /unverified until a moderator confirms/);
 });
+
+test("Android Events screen uses the platform API, falls back safely and exposes detail, share and map actions", () => {
+  const dir = "../native-android/app/src/main/java/com/hangowler/nativebeta/";
+  const main = readFileSync(new URL(dir + "MainActivity.kt", import.meta.url), "utf8");
+  const apiSource = readFileSync(new URL(dir + "HangOwlerApi.kt", import.meta.url), "utf8");
+  assert.match(apiSource, /suspend fun events\(whenFilter: String\)/);
+  assert.match(apiSource, /suspend fun eventDetail\(eventId: String\)/);
+  assert.match(apiSource, /suspend fun submitEvent\(/);
+  assert.match(main, /api\.events\(selectedWhen\)/);
+  assert.match(main, /platform\.status == 404 \|\| platform\.status == 405/);
+  assert.match(main, /api\.eventDetail\(current\.optString\("id"\)\)/);
+  assert.match(main, /This event is no longer listed\./);
+  assert.match(main, /fun shareEvent\(event: JSONObject\)/);
+  assert.match(main, /fun openEventOnMap\(event: JSONObject\)/);
+  assert.match(main, /"weekend" to "This weekend"/);
+  assert.match(main, /private fun EventCoverImage/);
+});
