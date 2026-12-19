@@ -5707,7 +5707,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(appText("EVENT DETAILS", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         IconButton(onClick = { selectedEvent = null }) {
-                            Icon(Icons.Filled.Close, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
+                            Icon(Icons.Filled.ArrowBack, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
                         }
                     }
                     Text(event.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) }, color = palette.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -5724,7 +5724,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                         parsed?.let { java.text.SimpleDateFormat("EEEE, d MMMM yyyy · h:mm a", java.util.Locale.getDefault()).format(it) } ?: detailStart
                     }.getOrDefault(detailStart)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
                         Text(detailDate, color = palette.muted, fontSize = 13.sp)
                     }
                     Button(
