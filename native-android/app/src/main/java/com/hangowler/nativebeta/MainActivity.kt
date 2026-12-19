@@ -95,6 +95,7 @@ import androidx.compose.material.icons.rounded.Groups as NavGroupsRounded
 import androidx.compose.material.icons.rounded.Person as NavPersonRounded
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
@@ -6484,9 +6485,9 @@ private fun EventsPanel(api: HangOwlerApi) {
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(appText("Quantity", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.ink, fontSize = 12.sp)
-                                    OutlinedButton(onClick = { if (ticketQuantity > 1) ticketQuantity-- }, enabled = ticketQuantity > 1, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(appText("Decrease ticket quantity", activeAppLanguage)) }
+                                    OutlinedButton(onClick = { if (ticketQuantity > 1) ticketQuantity-- }, enabled = ticketQuantity > 1, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Icon(Icons.Filled.Remove, contentDescription = appText("Decrease ticket quantity", activeAppLanguage)) }
                                     Text(ticketQuantity.toString(), modifier = Modifier.padding(horizontal = 14.dp), color = palette.ink, fontWeight = FontWeight.Bold)
-                                    OutlinedButton(onClick = { if (ticketQuantity < 10) ticketQuantity++ }, enabled = ticketQuantity < 10, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(appText("Increase ticket quantity", activeAppLanguage)) }
+                                    OutlinedButton(onClick = { if (ticketQuantity < 10) ticketQuantity++ }, enabled = ticketQuantity < 10, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Icon(Icons.Filled.Add, contentDescription = appText("Increase ticket quantity", activeAppLanguage)) }
                                 }
                             }
                         }
