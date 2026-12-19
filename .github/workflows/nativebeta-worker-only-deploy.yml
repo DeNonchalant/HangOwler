@@ -14,6 +14,9 @@ on:
       - 'tests/native-language.test.ts'
       - 'tests/native-discovery.test.ts'
       - 'migrations/0037_public_discovery_events.sql'
+      - 'migrations/0038_events_platform.sql'
+      - 'worker/events.ts'
+      - 'tests/events.test.ts'
 permissions:
   contents: read
 concurrency:
@@ -59,17 +62,18 @@ jobs:
         run: |
           set -euo pipefail
           npx wrangler d1 migrations list DB --remote --config wrangler.jsonc | tee /tmp/pending-migrations.txt
-          grep -Fq '0037_public_discovery_events.sql' /tmp/pending-migrations.txt || {
-            echo "::error::The new public events migration is not pending. No schema change was applied."
-            exit 1
-          }
-          unexpected=$(grep -E '003[0-9]_[^[:space:]]+\.sql' /tmp/pending-migrations.txt | grep -Ev '0034_account_two_factor_recovery\.sql|0035_discovery_events\.sql|0036_discovery_checkins\.sql|0037_public_discovery_events\.sql' || true)
+          # Only the reviewed additive Events migration may be pending. Anything else stops the run before any change.
+          unexpected=$(grep -E '[0-9]{4}_[^[:space:]]+\.sql' /tmp/pending-migrations.txt | grep -Ev '0038_events_platform\.sql' || true)
           if [ -n "$unexpected" ]; then
             echo "::error::Unexpected pending migrations found. No schema change was applied."
             printf '%s\n' "$unexpected"
             exit 1
           fi
-          npx wrangler d1 migrations apply DB --remote --config wrangler.jsonc
+          if grep -Fq '0038_events_platform.sql' /tmp/pending-migrations.txt; then
+            npx wrangler d1 migrations apply DB --remote --config wrangler.jsonc
+          else
+            echo "No pending migrations; nothing to apply."
+          fi
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -86,30 +90,32 @@ jobs:
           done
           echo "::error::Production health check failed after deployment."
           exit 1
-      - name: Verify production Discovery event tables
+      - name: Verify production Discovery and Events tables
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-discovery-db-migrate]')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           npx wrangler d1 migrations list DB --remote --config wrangler.jsonc
-          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('discovery_events','discovery_checkins','public_discovery_events') ORDER BY name;" | tee /tmp/hangowler-discovery-schema.txt
-          for table in discovery_events discovery_checkins public_discovery_events; do
-            grep -Fq "$table" /tmp/hangowler-discovery-schema.txt || {
+          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('discovery_events','discovery_checkins','public_discovery_events','events','event_sources') ORDER BY name;" | tee /tmp/hangowler-discovery-schema.txt
+          for table in discovery_events discovery_checkins public_discovery_events events event_sources; do
+            grep -Fq "\"$table\"" /tmp/hangowler-discovery-schema.txt || {
               echo "::error::Production table $table is missing."
               exit 1
             }
           done
-          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT COUNT(*) AS count FROM public_discovery_events;" | tee /tmp/hangowler-public-event-count.txt
-          grep -Eq '"count":[[:space:]]*(5[0-9]|[6-9][0-9]|[1-9][0-9]{2,})' /tmp/hangowler-public-event-count.txt || {
-            echo "::error::Expected at least 50 public event listings in production."
+          npx wrangler d1 execute DB --remote --config wrangler.jsonc --command "SELECT (SELECT COUNT(*) FROM public_discovery_events) AS listed, (SELECT COUNT(*) FROM events WHERE source_type IN ('listing','community')) AS migrated, (SELECT COUNT(*) FROM events WHERE verification='verified') AS verified;" | tee /tmp/hangowler-event-counts.txt
+          listed=$(grep -o '"listed":[[:space:]]*[0-9]*' /tmp/hangowler-event-counts.txt | grep -o '[0-9]*$')
+          migrated=$(grep -o '"migrated":[[:space:]]*[0-9]*' /tmp/hangowler-event-counts.txt | grep -o '[0-9]*$')
+          [ -n "$listed" ] && [ "${migrated:-0}" -ge "$listed" ] || {
+            echo "::error::Events backfill incomplete: listed=$listed migrated=$migrated."
             exit 1
           }
       - name: Verify protected production API routes are present
         run: |
           set -euo pipefail
           base="https://hangowler.iamdebrizzy.workers.dev"
-          for route in /api/auth/sessions/revoke-others /api/discovery/events; do
+          for route in /api/auth/sessions/revoke-others /api/discovery/events /api/events /api/discovery/places; do
             if [ "$route" = "/api/auth/sessions/revoke-others" ]; then
               status=$(curl --silent --show-error --output /tmp/hangowler-route-smoke.json --write-out '%{http_code}' --request POST "$base$route" --header "Origin: $base" --header 'content-type: application/json' --data '{}')
             else
