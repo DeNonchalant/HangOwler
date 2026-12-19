@@ -2051,7 +2051,7 @@ export function HangOwlerApp() {
           <label className="discovery-search"><span aria-hidden="true">⌕</span><input type="search" value={discoverySearch} onChange={event => setDiscoverySearch(event.target.value)} placeholder="Search events or venues" aria-label="Search events or venues" /></label>
           {discoveryError && <p className="discovery-error" role="alert">{discoveryError}</p>}
           {discoveryLoading && <p className="discovery-empty" role="status">Loading upcoming events…</p>}
-          {!discoveryLoading && discoveryEvents.filter(item => (item.title+" "+item.venue).toLowerCase().includes(discoverySearch.trim().toLowerCase())).length === 0 && (
+          {!discoveryLoading && discoveryEvents.filter(item => (item.title+" "+item.venue+" "+(item.city || "")).toLowerCase().includes(discoverySearch.trim().toLowerCase())).length === 0 && (
             <div className="discovery-empty"><span aria-hidden="true">🦉</span><strong>{discoverySearch.trim() ? "No matching events" : "No community events yet"}</strong><p>{discoverySearch.trim() ? "Try another event name, venue or city." : "Check back soon for newly listed events, or share a public event page with the community."}</p></div>
           )}
           <div className="discovery-event-list">
