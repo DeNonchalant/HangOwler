@@ -77,14 +77,19 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,att
 const layer=L.layerGroup().addTo(map);
 let discoveryEvents=[];
 let discoveryHotspots=[];
+let discoveryPlaces=[];
+let selectedCategory='all';
 window.setHotspots=function(raw){try{discoveryHotspots=JSON.parse(raw)||[]}catch(e){discoveryHotspots=[];}};
 window.setEvents=function(raw){try{discoveryEvents=JSON.parse(raw)||[]}catch(e){discoveryEvents=[];} };
 const colors={events:'#6D4AFF',nightlife:'#D94685',beaches:'#0D9FC2',cinema:'#7656C9',games:'#E08B26',food:'#299B70',activities:'#6373A6'};
 const symbols={events:'★',nightlife:'♫',beaches:'≈',cinema:'▶',games:'◆',food:'☕',activities:'●'};
 function safe(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 window.setCenter=function(lat,lon){map.setView([lat,lon],15,{animate:true});};
-window.setPlaces=function(raw){
- layer.clearLayers();let list=[];try{list=JSON.parse(raw)}catch(e){}
+window.setCategory=function(value){selectedCategory=value||'all';window.renderPlaces();};
+window.setPlaces=function(raw){try{discoveryPlaces=JSON.parse(raw)||[]}catch(e){discoveryPlaces=[];}window.renderPlaces();};
+window.renderPlaces=function(){
+ layer.clearLayers();
+ const list=discoveryPlaces.filter(p=>selectedCategory==='all'||(selectedCategory==='hotspots'?['nightlife','food','games','activities'].includes(p.category):p.category===selectedCategory));
  list.forEach(p=>{
   const color=colors[p.category]||'#6D4AFF';
   const icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'"><span>'+(symbols[p.category]||'•')+'</span></div>',iconSize:[30,36],iconAnchor:[15,34],popupAnchor:[0,-32]});
@@ -149,11 +154,11 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var mapReady by remember { mutableStateOf(false) }
 
-    LaunchedEffect(category, refreshKey) {
+    LaunchedEffect(refreshKey) {
         loading = true
         error = null
         try {
-            val result = api.discoveryPlaces(center.first, center.second, 7000, category)
+            val result = api.discoveryPlaces(center.first, center.second, 7000, "all")
             if (result.isSuccess) {
                 places = result.json?.optJSONArray("places")?.toString() ?: "[]"
                 val eventResult = api.discoveryEvents()
@@ -216,6 +221,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 mapReady = true
                                 view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)
+                                view.evaluateJavascript("window.setCategory && window.setCategory(" + JSONObject.quote(category) + ");", null)
                                 view.evaluateJavascript("window.setHotspots && window.setHotspots(" + JSONObject.quote(hotspotCounts) + ");", null)
                                 view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                             }
@@ -227,6 +233,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                     if (mapReady) {
                         view.evaluateJavascript("window.setCenter && window.setCenter(${center.first},${center.second});", null)
                         view.evaluateJavascript("window.setEvents && window.setEvents(" + JSONObject.quote(eventMarkers) + ");", null)
+                        view.evaluateJavascript("window.setCategory && window.setCategory(" + JSONObject.quote(category) + ");", null)
                         view.evaluateJavascript("window.setHotspots && window.setHotspots(" + JSONObject.quote(hotspotCounts) + ");", null)
                         view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                     }
