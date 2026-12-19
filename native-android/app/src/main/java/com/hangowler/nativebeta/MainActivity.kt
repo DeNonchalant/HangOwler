@@ -5868,6 +5868,9 @@ private fun EventsPanel(api: HangOwlerApi) {
     var venue by rememberSaveable { mutableStateOf("") }
     var startsAt by rememberSaveable { mutableStateOf("") }
     var ticketUrl by rememberSaveable { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedCity by rememberSaveable { mutableStateOf("All") }
+    var selectedCategory by rememberSaveable { mutableStateOf("All") }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var selectedEvent by remember { mutableStateOf<JSONObject?>(null) }
@@ -5891,9 +5894,39 @@ private fun EventsPanel(api: HangOwlerApi) {
         val array = result?.json?.optJSONArray("events")
         if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }
     }
+    val cities = remember(events) {
+        listOf("All", "Zanzibar", "Dar es Salaam") + events.map { it.optString("city") }
+            .filter { it.isNotBlank() && it !in setOf("Zanzibar", "Dar es Salaam", "Tanzania") }
+            .distinct().sorted().let { other -> if (other.isEmpty()) emptyList() else listOf("Other Tanzania") }
+    }
+    val categories = listOf("All", "Music", "Culture", "Sports", "Food", "Arts", "Nightlife", "Comedy", "Family", "Expo")
+    val visibleEvents = events.filter { event ->
+        val titleAndVenue = (event.optString("title") + " " + event.optString("venue") + " " + event.optString("city")).lowercase()
+        val matchesSearch = searchQuery.isBlank() || titleAndVenue.contains(searchQuery.trim().lowercase())
+        val city = event.optString("city")
+        val matchesCity = selectedCity == "All" ||
+            (selectedCity == "Other Tanzania" && city !in setOf("Zanzibar", "Dar es Salaam", "Tanzania")) ||
+            city.equals(selectedCity, ignoreCase = true)
+        val category = event.optString("category").lowercase()
+        val matchesCategory = selectedCategory == "All" || category.contains(selectedCategory.lowercase())
+        matchesSearch && matchesCity && matchesCategory
+    }
     fun openLink(link: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
             .onFailure { error = appText("No browser is available to open this event link.", activeAppLanguage) }
+    }
+    fun dateLabel(event: JSONObject, includeTime: Boolean): String {
+        val start = event.optString("starts_at")
+        val parsed = runCatching {
+            val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX")
+            patterns.firstNotNullOfOrNull { pattern ->
+                runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).parse(start) }.getOrNull()
+            }
+        }.getOrNull()
+        val timeLabel = event.optString("time_label")
+        val pattern = if (includeTime && timeLabel.isBlank()) "EEE, d MMM · h:mm a" else "EEE, d MMM yyyy"
+        val date = parsed?.let { java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(it) } ?: start
+        return if (timeLabel.isNotBlank()) "$date · $timeLabel" else date
     }
     fun chooseEventDateTime() {
         val now = java.util.Calendar.getInstance()
@@ -5918,7 +5951,8 @@ private fun EventsPanel(api: HangOwlerApi) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(appText("Events", activeAppLanguage), color = palette.ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text(appText("Real upcoming events shared by the community.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                    Text(appText("Real events happening across Tanzania through 31 December.", activeAppLanguage), color = palette.muted, fontSize = 12.sp)
+                    Text(appText("${events.size} upcoming listings · Updated event information", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 IconButton(onClick = { scope.launch { loadEvents() } }, enabled = !loading) {
                     Icon(Icons.Filled.Refresh, contentDescription = appText("Refresh", activeAppLanguage), tint = palette.primary)
@@ -5926,17 +5960,29 @@ private fun EventsPanel(api: HangOwlerApi) {
             }
         }
         item {
-            Surface(color = palette.surface, shape = RoundedCornerShape(19.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
-                Row(Modifier.fillMaxWidth().clickable { openLink("https://otapp.co.tz/events") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(palette.lilac), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary)
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                placeholder = { Text(appText("Search events, venues or cities", activeAppLanguage)) },
+                shape = RoundedCornerShape(15.dp)
+            )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(appText("Location", activeAppLanguage), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    cities.forEach { city ->
+                        FilterChip(selected = selectedCity == city, onClick = { selectedCity = city }, label = { Text(appText(city, activeAppLanguage)) })
                     }
-                    Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(appText("Browse live events on Otapp", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(appText("Open the public Otapp event catalogue and ticket pages.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                }
+                Text(appText("Category", activeAppLanguage), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    categories.forEach { category ->
+                        FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(appText(category, activeAppLanguage)) })
                     }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
                 }
             }
         }
@@ -5952,26 +5998,21 @@ private fun EventsPanel(api: HangOwlerApi) {
         if (loading) item {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = palette.primary) }
         }
-        if (!loading && events.isEmpty() && error == null) item {
+        if (!loading && visibleEvents.isEmpty() && error == null) item {
             Surface(color = palette.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(30.dp))
-                    Text(appText("No community events yet", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold)
-                    Text(appText("Share an upcoming Otapp event below so other HangOwler members can discover it.", activeAppLanguage), color = palette.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Text(appText("No matching events", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold)
+                    Text(appText("Try another city, category or search.", activeAppLanguage), color = palette.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
         }
-        items(events, key = { it.optString("id") }) { event ->
+        items(visibleEvents, key = { it.optString("id") }) { event ->
             val eventTitle = event.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) }
             val eventVenue = event.optString("venue")
-            val eventStart = event.optString("starts_at")
-            val formattedDate = runCatching {
-                val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX")
-                val parsed = patterns.firstNotNullOfOrNull { pattern ->
-                    runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).parse(eventStart) }.getOrNull()
-                }
-                parsed?.let { java.text.SimpleDateFormat("EEE, d MMM · h:mm a", java.util.Locale.getDefault()).format(it) } ?: eventStart
-            }.getOrDefault(eventStart)
+            val city = event.optString("city").ifBlank { "Tanzania" }
+            val category = event.optString("category").ifBlank { "Community" }
+            val price = event.optString("price_label").ifBlank { appText("Confirm with organiser", activeAppLanguage) }
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { selectedEvent = event },
                 color = palette.surface,
@@ -5983,11 +6024,15 @@ private fun EventsPanel(api: HangOwlerApi) {
                         Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(23.dp))
                     }
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(eventTitle, color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(eventVenue, color = palette.muted, fontSize = 12.sp)
-                        Text(formattedDate, color = palette.muted, fontSize = 11.sp)
-                        Text(appText("Events", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("$eventVenue · $city", color = palette.muted, fontSize = 12.sp)
+                        Text(dateLabel(event, true), color = palette.muted, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(category, color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("·", color = palette.muted, fontSize = 10.sp)
+                            Text(price, color = palette.muted, fontSize = 10.sp, maxLines = 2)
+                        }
                     }
                     Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
                 }
@@ -5998,8 +6043,8 @@ private fun EventsPanel(api: HangOwlerApi) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(appText("Share an Otapp event", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(appText("Add a real event link for the HangOwler community.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
+                            Text(appText("Share an event", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(appText("Add an event from an organiser or public event page.", activeAppLanguage), color = palette.muted, fontSize = 11.sp)
                         }
                         TextButton(onClick = { showForm = !showForm }) {
                             Text(appText(if (showForm) "Close" else "Add", activeAppLanguage), color = palette.primary)
@@ -6011,7 +6056,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                         OutlinedButton(onClick = { chooseEventDateTime() }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (startsAt.isBlank()) appText("Choose date and time", activeAppLanguage) else startsAt)
                         }
-                        OutlinedTextField(ticketUrl, { ticketUrl = it; error = null }, Modifier.fillMaxWidth(), label = { Text(appText("Otapp event or ticket link", activeAppLanguage)) }, singleLine = true)
+                        OutlinedTextField(ticketUrl, { ticketUrl = it; error = null }, Modifier.fillMaxWidth(), label = { Text(appText("Event or organiser link", activeAppLanguage)) }, singleLine = true)
                         if (error != null) Text(error!!, color = palette.danger, fontSize = 12.sp)
                         Button(
                             onClick = {
@@ -6042,7 +6087,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                         ) { Text(appText(if (busy) "Sharing event…" else "Share event", activeAppLanguage)) }
-                        Text(appText("Only Otapp event links are accepted. HangOwler never asks for or stores your Otapp password.", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
+                        Text(appText("Use a public HTTPS event or organiser page. Check event details with the organiser before travelling.", activeAppLanguage), color = palette.muted, fontSize = 10.sp)
                     }
                 }
             }
@@ -6058,7 +6103,7 @@ private fun EventsPanel(api: HangOwlerApi) {
             ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(appText("Events", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(appText("EVENT DETAILS", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         IconButton(onClick = { selectedEvent = null }) {
                             Icon(Icons.Filled.ArrowBack, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
                         }
@@ -6066,25 +6111,22 @@ private fun EventsPanel(api: HangOwlerApi) {
                     Text(event.optString("title").ifBlank { appText("Untitled event", activeAppLanguage) }, color = palette.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.LocationOn, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                        Text(event.optString("venue"), color = palette.muted, fontSize = 13.sp)
+                        Text(listOf(event.optString("venue"), event.optString("city")).filter { it.isNotBlank() }.joinToString(" · "), color = palette.muted, fontSize = 13.sp)
                     }
-                    val detailStart = event.optString("starts_at")
-                    val detailDate = runCatching {
-                        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX")
-                        val parsed = patterns.firstNotNullOfOrNull { pattern ->
-                            runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).parse(detailStart) }.getOrNull()
-                        }
-                        parsed?.let { java.text.SimpleDateFormat("EEEE, d MMMM yyyy · h:mm a", java.util.Locale.getDefault()).format(it) } ?: detailStart
-                    }.getOrDefault(detailStart)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                        Text(detailDate, color = palette.muted, fontSize = 13.sp)
+                        Text(dateLabel(event, true), color = palette.muted, fontSize = 13.sp)
+                    }
+                    Text(event.optString("category").ifBlank { "Community" }, color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(event.optString("price_label").ifBlank { appText("Confirm with organiser", activeAppLanguage) }, color = palette.ink, fontSize = 13.sp)
+                    if (event.optString("source_name").isNotBlank()) {
+                        Text(appText("Listing source: ", activeAppLanguage) + event.optString("source_name"), color = palette.muted, fontSize = 10.sp)
                     }
                     Button(
                         onClick = { openLink(event.optString("ticket_url")) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
-                    ) { Text(appText("View tickets on Otapp ↗", activeAppLanguage)) }
+                    ) { Text(appText("Event details & tickets ↗", activeAppLanguage)) }
                     TextButton(onClick = { selectedEvent = null }, modifier = Modifier.fillMaxWidth()) {
                         Text(appText("Close", activeAppLanguage), color = palette.muted)
                     }
