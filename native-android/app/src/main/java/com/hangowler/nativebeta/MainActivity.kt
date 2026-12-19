@@ -5634,7 +5634,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                         Text(eventTitle, color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(eventVenue, color = palette.muted, fontSize = 12.sp)
                         Text(formattedDate, color = palette.muted, fontSize = 11.sp)
-                        Text(appText("View event details →", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(appText("Events", activeAppLanguage), color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
                 }
@@ -5705,7 +5705,7 @@ private fun EventsPanel(api: HangOwlerApi) {
             ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(appText("EVENT DETAILS", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(appText("Events", activeAppLanguage), modifier = Modifier.weight(1f), color = palette.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         IconButton(onClick = { selectedEvent = null }) {
                             Icon(Icons.Filled.ArrowBack, contentDescription = appText("Close", activeAppLanguage), tint = palette.muted)
                         }
