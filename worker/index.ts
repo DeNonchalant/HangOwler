@@ -855,7 +855,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
-  // Keep the live Discovery map, events, and check-in endpoints in the production Worker; deploy with NativeBeta.
+  // Keep the live Discovery map, events, and check-in endpoints in the production Worker; deploy with NativeBeta. The explicit deployment approval is recorded in the commit message.
   if (request.method === "GET" && path === "/api/discovery/places") {
     const user = await authUser(request, env);
     if (!user) return error("Sign in to use Discovery.", 401);
