@@ -876,7 +876,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       games: ['nwr' + around + '["leisure"~"^(amusement_arcade|adult_gaming_centre|bowling_alley)$"];', 'nwr' + around + '["amenity"="casino"];'],
       food: ['nwr' + around + '["amenity"~"^(restaurant|cafe|fast_food)$"];'],
       hotspots: ['nwr' + around + '["amenity"~"^(pub|bar|nightclub|restaurant|cafe)$"]; ', 'nwr' + around + '["leisure"~"^(amusement_arcade|adult_gaming_centre|bowling_alley)$"]; ', 'nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"]; '],
-      activities: ['nwr' + around + '["tourism"~"^(attraction|museum|theme_park)$"];', 'nwr' + around + '["leisure"~"^(sports_centre|water_park|fitness_centre)$"];']
+      activities: ['nwr' + around + '["tourism"~"^(attraction|museum|theme_park|viewpoint|zoo|aquarium|gallery)$"];', 'nwr' + around + '["leisure"~"^(sports_centre|water_park|fitness_centre|park|nature_reserve|pitch|swimming_pool|golf_course|miniature_golf)$"];', 'nwr' + around + '["sport"~"^(surfing|diving|snorkeling|climbing|horse_riding|cycling|hiking|tennis|football|basketball|volleyball)$"];', 'nwr' + around + '["route"~"^(hiking|bicycle|mtb)$"];']
     };
     const selected = category === "all" ? Object.entries(clauses).filter(([key]) => key !== "hotspots").flatMap(([, value]) => value) : clauses[category];
     const queryText = "[out:json][timeout:18];(\n" + selected.join("\n") + "\n);out center tags;";
