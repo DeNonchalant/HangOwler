@@ -1405,6 +1405,7 @@ private enum class Destination(val label: String) {
 }
 private val BottomTabs = listOf(Destination.Chats, Destination.Discover, Destination.Events, Destination.Groups, Destination.Profile)
 
+// Shared animated selection treatment for HangOwler filters and preference chips.
 @Composable
 private fun HangOwlerFilterChip(
     selected: Boolean,
