@@ -175,6 +175,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 import org.json.JSONArray
@@ -954,6 +955,7 @@ private fun appTextCommonPart8(): Map<String, List<String>> = mapOf(
     "Send at a time you choose" to listOf("Send at a time you choose", "Tuma kwa wakati unaochagua", "Envoyer à l’heure de votre choix", "أرسل في الوقت الذي تختاره", "Enviar à hora que escolheres", "Enviar a la hora que elijas", "在你选择的时间发送", "在您選擇的時間傳送", "원하는 시간에 보내기", "選んだ時間に送信"),
     "Open attachment" to listOf("Open attachment", "Fungua kiambatisho", "Ouvrir la pièce jointe", "فتح المرفق", "Abrir anexo", "Abrir adjunto", "打开附件", "開啟附件", "첨부 파일 열기", "添付ファイルを開く"),
     "Tap to load picture" to listOf("Tap to load picture", "Gusa kupakia picha", "Touchez pour charger l’image", "اضغط لتحميل الصورة", "Toque para carregar a imagem", "Toca para cargar la imagen", "点按加载图片", "點按載入圖片", "탭하여 사진 불러오기", "タップして画像を読み込む"),
+    "Filters" to listOf("Filters", "Vichujio", "Filtres", "عوامل التصفية", "Filtros", "Filtros", "筛选", "篩選", "필터", "フィルター"),
     "Couldn’t load your account" to listOf("Couldn’t load your account", "Imeshindwa kupakia akaunti yako", "Impossible de charger votre compte", "تعذر تحميل حسابك", "Não foi possível carregar a tua conta", "No se pudo cargar tu cuenta", "无法加载你的账户", "無法載入你的帳戶", "계정을 불러오지 못했습니다", "アカウントを読み込めませんでした"),
     "Check your connection and try again." to listOf("Check your connection and try again.", "Angalia muunganisho wako kisha ujaribu tena.", "Vérifiez votre connexion et réessayez.", "تحقق من اتصالك وحاول مرة أخرى.", "Verifica a ligação e tenta novamente.", "Comprueba tu conexión e inténtalo de nuevo.", "请检查网络连接后重试。", "請檢查網路連線後再試一次。", "연결을 확인하고 다시 시도하세요.", "接続を確認して、もう一度お試しください。"),
     "Account unavailable" to listOf("Account unavailable", "Akaunti haipatikani", "Compte indisponible", "الحساب غير متاح", "Conta indisponível", "Cuenta no disponible", "账户不可用", "帳戶無法使用", "계정을 사용할 수 없습니다", "アカウントを利用できません"),
@@ -1709,7 +1711,12 @@ private fun HangOwlerNativeApp(
             loading = true
             loadError = null
             try {
-                val refreshedAccount = api.currentUser()
+                // Ask for the account and the chat list at the same time instead of one after the other.
+                val (refreshedAccount, prefetchedChats) = kotlinx.coroutines.coroutineScope {
+                    val chatsRequest = async { runCatching { api.conversations() }.getOrNull() }
+                    val accountResult = api.currentUser()
+                    accountResult to chatsRequest.await()
+                }
                 if (generation != refreshGeneration) return@launch
                 // status 0 = no connection / timeout, 5xx = server trouble. Neither means the account is gone, so
                 // never let them replace an account that is already loaded (that blanked the whole app).
@@ -1720,7 +1727,8 @@ private fun HangOwlerNativeApp(
                 }
                 account = refreshedAccount
                 if (refreshedAccount.isSuccess && !refreshedAccount.usernameRequired) {
-                    val refreshedChats = api.conversations()
+                    // A 401 here can just mean the chat request raced the session restore; ask again in that case.
+                    val refreshedChats = prefetchedChats?.takeIf { !it.isUnauthorized && it.status != 0 } ?: api.conversations()
                     if (generation != refreshGeneration) return@launch
                     if (refreshedChats.isSuccess) {
                         chats = refreshedChats
@@ -6104,6 +6112,7 @@ private fun EventsPanel(api: HangOwlerApi) {
     var ticketInventoryLoading by remember { mutableStateOf(false) }
     var selectedTicketTypeId by rememberSaveable { mutableStateOf("") }
     var selectedWhen by rememberSaveable { mutableStateOf("upcoming") }
+    var showEventFilters by rememberSaveable { mutableStateOf(false) }
     var usingPlatform by remember { mutableStateOf(true) }
 
     suspend fun loadEvents() {
@@ -6286,16 +6295,47 @@ private fun EventsPanel(api: HangOwlerApi) {
                         )
                     }
                 }
-                Text(appText("Location", activeAppLanguage), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    cities.forEach { city ->
-                        FilterChip(selected = selectedCity == city, onClick = { selectedCity = city }, label = { Text(appText(city, activeAppLanguage)) })
-                    }
+                // City and category now live behind one Filters button, so the page is no longer three rows of chips.
+                val activeFilterCount = (if (selectedCity != "All") 1 else 0) + (if (selectedCategory != "All") 1 else 0)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(
+                        selected = activeFilterCount > 0,
+                        onClick = { showEventFilters = true },
+                        label = { Text(appText("Filters", activeAppLanguage) + if (activeFilterCount > 0) " · $activeFilterCount" else "") }
+                    )
+                    if (selectedCity != "All") FilterChip(selected = true, onClick = { selectedCity = "All" }, label = { Text(appText(selectedCity, activeAppLanguage) + "  ✕") })
+                    if (selectedCategory != "All") FilterChip(selected = true, onClick = { selectedCategory = "All" }, label = { Text(appText(selectedCategory, activeAppLanguage) + "  ✕") })
                 }
-                Text(appText("Category", activeAppLanguage), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    categories.forEach { category ->
-                        FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(appText(category, activeAppLanguage)) })
+                if (showEventFilters) {
+                    ModalBottomSheet(
+                        onDismissRequest = { showEventFilters = false },
+                        containerColor = palette.surface,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        dragHandle = { BottomSheetDefaults.DragHandle(color = palette.muted) }
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(appText("Filters", activeAppLanguage), color = palette.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(appText("Location", activeAppLanguage), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                cities.forEach { city ->
+                                    FilterChip(selected = selectedCity == city, onClick = { selectedCity = city }, label = { Text(appText(city, activeAppLanguage)) })
+                                }
+                            }
+                            Text(appText("Category", activeAppLanguage), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                categories.forEach { category ->
+                                    FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(appText(category, activeAppLanguage)) })
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = { selectedCity = "All"; selectedCategory = "All" }, modifier = Modifier.weight(1f), shape = CircleShape) {
+                                    Text(appText("Reset", activeAppLanguage))
+                                }
+                                Button(onClick = { showEventFilters = false }, modifier = Modifier.weight(1f), shape = CircleShape) {
+                                    Text(appText("Done", activeAppLanguage))
+                                }
+                            }
+                        }
                     }
                 }
             }

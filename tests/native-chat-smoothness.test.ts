@@ -32,3 +32,10 @@ test("the in-chat owl hoot plays from a preloaded SoundPool", () => {
   assert.match(notifications, /fun warmUpChatSound\(/);
   assert.match(main, /HangOwlerNotifications\.warmUpChatSound\(context\)/);
 });
+
+test("network calls reuse connections and the app loads account and chats together", () => {
+  const apiSource = readFileSync(new URL("HangOwlerApi.kt", dir), "utf8");
+  assert.doesNotMatch(apiSource, /finally \{\s*connection\?\.disconnect\(\)/);
+  assert.match(main, /val chatsRequest = async \{ runCatching \{ api\.conversations\(\) \}\.getOrNull\(\) \}/);
+  assert.match(main, /showEventFilters/);
+});

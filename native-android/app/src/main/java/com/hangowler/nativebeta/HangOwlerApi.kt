@@ -1010,9 +1010,10 @@ class HangOwlerApi(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            // Only a failed request drops the socket. After a fully read response the connection goes back to the
+            // pool and the next call reuses it; calling disconnect() every time forced a new TLS handshake per request.
+            runCatching { connection?.disconnect() }
             ApiResult(0, error.message ?: "Network request failed", null)
-        } finally {
-            connection?.disconnect()
         }
     }
 }
