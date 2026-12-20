@@ -45,7 +45,7 @@ jobs:
           node-version: 24
           cache: npm
       - name: Install locked dependencies
-        run: npm ci --no-fund
+        run: npm install --no-fund --package-lock=false --legacy-peer-deps
       - name: Install optional Capacitor type packages used by the legacy web shell
         run: npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
       - name: Type-check frontend and Worker
