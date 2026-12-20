@@ -1476,8 +1476,7 @@ export function HangOwlerApp() {
 
     if (authToken) {
       if (attachedFile && attachedFile.size > 1024 * 1024) { alert(chatText.fileTooBig); return; }
-      try {
-        const pendingId = `pending-${Date.now()}`;
+      const pendingId = `pending-${Date.now()}`;
         const pendingMessage = { id: pendingId, sender: "me" as const, text: trimmed, timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: attachedFile?.name, attachmentDataUrl };
         setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || (attachedFile ? "Photo or file" : ""), messages: [...conv.messages, pendingMessage] } : conv));
         setDraftText(""); setReplyTarget(null); setAttachedFile(null); setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen(false); [fileInputRef, photoInputRef, cameraInputRef].forEach(ref => { if (ref.current) ref.current.value = ""; });
