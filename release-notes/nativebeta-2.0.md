@@ -15,6 +15,9 @@ The native App Lock setup and unlock surfaces follow the selected HangOwler ligh
 
 ## Latest fixes
 
+- Calls screen refreshed with clearer active-call controls, rounded call-start and call-history cards, and readable white text on the red End call action in dark mode.
+- Chat media previews, message deletion, failed-send draft recovery, and message sending responsiveness improved.
+
 - Added an in-chat photo preview so sent images can be opened without leaving the conversation.
 - Deleted messages are removed from chat history and no longer leave an “Attachment” placeholder behind.
 - Text messages appear immediately while sending, then reconcile with the server response to reduce perceived chat delay.
