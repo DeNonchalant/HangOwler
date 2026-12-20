@@ -1,0 +1,62 @@
+name: HangOwler Native Windows Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nativebeta-2.0
+    paths:
+      - "src-tauri/**"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "index.html"
+      - ".github/workflows/native-windows-desktop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows desktop installers
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout NativeBeta desktop source
+        uses: actions/checkout@v4
+        with:
+          ref: nativebeta-2.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Rust build cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend and Tauri dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build native Windows installers
+        run: npm run desktop:build
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-Windows-Desktop-${{ github.sha }}
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
