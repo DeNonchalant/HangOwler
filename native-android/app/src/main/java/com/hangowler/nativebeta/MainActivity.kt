@@ -3029,7 +3029,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
             NativeCallPhase.INCOMING, NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
             NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
         )) {
-        Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
+        Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(28.dp), shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
@@ -3067,25 +3067,34 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                                 if (state.video) required.add(Manifest.permission.CAMERA)
                                 permissions.launch(required.toTypedArray())
                             }, modifier = Modifier.weight(1f)) { Text(appText("Answer", activeAppLanguage)) }
-                            OutlinedButton(onClick = engine::reject, modifier = Modifier.weight(1f)) { Text(appText("Decline", activeAppLanguage)) }
+                            OutlinedButton(onClick = engine::reject, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Text(appText("Decline", activeAppLanguage)) }
                         }
                     }
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
-                        Text(state.peerName.ifBlank { appText("Call in progress", activeAppLanguage) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, activeAppLanguage), color = Color.White.copy(alpha = 0.8f))
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(76.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                                Text(state.peerName.trim().take(1).uppercase().ifBlank { "🦉" }, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(state.peerName.ifBlank { appText("Call in progress", activeAppLanguage) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, activeAppLanguage), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
                                     onClick = engine::toggleMute,
                                     modifier = Modifier.weight(1f),
-                                    shape = CircleShape
+                                    shape = CircleShape,
+ colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+ border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
                                 ) {
                                     Text(if (state.muted) appText("Unmute", activeAppLanguage) else appText("Mute", activeAppLanguage))
                                 }
                                 OutlinedButton(
                                     onClick = engine::toggleSpeaker,
                                     modifier = Modifier.weight(1f),
-                                    shape = CircleShape
+                                    shape = CircleShape,
+ colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+ border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
                                 ) {
                                     Text(appText(if (state.speakerOn) "Earpiece" else "Speaker", activeAppLanguage))
                                 }
@@ -3095,21 +3104,25 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                                     OutlinedButton(
                                         onClick = engine::toggleCamera,
                                         modifier = Modifier.weight(1f),
-                                        shape = CircleShape
+                                        shape = CircleShape,
+ colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+ border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
                                     ) {
                                         Text(if (state.cameraOff) appText("Camera on", activeAppLanguage) else appText("Camera off", activeAppLanguage))
                                     }
                                     OutlinedButton(
                                         onClick = engine::switchCamera,
                                         modifier = Modifier.weight(1f),
-                                        shape = CircleShape
+                                        shape = CircleShape,
+ colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+ border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))
                                     ) {
                                         Text(appText("Flip", activeAppLanguage))
                                     }
                                 }
                             }
                         }
-                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B), contentColor = Color.White)) { Text(appText("End call", activeAppLanguage)) }
+                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B), contentColor = Color.White)) { Text(appText("End call", activeAppLanguage)) }
                     }
                     NativeCallPhase.FAILED -> {
                         Text(state.error?.let { appText(it, activeAppLanguage) } ?: appText("The call could not connect.", activeAppLanguage), color = MaterialTheme.colorScheme.error)
@@ -3141,8 +3154,8 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 callCandidates.isEmpty() -> EmptyPanel(appText("No people to call yet", activeAppLanguage),
                     appText("Start a private chat with a HangOwler user first. You can then call them here.", activeAppLanguage))
                 else -> callCandidates.forEach { target ->
-                    Column(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+                    Surface(Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
                                 contentAlignment = Alignment.Center) {
@@ -3173,7 +3186,6 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                                     tint = if (canStartCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                             }
                         }
-                        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
                     }
                 }
             }
@@ -3207,8 +3219,8 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     val outcome = appText(outcomeKey, activeAppLanguage)
                     val mediaLabel = appText(if (media == "video") "Video call" else "Audio call", activeAppLanguage)
                     val endedAt = record.optLong("endedAt")
-                    Column(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier.size(40.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
                                 contentAlignment = Alignment.Center
@@ -3220,12 +3232,11 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                                 Text(directionLabel + " · " + mediaLabel + " · " + outcome,
-                                    color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                    color = if (outcomeKey == "Missed" || outcomeKey == "Failed") LocalOwlPalette.current.danger else LocalOwlPalette.current.muted, fontSize = 11.sp)
                             }
                             Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
                                 .format(java.util.Date(endedAt)), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                         }
-                        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
                     }
                 }
             }
