@@ -1860,7 +1860,7 @@ export function HangOwlerApp() {
           <div className="desktop-nav-spacer" />
           <div className="desktop-nav-account">
             <span className="desktop-nav-avatar">{(profile.displayName || profile.username || "H").slice(0,1).toUpperCase()}</span>
-            <span><strong>{profile.displayName || profile.username || "HangOwler"}</strong><small>{profile.email || "Your account"}</small></span>
+            <span><strong>{profile.displayName || profile.username || "HangOwler"}</strong><small>{profile.username ? "@" + profile.username : "Your account"}</small></span>
           </div>
         </nav>
         <aside className="desktop-chat-list" aria-label="Conversations">
@@ -1875,14 +1875,12 @@ export function HangOwlerApp() {
             ))}
           </div>
           <div className="desktop-chat-items">
-            {filteredConversations.map(conversation => {
-              const lastMessage = conversation.messages[conversation.messages.length - 1];
-              return <button type="button" key={conversation.id} className={conversation.id === activeConversation.id ? "desktop-chat-item active" : "desktop-chat-item"} onClick={() => { setActiveChatId(conversation.id); setActiveTab("chats"); }}>
+            {filteredConversations.map(conversation => (
+              <button type="button" key={conversation.id} className={conversation.id === activeConversation.id ? "desktop-chat-item active" : "desktop-chat-item"} onClick={() => { setActiveChatId(conversation.id); setActiveTab("chats"); }}>
                 <span className="desktop-chat-avatar">{conversation.isGroup ? "♧" : (conversation.title || "H").slice(0,1).toUpperCase()}</span>
-                <span className="desktop-chat-item-copy"><strong>{conversation.title}</strong><small>{lastMessage?.text || (conversation.isGroup ? "Group conversation" : "Start a conversation")}</small></span>
-                {conversation.unreadCount ? <span className="desktop-chat-unread">{conversation.unreadCount}</span> : null}
-              </button>;
-            })}
+                <span className="desktop-chat-item-copy"><strong>{conversation.title}</strong><small>{conversation.lastMessage || (conversation.isGroup ? "Group conversation" : "Start a conversation")}</small></span>
+              </button>
+            ))}
             {filteredConversations.length === 0 && <p className="desktop-chat-empty">{appText.noConversations}</p>}
           </div>
         </aside>
