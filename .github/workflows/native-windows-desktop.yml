@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - nativebeta-2.0
+      - windows-native
     paths:
       - "src-tauri/**"
       - "src/**"
@@ -27,7 +27,7 @@ jobs:
       - name: Checkout NativeBeta desktop source
         uses: actions/checkout@v4
         with:
-          ref: nativebeta-2.0
+          ref: windows-native
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
