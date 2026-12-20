@@ -168,7 +168,7 @@ function describeGoogleSignInError(error: unknown): string {
     case "auth/account-exists-with-different-credential":
       return "An account already exists with this email. Sign in using the method you used first.";
     default:
-      return error instanceof Error ? error.message : "Google sign-in failed. Please try again.";
+      return "Google sign-in could not be completed. Please try again.";
   }
 }
 
@@ -196,7 +196,7 @@ function describeEmailAuthError(error: unknown, fallback: string): string {
     case "auth/user-not-found":
       return "The email or password is incorrect. Check your details and try again.";
     default:
-      return error instanceof Error ? error.message : fallback;
+      return fallback;
   }
 }
 
@@ -658,9 +658,9 @@ export function HangOwlerApp() {
         setAuthUsername(String(identityEmail || firebaseAuth.currentUser?.email || "").trim().toLowerCase());
         setAuthPassword("");
         setAuthMode("login");
-        throw new Error("This Google email belongs to an older HangOwler account. Enter that account's original password to safely link Google and keep your existing username and messages.");
+        throw new Error("We could not complete sign-in. Use the password reset option if needed, then try again.");
       }
-      throw new Error(data.error || "Could not finish Firebase sign-in.");
+      throw new Error("We could not complete sign-in. Check your details or reset your password, then try again.");
     }
     if (data?.twoFactorRequired === true && typeof data.challengeId === "string") {
       setTwoFactorChallengeId(data.challengeId); setTwoFactorCode(""); setAuthError(""); return;
@@ -823,7 +823,7 @@ export function HangOwlerApp() {
       if (Capacitor.isNativePlatform() && code !== "SIGN_IN_CANCELED" && code !== "auth/popup-closed-by-user") {
         const raw = error instanceof Error ? error.message : "";
         if (/no credentials? available|NoCredential/i.test(raw) || /NoCredential/i.test(code)) setAuthError(GOOGLE_SETUP_TEXT[authLanguage]);
-        else setAuthError(raw || "Native Google sign-in failed. Please try again.");
+        else setAuthError("Google sign-in could not be completed. Please try again.");
       } else if (code === "SIGN_IN_CANCELED" || code === "auth/popup-closed-by-user") {
         setAuthError("Google sign-in was canceled.");
       } else {
