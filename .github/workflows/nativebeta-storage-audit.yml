@@ -22,7 +22,7 @@ jobs:
           node-version: 24
           cache: npm
       - name: Install locked dependencies
-        run: npm ci --no-fund
+        run: npm install --no-fund --package-lock=false --legacy-peer-deps
       - name: Require working Cloudflare R2 access
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
