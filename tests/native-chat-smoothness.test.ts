@@ -6,7 +6,7 @@ const dir = new URL("../native-android/app/src/main/java/com/hangowler/nativebet
 const main = readFileSync(new URL("MainActivity.kt", dir), "utf8");
 const api = readFileSync(new URL("HangOwlerApi.kt", dir), "utf8");
 const notifications = readFileSync(new URL("HangOwlerNotifications.kt", dir), "utf8");
-const worker = readFileSync(new URL("../worker/index.ts", dir), "utf8");
+const worker = readFileSync(new URL("../../../../../../../../worker/index.ts", dir), "utf8");
 
 test("deleted messages are removed from the chat instead of leaving a placeholder", () => {
   assert.match(main, /\.filter \{ it\.isNull\("deleted_at"\) \|\| it\.optString\("deleted_at"\)\.isBlank\(\) \}/);
