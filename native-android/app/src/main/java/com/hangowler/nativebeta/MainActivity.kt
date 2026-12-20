@@ -2438,7 +2438,7 @@ private fun NativePage(
     // Keep every destination behind the same account/session gate. This prevents
     // Contacts, Calls, Profile and Settings from rendering half-authenticated states.
     if (account == null) {
-        if (loading) LoadingPanel(appText("Getting things ready", activeAppLanguage), appText("Connecting securely to your account…", activeAppLanguage))
+        if (loading) StartupSplash(appText("Getting things ready", activeAppLanguage), appText("Connecting securely to your account…", activeAppLanguage))
         else ErrorPanel(appText("Couldn’t load your account", activeAppLanguage), loadError ?: appText("Check your connection and try again.", activeAppLanguage), refresh)
         return
     }
@@ -2519,11 +2519,7 @@ private fun NativePage(
                     }
                 }
             }
-            if (destination == Destination.Profile) {
-                IconButton(onClick = { navigate(Destination.Settings) }, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Filled.Settings, contentDescription = appText("Settings", appLanguage), tint = LocalOwlPalette.current.ink)
-                }
-            }
+            // Settings opens from the Settings card on Profile; a second gear here only duplicated it.
         }
 
         if (connectionLost) {
@@ -2547,7 +2543,7 @@ private fun NativePage(
                     return@Column
                 }
                 when {
-                    account == null && loading -> LoadingPanel(appText("Getting things ready", activeAppLanguage), appText("Connecting securely to your account…", activeAppLanguage))
+                    account == null && loading -> StartupSplash(appText("Getting things ready", activeAppLanguage), appText("Connecting securely to your account…", activeAppLanguage))
                     account == null -> ErrorPanel(appText("Couldn’t load your account", activeAppLanguage), loadError ?: appText("Check your connection and try again.", activeAppLanguage), refresh)
                     account.isUnauthorized -> NativeAuthPanel(api, refresh)
                     !account.isSuccess -> ErrorPanel(appText("Account unavailable", activeAppLanguage), localizedApiError(account, activeAppLanguage), refresh)
@@ -4887,7 +4883,7 @@ private fun SettingsPanel(
         )
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Notifications", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
@@ -4946,7 +4942,7 @@ private fun SettingsPanel(
                 }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("In-chat sound", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -4966,7 +4962,7 @@ private fun SettingsPanel(
                 }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(appText("Looks & Feel", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Make HangOwler feel like yours. Changes are saved on this device.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
@@ -5030,7 +5026,7 @@ private fun SettingsPanel(
                 }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Language", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Box {
@@ -5046,7 +5042,7 @@ private fun SettingsPanel(
                 }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Privacy", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText(appText("Control the activity information other people can see.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
@@ -5086,7 +5082,7 @@ private fun SettingsPanel(
                 if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Blocked users", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 val blocked = blocksResult?.json?.optJSONArray("blocks")
@@ -5141,7 +5137,7 @@ private fun SettingsPanel(
                 blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("Device", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -5214,7 +5210,7 @@ private fun SettingsPanel(
                 deviceSessionsError?.takeIf { deviceSessionsResult?.isSuccess == true }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(appText("App lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -5263,7 +5259,7 @@ private fun SettingsPanel(
                 }
             }
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("App Lock: two-step verification", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Part of App Lock. Your PIN or password protects this device; two-step verification adds an authenticator-app code when someone signs in to your account on a new device.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
@@ -5420,7 +5416,7 @@ private fun SettingsPanel(
                 confirmButton = { TextButton(onClick = { accountRecoveryCodes = emptyList() }) { Text(appText("I saved them", activeAppLanguage)) } }
             )
         }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(appText(appText("Account", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
@@ -5447,15 +5443,14 @@ private fun SettingsPanel(
                 error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
-        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+        Surface(modifier = Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(appText(appText("Update Center", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             }
                     Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
-                        Text("${appText("Version", activeAppLanguage)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${appText("Version", activeAppLanguage)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Text(appText(updateState, activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
@@ -6908,6 +6903,26 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
     }
 }
 
+/** First screen while the account loads: the owl, a short message and a spinner, instead of a mostly empty card. */
+@Composable
+private fun StartupSplash(title: String, body: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 96.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher_art),
+            contentDescription = appText("HangOwler owl", activeAppLanguage),
+            modifier = Modifier.size(112.dp).clip(RoundedCornerShape(30.dp)),
+            contentScale = ContentScale.Fit
+        )
+        Text(title, color = LocalOwlPalette.current.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(body, color = LocalOwlPalette.current.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp, color = LocalOwlPalette.current.primary)
+    }
+}
+
 @Composable
 private fun LoadingPanel(title: String, body: String) {
     StatePanel(title, body, loading = true)
@@ -8008,6 +8023,7 @@ private fun ConversationDetail(
                                             selectedMessage = null
                                         }
                                     )
+                                    if (reactionRows != null && reactionRows.length() > 0) {
                                     DropdownMenuItem(
                                         text = { Text(appText("Remove my reaction", activeAppLanguage)) },
                                         onClick = {
@@ -8021,6 +8037,7 @@ private fun ConversationDetail(
                                             selectedMessage = null
                                         }
                                     )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(if (message.optString("pinned_at").isBlank()) appText("Pin message", activeAppLanguage) else appText("Unpin message", activeAppLanguage)) },
                                         onClick = {
