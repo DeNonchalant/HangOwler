@@ -1489,6 +1489,8 @@ export function HangOwlerApp() {
           return;
         } catch (error) {
           setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, messages: conv.messages.filter(item => item.id !== pendingId) } : conv));
+          setDraftText(trimmed);
+          if (attachedFile) setAttachedFile(attachedFile);
           alert(error instanceof Error ? error.message : "Message could not be sent."); return;
         }
     }
