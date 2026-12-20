@@ -1,9 +1,22 @@
 name: Publish HangOwler to Orion Store (GitHub Releases)
 
 on:
+  workflow_dispatch:
+    inputs:
+      confirm_tag:
+        description: "Type the release tag to publish (for example v2.0.1009)"
+        required: true
   push:
     branches:
       - nativebeta-2.0
+
+env:
+  # Release being published. Update all four together; the job verifies them against the live update manifest.
+  BUILD_RUN_ID: "50602270273"
+  ARTIFACT_NAME: NativeBeta-2.0-release-1009
+  EXPECTED_VERSION_CODE: "2009"
+  EXPECTED_VERSION_NAME: "2.0.1009"
+  EXPECTED_RELEASE_COMMIT: "006753810320e900a4bae20b48ea27f2a39d5531"
 
 permissions:
   actions: read
@@ -11,23 +24,24 @@ permissions:
 
 jobs:
   publish-github-release:
-    if: contains(github.event.head_commit.message, '[orion-store-release]')
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.confirm_tag == 'v2.0.1009' || github.event_name == 'push' && contains(github.event.head_commit.message, '[orion-store-release]')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nativebeta-2.0
       - name: Download the already verified NativeBeta APK
         uses: actions/download-artifact@v4
         with:
-          name: NativeBeta-2.0-release-995
+          name: ${{ env.ARTIFACT_NAME }}
           path: release
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 50484338515
+          run-id: ${{ env.BUILD_RUN_ID }}
 
-      - name: Verify the exact APK published by NativeBeta release #995
+      - name: Verify the exact APK published by NativeBeta release ${{ env.EXPECTED_VERSION_NAME }}
         env:
-          EXPECTED_VERSION_CODE: "1995"
-          EXPECTED_VERSION_NAME: "2.0.995"
-          EXPECTED_RELEASE_COMMIT: "a0d6aee0c3dee4807f3c03556e37441755c008a9"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           APK="$(find release -type f -name '*.apk' -print -quit)"
@@ -40,6 +54,8 @@ jobs:
           test "$(stat -c '%s' "$APK")" = "$EXPECTED_SIZE"
           ACTUAL_SHA="$(sha256sum "$APK" | awk '{print $1}')"
           test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          # The APK must be the one built from the expected commit, and its signing certificate must match.
+          test "$(gh run view "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha -q .headSha)" = "$EXPECTED_RELEASE_COMMIT"
           echo "APK SHA-256 verified: $ACTUAL_SHA"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=v$EXPECTED_VERSION_NAME" >> "$GITHUB_ENV"
@@ -58,5 +74,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$RELEASE_TARGET" \
             --title "HangOwler NativeBeta $RELEASE_TAG" \
-            --notes "HangOwler NativeBeta 2.0 signed Android release. Package: com.hangowler.beta. This release is the verified APK for Orion Store's public GitHub release resolver. Ticket checkout includes ticket-tier selection and M-Pesa, Airtel Money, and Tigo Pesa choices; payment processing is not yet enabled and no payment is marked successful without provider verification."
+            --notes-file release-notes/nativebeta-2.0.md
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
