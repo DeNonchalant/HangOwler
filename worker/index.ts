@@ -1222,19 +1222,20 @@ async function route(request: Request, env: Env): Promise<Response> {
           missingTables,
           missingUserColumns
         });
-        return error("Sign-in is temporarily unavailable because the account database update is incomplete. Your account has not been changed. Please try again after the server update.", 503);
+        return error("Sign-in is temporarily unavailable. Please try again later.", 503);
       }
     } catch (cause) {
       console.error("Firebase sign-in could not verify D1 schema readiness", cause);
-      return error("Sign-in is temporarily unavailable while the account database is checked. Your account has not been changed.", 503);
+      return error("Sign-in is temporarily unavailable. Please try again later.", 503);
     }
     const input = await body(request);
     const idToken = typeof input?.idToken === "string" ? input.idToken : "";
-    if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
+    if (!idToken || idToken.length > 10000) return error("We could not verify your sign-in. Please try again.", 401);
     const firebaseKey = env.FIREBASE_API_KEY || DEFAULT_FIREBASE_API_KEY;
     const firebaseProject = env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID;
     if (!firebaseTokenIsForProject(idToken, firebaseProject)) {
-      return error(`Firebase token project mismatch. The Worker expects project "${firebaseProject}". Check FIREBASE_PROJECT_ID and the Firebase project that issued this token.`, 401);
+      console.error("Firebase sign-in token rejected: project configuration mismatch.");
+      return error("We could not verify your sign-in. Please try again.", 401);
     }
     let lookup: Response;
     try {
@@ -1242,14 +1243,15 @@ async function route(request: Request, env: Env): Promise<Response> {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
       });
     } catch {
-      return error("Firebase verification is temporarily unavailable. Please try again.", 503);
+      return error("Sign-in is temporarily unavailable. Please try again later.", 503);
     }
     if (!lookup.ok) {
       const failure = await lookup.json().catch(() => null) as { error?: { message?: string } } | null;
       const reason = typeof failure?.error?.message === "string"
         ? failure.error.message.replace(/[^A-Za-z0-9_ .:-]/g, "").slice(0, 120)
         : "";
-      return error(`Firebase Identity Toolkit rejected the ID token (HTTP ${lookup.status})${reason ? `: ${reason}` : ""}.`, 401);
+      console.warn("Firebase identity verification rejected a sign-in token.", { status: lookup.status });
+      return error("We could not verify your sign-in. Please try again.", 401);
     }
     const verified = await lookup.json().catch(() => null) as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> } | null;
     const identity = verified?.users?.[0];
@@ -1258,13 +1260,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     const firebaseUid = identity?.localId ?? "";
     const email = identity?.email?.trim().toLowerCase() ?? "";
     if (!firebaseUid || !email) {
-      return error("Firebase did not return a verified account identity. Sign in again.", 403);
+      return error("We could not verify your account. Please try again.", 403);
     }
     if (identity?.emailVerified !== true) {
       return error("Your email address is not verified yet. Verify it, then sign in again.", 403);
     }
     if (!["password", "google.com"].includes(provider)) {
-      return error("This sign-in provider is not supported. Use email and password or Google sign-in.", 403);
+      return error("This sign-in method is unavailable. Please try another sign-in method.", 403);
     }
     const userSelect = "SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.profile_visibility, u.status, u.created_at FROM users u";
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
@@ -1280,17 +1282,17 @@ async function route(request: Request, env: Env): Promise<Response> {
           const legacySessionToken = cookieValue(request, SESSION_COOKIE);
           const legacySessionUserId = legacySessionToken ? await verifyToken(legacySessionToken, env.JWT_SECRET) : null;
           if (!legacySessionUserId || legacySessionUserId !== existing.id) {
-            return error("Sign in to your original HangOwler account first, then verify its email to finish upgrading it.", 409);
+            return error("We could not complete sign-in. Check your details or reset your password, then try again.", 409);
           }
         }
         try {
           await env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
             .bind(firebaseUid, existing.id, email, provider, now()).run();
         } catch {
-          return error("This email or Firebase account is already linked. Sign in to the account that was linked first.", 409);
+          return error("We could not complete sign-in. Check your details or reset your password, then try again.", 409);
         }
         user = await env.DB.prepare(`${userSelect} WHERE u.id = ?`).bind(existing.id).first<UserRow>();
-        if (!user) return error("Could not finish upgrading your existing account. Please try again.", 500);
+        if (!user) return error("Sign-in could not be completed. Please try again later.", 500);
       } else {
       const salt = id();
       const hash = await passwordHash(id() + id(), salt);
@@ -1318,7 +1320,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
       if (!user) {
         user = await env.DB.prepare(`${userSelect} WHERE u.id = ?`).bind(newUserId).first<UserRow>();
-        if (!user) return error("Could not create your HangOwler account.", 500);
+        if (!user) return error("Account creation could not be completed. Please try again later.", 500);
       }
       }
     }
