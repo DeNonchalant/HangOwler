@@ -134,7 +134,9 @@ jobs:
           } finally { $source.Dispose() }
 
           Copy-Item $exe (Join-Path $dist "HangOwler.exe") -Force
-          Copy-Item (Join-Path $PWD "Assets") (Join-Path $dist "Assets") -Recurse -Force
+          $distAssets = Join-Path $dist "Assets"
+          New-Item -ItemType Directory -Force $distAssets | Out-Null
+          Copy-Item (Join-Path $assets "*") $distAssets -Recurse -Force
           if (!(Test-Path "Package.appxmanifest")) {
             throw "Microsoft Store Package.appxmanifest is missing."
           }
@@ -146,7 +148,7 @@ jobs:
             throw "MSIX identity does not match the reserved Microsoft Store product identity."
           }
 
-          winapp pack .\\dist
+          winapp pack .\\dist --no-sign
           $package = Get-ChildItem -Path $PWD -Filter "*.msix" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if (!$package) {
             throw "WinApp CLI completed without producing an MSIX package."
