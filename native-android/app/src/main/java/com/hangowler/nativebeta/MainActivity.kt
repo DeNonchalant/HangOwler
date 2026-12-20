@@ -95,6 +95,10 @@ import androidx.compose.material.icons.rounded.Groups as NavGroupsRounded
 import androidx.compose.material.icons.rounded.Person as NavPersonRounded
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Close
@@ -944,6 +948,10 @@ private fun appTextCommonPart8(): Map<String, List<String>> = mapOf(
     "Couldn't invite this member. Try again." to listOf("Couldn't invite this member. Try again.", "Imeshindikana kumwalika mwanachama huyu. Jaribu tena.", "Impossible d’inviter ce membre. Réessayez.", "تعذرت دعوة هذا العضو. حاول مرة أخرى.", "Não foi possível convidar este membro. Tenta novamente.", "No se pudo invitar a este miembro. Inténtalo de nuevo.", "无法邀请此成员。请重试。", "無法邀請此成員。請再試一次。", "이 회원을 초대하지 못했습니다. 다시 시도하세요.", "このメンバーを招待できませんでした。もう一度お試しください。"),
     "Getting things ready" to listOf("Getting things ready", "Tunaandaa kila kitu", "Préparation en cours", "جارٍ تجهيز كل شيء", "A preparar tudo", "Preparando todo", "正在准备", "正在準備", "준비 중", "準備しています"),
     "Connecting securely to your account…" to listOf("Connecting securely to your account…", "Inaunganisha akaunti yako kwa usalama…", "Connexion sécurisée à votre compte…", "جارٍ الاتصال بحسابك بأمان…", "A ligar à tua conta em segurança…", "Conectando de forma segura a tu cuenta…", "正在安全连接到账户…", "正在安全連線至你的帳戶…", "계정에 안전하게 연결하는 중…", "アカウントに安全に接続しています…"),
+    "Waiting for a connection. The upload continues when you are back online." to listOf("Waiting for a connection. The upload continues when you are back online.", "Inasubiri muunganisho. Upakiaji utaendelea ukirudi mtandaoni.", "En attente de connexion. L’envoi reprendra dès que vous serez en ligne.", "في انتظار الاتصال. سيستمر الرفع عند عودتك للاتصال.", "A aguardar ligação. O envio continua quando voltar a estar online.", "Esperando conexión. La subida continuará cuando vuelvas a estar en línea.", "正在等待网络连接。恢复联网后将继续上传。", "正在等待網路連線。恢復連線後將繼續上傳。", "연결을 기다리는 중입니다. 온라인으로 돌아오면 업로드가 계속됩니다.", "接続を待っています。オンラインに戻るとアップロードを再開します。"),
+    "Continue in background" to listOf("Continue in background", "Endelea chinichini", "Continuer en arrière-plan", "المتابعة في الخلفية", "Continuar em segundo plano", "Continuar en segundo plano", "在后台继续", "在背景繼續", "백그라운드에서 계속", "バックグラウンドで続行"),
+    "Write a message first to schedule it" to listOf("Write a message first to schedule it", "Andika ujumbe kwanza ili uupange", "Écrivez d’abord un message pour le programmer", "اكتب رسالة أولاً لجدولتها", "Escreve primeiro uma mensagem para a agendar", "Escribe primero un mensaje para programarlo", "先写一条消息再定时发送", "請先輸入訊息再排程", "먼저 메시지를 작성하면 예약할 수 있습니다", "先にメッセージを入力するとスケジュールできます"),
+    "Send at a time you choose" to listOf("Send at a time you choose", "Tuma kwa wakati unaochagua", "Envoyer à l’heure de votre choix", "أرسل في الوقت الذي تختاره", "Enviar à hora que escolheres", "Enviar a la hora que elijas", "在你选择的时间发送", "在您選擇的時間傳送", "원하는 시간에 보내기", "選んだ時間に送信"),
     "Couldn’t load your account" to listOf("Couldn’t load your account", "Imeshindwa kupakia akaunti yako", "Impossible de charger votre compte", "تعذر تحميل حسابك", "Não foi possível carregar a tua conta", "No se pudo cargar tu cuenta", "无法加载你的账户", "無法載入你的帳戶", "계정을 불러오지 못했습니다", "アカウントを読み込めませんでした"),
     "Check your connection and try again." to listOf("Check your connection and try again.", "Angalia muunganisho wako kisha ujaribu tena.", "Vérifiez votre connexion et réessayez.", "تحقق من اتصالك وحاول مرة أخرى.", "Verifica a ligação e tenta novamente.", "Comprueba tu conexión e inténtalo de nuevo.", "请检查网络连接后重试。", "請檢查網路連線後再試一次。", "연결을 확인하고 다시 시도하세요.", "接続を確認して、もう一度お試しください。"),
     "Account unavailable" to listOf("Account unavailable", "Akaunti haipatikani", "Compte indisponible", "الحساب غير متاح", "Conta indisponível", "Cuenta no disponible", "账户不可用", "帳戶無法使用", "계정을 사용할 수 없습니다", "アカウントを利用できません"),
@@ -2474,12 +2482,14 @@ private fun NativePage(
             )
             if (destination == Destination.Chats) {
                 // Calls and Contacts now live in Chats: phone icon opens Calls, pencil starts a new chat.
-                IconButton(onClick = { navigate(Destination.Calls) }, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Filled.Call, contentDescription = appText("Calls", appLanguage), tint = LocalOwlPalette.current.ink)
+                IconButton(onClick = { navigate(Destination.Calls) }, modifier = Modifier.size(40.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac)) {
+                    Icon(Icons.Filled.Call, contentDescription = appText("Calls", appLanguage), tint = LocalOwlPalette.current.primary, modifier = Modifier.size(20.dp))
                 }
-                IconButton(onClick = onNewChat, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Filled.Edit, contentDescription = appText("New chat", appLanguage), tint = LocalOwlPalette.current.ink)
+                Spacer(Modifier.width(8.dp))
+                IconButton(onClick = onNewChat, modifier = Modifier.size(40.dp).clip(CircleShape).background(LocalOwlPalette.current.primary)) {
+                    Icon(Icons.Filled.Edit, contentDescription = appText("New chat", appLanguage), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
+                Spacer(Modifier.width(4.dp))
                 Box {
                     IconButton(onClick = { headerMenuExpanded = true }, modifier = Modifier.size(44.dp)) {
                         Icon(Icons.Filled.MoreVert, contentDescription = appText("More", appLanguage), tint = LocalOwlPalette.current.ink)
@@ -2492,17 +2502,17 @@ private fun NativePage(
                     ) {
                         DropdownMenuItem(
                             text = { Text(appText("Contacts", appLanguage)) },
-                            leadingIcon = { Icon(Icons.Filled.Contacts, contentDescription = null) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Contacts) },
                             onClick = { headerMenuExpanded = false; navigate(Destination.Contacts) }
                         )
                         DropdownMenuItem(
                             text = { Text(appText(if (showArchivedChats) "Chats" else "Archived", appLanguage)) },
-                            leadingIcon = { Icon(if (showArchivedChats) Icons.Outlined.MenuChats else Icons.Outlined.MenuArchive, contentDescription = null) },
+                            leadingIcon = { OrionMenuIcon(if (showArchivedChats) Icons.Outlined.MenuChats else Icons.Outlined.MenuArchive) },
                             onClick = { headerMenuExpanded = false; showArchivedChats = !showArchivedChats }
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Refresh", appLanguage)) },
-                            leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Refresh) },
                             enabled = !loading,
                             onClick = { headerMenuExpanded = false; refresh() }
                         )
@@ -5646,8 +5656,12 @@ private fun ConversationList(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", activeAppLanguage), tint = LocalOwlPalette.current.muted) },
             placeholder = { Text(appText(if (showArchived) "Search archived chats" else "Search chats", activeAppLanguage), fontSize = 13.sp) },
-            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", activeAppLanguage), fontSize = 11.sp) } },
-            shape = RoundedCornerShape(18.dp)
+            trailingIcon = { if (query.isNotBlank()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = appText("Clear", activeAppLanguage), tint = LocalOwlPalette.current.muted) } },
+            shape = CircleShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = LocalOwlPalette.current.lilac, unfocusedContainerColor = LocalOwlPalette.current.lilac,
+                focusedBorderColor = LocalOwlPalette.current.primary, unfocusedBorderColor = Color.Transparent
+            )
         )
         if (!showArchived) {
         Row(
@@ -7022,6 +7036,7 @@ private fun ConversationDetail(
         mutableStateOf(draftPreferences.getString("attachment_upload_uri_$conversationId", null)?.let { Uri.parse(it) })
     }
     var attachmentProgress by remember { mutableFloatStateOf(0f) }
+    var sendJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var pendingAttachmentSave by remember { mutableStateOf<Pair<String, String>?>(null) }
     var recordingVoice by remember { mutableStateOf(false) }
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -7435,22 +7450,11 @@ private fun ConversationDetail(
                         shape = RoundedCornerShape(20.dp),
                         containerColor = LocalOwlPalette.current.surface
                     ) {
-                        if (!conversationMenuSection) {
-                            DropdownMenuItem(
-                                text = { Text(appText("More", activeAppLanguage), fontWeight = FontWeight.SemiBold) },
-                                onClick = { conversationMenuSection = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(appText("Back", activeAppLanguage)) },
-                                onClick = { conversationMenuExpanded = false; conversationMenuSection = false; onBack() }
-                            )
-                        } else {
-                            DropdownMenuItem(
-                                text = { Text(appText("Back", activeAppLanguage)) },
-                                onClick = { conversationMenuSection = false }
-                            )
+                        // One flat list: the old "More" / "Back" two-page menu hid every option behind an extra tap.
+                        run {
                         DropdownMenuItem(
                             text = { Text(appText("Refresh messages", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Refresh) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 loadMessages()
@@ -7458,6 +7462,7 @@ private fun ConversationDetail(
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Mark as read", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Done) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 launchConversationAction {
@@ -7468,6 +7473,7 @@ private fun ConversationDetail(
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Clear read status", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Close) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 launchConversationAction {
@@ -7478,6 +7484,7 @@ private fun ConversationDetail(
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Mute for 8 hours", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Notifications) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 launchConversationAction {
@@ -7489,6 +7496,7 @@ private fun ConversationDetail(
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Polls and quizzes", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.CheckCircle) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 launchConversationAction {
@@ -7502,6 +7510,7 @@ private fun ConversationDetail(
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Scheduled messages", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Schedule) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 launchConversationAction {
@@ -7515,6 +7524,7 @@ private fun ConversationDetail(
                         )
                         DropdownMenuItem(
                             text = { Text(appText("Disappearing messages", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.Visibility) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 launchConversationAction {
@@ -7531,6 +7541,7 @@ private fun ConversationDetail(
                         if (isGroup) {
                             DropdownMenuItem(
                                 text = { Text(appText("Group members", activeAppLanguage)) },
+                                leadingIcon = { OrionMenuIcon(Icons.Filled.Person) },
                                 onClick = {
                                     conversationMenuExpanded = false
                                     launchConversationAction {
@@ -7541,6 +7552,7 @@ private fun ConversationDetail(
                             )
                             DropdownMenuItem(
                                 text = { Text(appText("Report group", activeAppLanguage), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { OrionMenuIcon(Icons.Filled.Warning, danger = true) },
                                 onClick = {
                                     conversationMenuExpanded = false
                                     groupReportReason = ""
@@ -7549,6 +7561,7 @@ private fun ConversationDetail(
                             )
                             DropdownMenuItem(
                                 text = { Text(appText("Leave group", activeAppLanguage), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { OrionMenuIcon(Icons.Filled.Delete, danger = true) },
                                 onClick = {
                                     conversationMenuExpanded = false
                                     showLeaveGroup = true
@@ -7557,6 +7570,7 @@ private fun ConversationDetail(
                         }
                         DropdownMenuItem(
                             text = { Text(appText("Location sharing", activeAppLanguage)) },
+                            leadingIcon = { OrionMenuIcon(Icons.Filled.LocationOn) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 showLocationDialog = true
@@ -8110,6 +8124,26 @@ private fun ConversationDetail(
                             Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(LocalOwlPalette.current.line)) {
                                 Box(Modifier.fillMaxWidth(attachmentProgress.coerceIn(0f, 1f)).fillMaxHeight().background(LocalOwlPalette.current.primary))
                             }
+                            if (attachmentProgress <= 0f) {
+                                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(appText("Waiting for a connection. The upload continues when you are back online.", activeAppLanguage),
+                                        color = LocalOwlPalette.current.muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = {
+                                        // The upload itself keeps running in WorkManager; this only stops the composer waiting on it.
+                                        val pending = draft
+                                        sendJob?.cancel()
+                                        sendJob = null
+                                        sending = false
+                                        draft = ""
+                                        draftPreferences.edit().remove(conversationId).apply()
+                                        attachmentName = null
+                                        attachmentDataUrl = null
+                                        attachmentUri = null
+                                        attachmentProgress = 0f
+                                        if (pending.isBlank()) sendError = null
+                                    }) { Text(appText("Continue in background", activeAppLanguage), fontSize = 11.sp, color = LocalOwlPalette.current.primary) }
+                                }
+                            }
                         }
                     }
                 }
@@ -8213,7 +8247,7 @@ private fun ConversationDetail(
                                 // Scheduling needs a typed message and no attachment, exactly as the old "more" menu required.
                                 val canScheduleDraft = draft.isNotBlank() && attachmentDataUrl == null && attachmentUri == null && !sending
                                 Surface(
-                                    modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = if (canScheduleDraft) 1f else 0.45f }
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = if (canScheduleDraft) 1f else 0.7f }
                                         .clickable(enabled = canScheduleDraft) {
                                             attachmentMenuExpanded = false
                                             scheduleError = null
@@ -8230,8 +8264,12 @@ private fun ConversationDetail(
                                             Icon(Icons.Filled.Schedule, contentDescription = null, tint = LocalOwlPalette.current.primary)
                                         }
                                         Spacer(Modifier.width(13.dp))
-                                        Text(appText("Schedule message", activeAppLanguage), color = LocalOwlPalette.current.ink,
-                                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(appText("Schedule message", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                                fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text(appText(if (canScheduleDraft) "Send at a time you choose" else "Write a message first to schedule it", activeAppLanguage),
+                                                color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                                        }
                                         Icon(Icons.Filled.ArrowBack, contentDescription = null,
                                             modifier = Modifier.graphicsLayer { rotationZ = 180f }, tint = LocalOwlPalette.current.muted)
                                     }
@@ -8372,7 +8410,7 @@ private fun ConversationDetail(
                         enabled = (draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending,
                         onClick = {
                             val message = draft.trim()
-                            scope.launch {
+                            sendJob = scope.launch {
                                 sending = true
                                 sendError = null
                                 try {
@@ -9219,7 +9257,12 @@ private fun ContactsPanel(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             enabled = signedIn && !searching,
-            shape = RoundedCornerShape(22.dp),
+            shape = CircleShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = LocalOwlPalette.current.lilac, unfocusedContainerColor = LocalOwlPalette.current.lilac,
+                disabledContainerColor = LocalOwlPalette.current.lilac,
+                focusedBorderColor = LocalOwlPalette.current.primary, unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent
+            ),
             placeholder = { Text(appText("@username", activeAppLanguage), fontSize = 14.sp) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted)
@@ -9246,9 +9289,8 @@ private fun ContactsPanel(
         // A single pill switch keeps the two discovery sources obvious.
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = LocalOwlPalette.current.surfaceAlt,
-            shape = RoundedCornerShape(50.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+            color = LocalOwlPalette.current.lilac,
+            shape = RoundedCornerShape(50.dp)
         ) {
             Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(false, true).forEach { phoneContacts ->
@@ -9281,23 +9323,30 @@ private fun ContactsPanel(
         }
 
         // Privacy information stays visible but no longer competes with search and discovery.
-        Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(LocalOwlPalette.current.surfaceAlt)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(22.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
-            Icon(Icons.Filled.Contacts, contentDescription = null, tint = LocalOwlPalette.current.primary, modifier = Modifier.size(18.dp))
-            Text(
-                appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
-                color = LocalOwlPalette.current.muted,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
-                Text(appText("Invite friends", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OrionMenuIcon(Icons.Filled.Contacts)
+                    Text(
+                        appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(appText("Invite friends", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
 
@@ -9630,4 +9679,15 @@ private fun ContactsPanel(
             }
         }
     }
+}
+
+
+/** Round tinted icon tile used as the leading icon of menu rows (Orion-style menus). */
+@Composable
+internal fun OrionMenuIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, danger: Boolean = false) {
+    val palette = LocalOwlPalette.current
+    Box(
+        Modifier.size(34.dp).clip(CircleShape).background(if (danger) palette.danger.copy(alpha = 0.12f) else palette.lilac),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = null, tint = if (danger) palette.danger else palette.primary, modifier = Modifier.size(18.dp)) }
 }
