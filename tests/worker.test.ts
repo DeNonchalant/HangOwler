@@ -425,7 +425,7 @@ test("Firebase Identity Toolkit rejection details are not exposed to clients", a
   try {
     const response = await firebaseCall(makeEnv(fakeDb()).env, idTokenFor(PROJECT));
     assert.equal(response.status, 401);
-    assert.match((await response.json() as { error: string }).error, /\(HTTP 400\): INVALID_ID_TOKEN/);
+    assert.equal((await response.json() as { error: string }).error, "We could not verify your sign-in. Please try again.");
   } finally { globalThis.fetch = original; }
 });
 
