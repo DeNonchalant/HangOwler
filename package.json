@@ -10,7 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
-    "deploy:preview": "wrangler preview",
+    "deploy:preview": "wrangler preview"
   },
   "dependencies": {
     "react": "^18.3.1",
