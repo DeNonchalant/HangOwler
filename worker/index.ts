@@ -1246,10 +1246,6 @@ async function route(request: Request, env: Env): Promise<Response> {
       return error("Sign-in is temporarily unavailable. Please try again later.", 503);
     }
     if (!lookup.ok) {
-      const failure = await lookup.json().catch(() => null) as { error?: { message?: string } } | null;
-      const reason = typeof failure?.error?.message === "string"
-        ? failure.error.message.replace(/[^A-Za-z0-9_ .:-]/g, "").slice(0, 120)
-        : "";
       console.warn("Firebase identity verification rejected a sign-in token.", { status: lookup.status });
       return error("We could not verify your sign-in. Please try again.", 401);
     }
