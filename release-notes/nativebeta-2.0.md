@@ -30,3 +30,4 @@ The native App Lock setup and unlock surfaces follow the selected HangOwler ligh
 - Discovery map no longer depends on a download from the internet to appear; Orion-style cards for Discovery and Events.
 - Redesigned Chats header and search, a single flat chat menu, a clearer Schedule message option, offline file uploads that wait and continue in the background, and a refreshed Contacts screen.
 - Clearer startup screen, settings divided into separate cards, a readable version badge in dark mode, a single Settings entry on Profile, and Remove my reaction shown only when a message has reactions.
+- Redesigned Calls screen with a clearer active-call card, readable controls and End call button in dark mode, and card-style Start a call and Call history lists.
