@@ -35,6 +35,9 @@
     ],
     "category": "SocialNetworking",
     "shortDescription": "Stay close to your people.",
-    "longDescription": "HangOwler is a social messaging and hangout app for staying connected with your people."
+    "longDescription": "HangOwler is a social messaging and hangout app for staying connected with your people.",
+    "icon": [
+      "icons/icon.ico"
+    ]
   }
 }
