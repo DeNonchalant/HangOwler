@@ -1595,7 +1595,8 @@ test("an unexpected session-storage failure is a coded, retryable 503 with only 
   finally { console.error = original; }
   assert.equal(response.status, 503);
   assert.equal((await response.json() as { code: string }).code, "session_start_failed");
-  assert.ok(logged.some((args) => args.some((a) => a instanceof Object && (a as { errorType?: unknown }).errorType === "Error")), "safe error type metadata must reach the logs");\n  assert.ok(!JSON.stringify(logged).includes("database is locked"), "raw database error details must not reach the logs");
+  assert.ok(logged.some((args) => args.some((a) => a instanceof Object && (a as { errorType?: unknown }).errorType === "Error")), "safe error type metadata must reach the logs");
+  assert.ok(!JSON.stringify(logged).includes("database is locked"), "raw database error details must not reach the logs");
 });
 
 test("any other route that hits an unmigrated table returns 503 schema_not_ready instead of HTTP 500", async () => {
