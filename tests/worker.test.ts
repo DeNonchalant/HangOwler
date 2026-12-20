@@ -8,7 +8,7 @@ const SECRET = "worker-test-secret";
 const PROJECT = "nightowler-15dd5";
 
 test("Worker Firebase fallback API key matches the NativeBeta google-services project", () => {
-  assert.equal(DEFAULT_FIREBASE_API_KEY, "AIzaSyBLjRp-lu3hIV7YYppku_adgNWURmSzhRQ");
+  assert.equal(DEFAULT_FIREBASE_API_KEY, "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE");
 });
 const encoder = new TextEncoder();
 const b64 = (value: unknown) => toBase64Url(encoder.encode(JSON.stringify(value)));
