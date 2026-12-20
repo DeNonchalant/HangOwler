@@ -5374,3 +5374,57 @@ html { scroll-behavior: smooth; }
     animation: none !important;
   }
 }
+
+
+/* NativeBeta chat polish: in-app photo lightbox and fast media tap targets. */
+.hangowler-chat-room .chat-media-link {
+  display:block;
+  width:fit-content;
+  max-width:min(72vw,420px);
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  text-align:initial;
+  cursor:zoom-in;
+  -webkit-tap-highlight-color:transparent;
+}
+.chat-media-viewer {
+  position:fixed;
+  inset:0;
+  z-index:300;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:56px 12px 24px;
+  background:rgba(5,4,10,.96);
+  overscroll-behavior:contain;
+}
+.chat-media-viewer img {
+  display:block;
+  max-width:100%;
+  max-height:calc(100dvh - 92px);
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  border-radius:10px;
+  user-select:none;
+}
+.chat-media-viewer-close {
+  position:absolute;
+  top:max(14px,env(safe-area-inset-top));
+  right:16px;
+  width:42px;
+  height:42px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:50%;
+  background:rgba(35,30,48,.9);
+  color:#fff;
+  font-size:20px;
+  touch-action:manipulation;
+}
+.hangowler-chat-room .bubble.is-pending { opacity:.78; }
+@media(prefers-reduced-motion:no-preference) {
+  .chat-media-viewer { animation:ho-media-fade-in .14s ease-out both; }
+  @keyframes ho-media-fade-in { from { opacity:0; } to { opacity:1; } }
+}
