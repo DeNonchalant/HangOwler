@@ -24,6 +24,34 @@ const firebaseAuth = getAuth(firebaseApp);
 // Persist the Firebase refresh credential across app restarts so the backend session can be restored if the HttpOnly cookie is cleared by the Android WebView.
 const firebasePersistenceReady = setPersistence(firebaseAuth, browserLocalPersistence);
 
+let owlAudioContext: AudioContext | null = null;
+function playOwlHoot(): void {
+  try {
+    const AudioContextCtor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) return;
+    owlAudioContext ??= new AudioContextCtor();
+    const context = owlAudioContext;
+    if (context.state === "suspended") void context.resume().catch(() => undefined);
+    const now = context.currentTime;
+    for (const note of [{ start: 0, duration: 0.22, from: 610, to: 455 }, { start: 0.25, duration: 0.3, from: 470, to: 335 }]) {
+      const oscillator = context.createOscillator();
+      const overtone = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine"; overtone.type = "triangle";
+      oscillator.frequency.setValueAtTime(note.from, now + note.start);
+      oscillator.frequency.exponentialRampToValueAtTime(note.to, now + note.start + note.duration);
+      overtone.frequency.setValueAtTime(note.from * 1.48, now + note.start);
+      overtone.frequency.exponentialRampToValueAtTime(note.to * 1.42, now + note.start + note.duration);
+      gain.gain.setValueAtTime(0.0001, now + note.start);
+      gain.gain.linearRampToValueAtTime(0.075, now + note.start + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+      oscillator.connect(gain); overtone.connect(gain); gain.connect(context.destination);
+      oscillator.start(now + note.start); overtone.start(now + note.start);
+      oscillator.stop(now + note.start + note.duration + 0.01); overtone.stop(now + note.start + note.duration + 0.01);
+    }
+  } catch { /* Sound is optional and must never interrupt messaging. */ }
+}
+
 // Android's bundled WebView has a localhost origin. Route API and realtime traffic to the beta Worker.
 const API_BASE_URL = (((import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL) ?? "").replace(/\/+$/, "");
 function apiUrl(path: string): string {
@@ -289,6 +317,7 @@ export function HangOwlerApp() {
   const [stickerOpen, setStickerOpen] = useState(false);
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<{ src: string; name: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -561,7 +590,7 @@ export function HangOwlerApp() {
           if (!Array.isArray(messagesData.messages)) throw new ApiError("The server returned invalid messages for a conversation.", 502);
           let clearedAt = "";
           try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
-          const visibleMessages = messagesData.messages.filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
+          const visibleMessages = messagesData.messages.filter((m: {created_at:string; deleted_at?:string|null}) => (!clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt)) && !m.deleted_at);
           messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({
             id: m.id,
             sender: m.sender_id === currentUserId ? "me" as const : "them" as const,
@@ -1046,7 +1075,7 @@ export function HangOwlerApp() {
         if (stopped) return;
         let clearedAt = "";
         try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[activeChatId] ?? ""; } catch { /* ignore damaged local cache */ }
-        const visibleMessages = (data.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
+        const visibleMessages = (data.messages ?? []).filter((m: {created_at:string; deleted_at?:string|null}) => (!clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt)) && !m.deleted_at);
         const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
           timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, expiresAt:(m as {expires_at?:string|null}).expires_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined
@@ -1085,7 +1114,7 @@ export function HangOwlerApp() {
             return;
           }
           if (message.kind === "message-deleted" && message.messageId) {
-            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.map(item => item.id === message.messageId ? {...item,text:"",attachmentName:undefined,attachmentDataUrl:undefined,deletedAt:message.deletedAt} : item)}));
+            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.filter(item => item.id !== message.messageId)}));
             return;
           }
           if ((message.kind === "message-pinned" || message.kind === "message-unpinned") && message.messageId) {
@@ -1098,6 +1127,7 @@ export function HangOwlerApp() {
           }
           if (!message.id || typeof message.text !== "string" || typeof message.createdAt !== "string") return;
           const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined, expiresAt:(message as { expiresAt?: string | null }).expiresAt ?? undefined };
+          if (message.senderId !== userId && document.visibilityState === "visible" && preferences.inChatSoundEnabled) playOwlHoot();
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
               body: mapped.text.slice(0, 120), icon: "/icon-192.png", tag: "hangowler-" + message.id,
@@ -1120,7 +1150,7 @@ export function HangOwlerApp() {
       socket?.close();
       if (chatSocketRef.current === socket) chatSocketRef.current = null;
     };
-  }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.readReceipts, callController]);
+  }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.inChatSoundEnabled, preferences.readReceipts, callController]);
 
   useEffect(() => {
     if (!authToken || !userId) return;
@@ -1407,7 +1437,7 @@ export function HangOwlerApp() {
       } else if (action === "delete") {
         if (!window.confirm("Delete this message for everyone?")) return;
         await api(base,{method:"DELETE"});
-        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.map(item => item.id === message.id ? {...item,text:"",attachmentName:undefined,attachmentDataUrl:undefined,deletedAt:new Date().toISOString()} : item)}));
+        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.filter(item => item.id !== message.id)}));
       } else if (action === "pin") {
         const pinned = Boolean(message.pinnedAt);
         await api(base + "/pin",{method:pinned ? "DELETE" : "POST"});
@@ -1447,12 +1477,20 @@ export function HangOwlerApp() {
     if (authToken) {
       if (attachedFile && attachedFile.size > 1024 * 1024) { alert(chatText.fileTooBig); return; }
       try {
-        const data = await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed, ...(replyTarget ? { replyToMessageId: replyTarget.id } : {}), ...(attachedFile ? { attachmentName: attachedFile.name, attachmentDataUrl } : {}) }) });
-        const message = data.message;
-        const mapped = { id: message.id, sender: "me" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined };
-        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || `Attachment: ${attachedFile?.name}`, messages: [...conv.messages, mapped] } : conv));
-        setDraftText(""); setReplyTarget(null); setAttachedFile(null); setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen(false); [fileInputRef, photoInputRef, cameraInputRef].forEach(ref => { if (ref.current) ref.current.value = ""; }); return;
-      } catch (error) { alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
+        const pendingId = `pending-${Date.now()}`;
+        const pendingMessage = { id: pendingId, sender: "me" as const, text: trimmed, timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: attachedFile?.name, attachmentDataUrl };
+        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || (attachedFile ? "Photo or file" : ""), messages: [...conv.messages, pendingMessage] } : conv));
+        setDraftText(""); setReplyTarget(null); setAttachedFile(null); setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen(false); [fileInputRef, photoInputRef, cameraInputRef].forEach(ref => { if (ref.current) ref.current.value = ""; });
+        try {
+          const data = await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed, ...(replyTarget ? { replyToMessageId: replyTarget.id } : {}), ...(attachedFile ? { attachmentName: attachedFile.name, attachmentDataUrl } : {}) }) });
+          const message = data.message;
+          const mapped = { id: message.id, sender: "me" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined };
+          setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || (message.attachmentName ? "Photo or file" : ""), messages: conv.messages.map(item => item.id === pendingId ? mapped : item) } : conv));
+          return;
+        } catch (error) {
+          setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, messages: conv.messages.filter(item => item.id !== pendingId) } : conv));
+          alert(error instanceof Error ? error.message : "Message could not be sent."); return;
+        }
     }
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
@@ -1879,14 +1917,14 @@ export function HangOwlerApp() {
             <article key={msg.id} className={`bubble bubble-${msg.sender}`} aria-label={`${msg.sender === "me" ? "Your message" : "Message"} at ${msg.timestamp}`}>
               {msg.replyToText && <div className="message-reply-preview"><strong>{msg.replyToSenderId === userId ? "You" : "Reply"}</strong><span>{msg.replyToText}</span></div>}
               {msg.pinnedAt && <small className="message-pinned-label">📌 Pinned</small>}
-              {msg.deletedAt ? <p className="message-deleted-label">This message was deleted</p> : msg.text && <p>{msg.text}</p>}
+              {msg.text && <p>{msg.text}</p>}
               {msg.editedAt && !msg.deletedAt && <small className="message-edited-label">edited</small>}
               {msg.attachmentName && (!activeConversation.isGroup || groupChatSettings[activeConversation.id]?.mediaVisible !== false) && (
                 <div className="message-attachment">
                   {msg.attachmentDataUrl?.startsWith("data:image/") ? (
-                    <a className="chat-media-link" href={msg.attachmentDataUrl} target="_blank" rel="noreferrer" aria-label="Open photo">
+                    <button type="button" className="chat-media-link" onClick={() => setMediaPreview({ src: msg.attachmentDataUrl!, name: msg.attachmentName || "Photo" })} aria-label="Preview photo">
                       <img className="chat-media-image" src={msg.attachmentDataUrl} alt={msg.attachmentName} loading="lazy" />
-                    </a>
+                    </button>
                   ) : msg.attachmentDataUrl?.startsWith("data:video/") ? (
                     <video className="chat-media-video" src={msg.attachmentDataUrl} controls playsInline preload="metadata" aria-label={msg.attachmentName} />
                   ) : (
@@ -1906,6 +1944,11 @@ export function HangOwlerApp() {
             </article>
           ))}
         </div>
+
+        {mediaPreview && <div className="chat-media-viewer" role="dialog" aria-modal="true" aria-label={mediaPreview.name} onClick={() => setMediaPreview(null)}>
+          <button type="button" className="chat-media-viewer-close" aria-label="Close photo preview" onClick={() => setMediaPreview(null)}>✕</button>
+          <img src={mediaPreview.src} alt={mediaPreview.name} onClick={event => event.stopPropagation()} />
+        </div>}
 
         {attachmentMenuOpen && (
           <section className="attachment-picker" role="dialog" aria-modal="false" aria-label={chatText.attachmentType} id="conversation-attachment-picker">
@@ -2334,7 +2377,7 @@ export function HangOwlerApp() {
               </section>
               <p className="settings-footnote">Note: Android remembers channel sound choices. If you change a sound, manage it in the channel settings above. HangOwler does not override your phone's Do Not Disturb settings.</p>
             </div>}
-{settingsView==="sounds" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♫</span><div><h2>Chat sounds</h2><p>Choose whether HangOwler plays a soft sound while you are using a conversation.</p></div></div><div className="settings-option"><div><strong>In Chat Sound</strong><small>Play a sound when a new message arrives while HangOwler is open.</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.inChatSoundEnabled} onChange={e=>setPreferences(p=>({...p,inChatSoundEnabled:e.target.checked}))}/><span/></label></div><div className="settings-option"><div><strong>Sound Preview</strong><small>Play a short sample so you can hear the in-chat alert.</small></div><button type="button" className="settings-inline-button" onClick={()=>{try{const AudioContextCtor=window.AudioContext||(window as typeof window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;if(!AudioContextCtor)throw new Error("Sound preview is not supported on this device.");const context=new AudioContextCtor();const oscillator=context.createOscillator();const gain=context.createGain();oscillator.type="sine";oscillator.frequency.value=660;gain.gain.setValueAtTime(0.0001,context.currentTime);gain.gain.exponentialRampToValueAtTime(0.12,context.currentTime+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,context.currentTime+0.22);oscillator.connect(gain);gain.connect(context.destination);oscillator.start();oscillator.stop(context.currentTime+0.23);oscillator.onended=()=>void context.close();}catch(error){alert(error instanceof Error?error.message:"Could not play the sound preview.");}}}>Preview</button></div><p className="settings-footnote">This controls sounds inside open chats. Background notification sounds remain managed by Android notification settings.</p></section></div>}{settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
+{settingsView==="sounds" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♫</span><div><h2>Chat sounds</h2><p>Choose whether HangOwler plays a soft sound while you are using a conversation.</p></div></div><div className="settings-option"><div><strong>In Chat Sound</strong><small>Play a sound when a new message arrives while HangOwler is open.</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.inChatSoundEnabled} onChange={e=>setPreferences(p=>({...p,inChatSoundEnabled:e.target.checked}))}/><span/></label></div><div className="settings-option"><div><strong>Owl Hoot Preview</strong><small>Hear the HangOwler hoot used for new in-chat messages.</small></div><button type="button" className="settings-inline-button" onClick={playOwlHoot}>Preview</button></div><p className="settings-footnote">This controls sounds inside open chats. Background notification sounds remain managed by Android notification settings.</p></section></div>}{settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={async e=>{const enabled=e.target.checked;try{if(!authToken)throw new Error("Sign in to change read receipts.");if(activeChatId)await api("/api/conversations/"+activeChatId+"/read",{method:enabled?"POST":"DELETE"});setPreferences(p=>({...p,readReceipts:enabled}));}catch(error){alert(error instanceof Error?error.message:"Could not update read receipts.");}}}/><span/></label></div>
               <label className="settings-option"><div><strong>{appText.visibility}</strong><small>{appText.visibilityHint}</small></div><select aria-label={appText.visibility} value={profile.profileVisibility ?? "public"} onChange={async e=>{const value=e.target.value as "public"|"private";try{const result=await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({displayName:profile.displayName,bio:profile.bio??"",profileVisibility:value})});setProfile(p=>({...p,profileVisibility:result.user.profileVisibility??value}));}catch(error){alert(error instanceof Error?error.message:"Could not update profile visibility.");}}}><option value="public">{appText.publicProfile}</option><option value="private">{appText.privateProfile}</option></select></label></section>
               <section className="settings-card" aria-label={chatText.lastSeenSetting}><div className="settings-card-heading"><span className="settings-card-icon">◔</span><div><h2>{chatText.lastSeenSetting}</h2><p>{chatText.lastSeenInfo}</p></div></div>
