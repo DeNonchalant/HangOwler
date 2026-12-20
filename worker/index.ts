@@ -441,7 +441,7 @@ async function sendUserPush(env: Env, userId: string, title: string, messageText
         else console.warn("FCM rejected an invitation notification:",response.status);
       } else if (!response.ok) console.warn("FCM invitation notification failed:",response.status);
     }));
-  })().catch(cause => console.warn("FCM invitation notification failed",cause));
+  })().catch(cause => console.warn("FCM invitation notification failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }));
   const webPushDelivery = (async () => {
     const [keyRow, recipients] = await Promise.all([
       env.DB.prepare("SELECT value FROM app_settings WHERE key=?").bind("vapid_public_key").first<{value:string}>(),
@@ -457,9 +457,9 @@ async function sendUserPush(env: Env, userId: string, title: string, messageText
         const response = await fetch(row.endpoint,payload);
         if (response.status===404 || response.status===410) await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=?").bind(row.id).run();
         else if (!response.ok) console.warn("Web push invitation notification failed:",response.status);
-      } catch (cause) { console.warn("Web push invitation notification failed",cause); }
+      } catch (cause) { console.warn("Web push invitation notification failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
     }));
-  })().catch(cause => console.warn("Web push invitation notification failed",cause));
+  })().catch(cause => console.warn("Web push invitation notification failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }));
   await Promise.all([fcmDelivery,webPushDelivery]);
 }
 
@@ -473,7 +473,7 @@ async function touchLastSeen(env: Env, userId: string): Promise<void> {
   try { await env.DB.prepare("UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)").bind(now(), userId, new Date(Date.now() - 60_000).toISOString()).run(); } catch { /* presence is best effort */ }
 }
 async function sendConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
-  const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', cause));
+  const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', { errorType: cause instanceof Error ? cause.name : 'UnknownError' }));
   const [keyRow, recipients] = await Promise.all([
     env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>(),
     env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id = m.conversation_id AND cp.user_id = m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE (ub.blocker_id = m.user_id AND ub.blocked_id = ?) OR (ub.blocker_id = ? AND ub.blocked_id = m.user_id))").bind(conversationId, senderId, now(), senderId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
@@ -488,7 +488,7 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
       const response = await fetch(row.endpoint, payload);
       if (response.status === 404 || response.status === 410) await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(row.id).run();
       else if (!response.ok) console.warn("Push provider returned", response.status);
-    } catch (cause) { console.warn("Push delivery failed", cause); }
+    } catch (cause) { console.warn("Push delivery failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
   }));
   await fcmDelivery;
 }
@@ -853,7 +853,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!answer) return error("Owler Ai did not return a response. Please try again.", 502);
       return json({ answer, model: "@cf/meta/llama-3.1-8b-instruct", provider: "cloudflare-workers-ai" });
     } catch (cause) {
-      console.error("Owler Ai inference failed", cause);
+      console.error("Owler Ai inference failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       return error("Owler Ai is temporarily unavailable. Please try again shortly.", 503);
     }
   }
@@ -1010,7 +1010,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     try {
       discoveryCache = await caches.open("hangowler-discovery-public-v1");
       stalePlacesResponse = await discoveryCache.match(cacheKey) ?? null;
-    } catch (cacheCause) { console.warn("Discovery places cache read failed", cacheCause); }
+    } catch (cacheCause) { console.warn("Discovery places cache read failed", { errorType: cacheCause instanceof Error ? cacheCause.name : "UnknownError" }); }
     const around = "(around:" + radius + "," + latitude + "," + longitude + ")";
     const clauses: Record<string,string[]> = {
       events: ['nwr' + around + '["amenity"~"^(events_venue|music_venue|theatre|arts_centre|community_centre|conference_centre|stadium)$"];'],
@@ -1056,7 +1056,7 @@ async function route(request: Request, env: Env): Promise<Response> {
           return parsed;
         }));
       } catch (upstreamCause) {
-        console.warn("Discovery Overpass mirrors all failed", upstreamCause);
+        console.warn("Discovery Overpass mirrors all failed", { errorType: upstreamCause instanceof Error ? upstreamCause.name : "UnknownError" });
       } finally {
         raceController.abort();
       }
@@ -1105,9 +1105,9 @@ async function route(request: Request, env: Env): Promise<Response> {
           headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=86400" }
         });
         if (discoveryCache) await discoveryCache.put(cacheKey, cacheResponse);
-      } catch (cacheCause) { console.warn("Discovery places cache write failed", cacheCause); }
+      } catch (cacheCause) { console.warn("Discovery places cache write failed", { errorType: cacheCause instanceof Error ? cacheCause.name : "UnknownError" }); }
       return placesResponse;
-    } catch (cause) { console.warn("Discovery places lookup failed", cause); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
+    } catch (cause) { console.warn("Discovery places lookup failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); return error("The live places map is temporarily unavailable. Please check your connection and try again.", 503); }
   }
   if (path === "/api/discovery/checkins") {
     const user = await authUser(request, env);
@@ -1596,7 +1596,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         .bind(uploadId,partNumber,saved.etag,expectedBytes,now()).run();
       return json({uploadId,partNumber,receivedBytes:expectedBytes,etag:saved.etag});
     } catch (cause) {
-      console.warn("Attachment part upload failed",cause);
+      console.warn("Attachment part upload failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       return error("This part could not be uploaded. Retry this part.",502);
     }
   }
@@ -1656,7 +1656,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (range) headers.set("content-range","bytes "+rangeStart+"-"+rangeEnd+"/"+attachment.size_bytes);
       return new Response(object.body,{status:range ? 206 : 200,headers});
     } catch (cause) {
-      console.warn("Attachment download failed",cause);
+      console.warn("Attachment download failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       return error("The attachment could not be downloaded right now.",502);
     }
   }
@@ -1681,7 +1681,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
       return json({aborted:true});
     } catch (cause) {
-      console.warn("Attachment abort failed",cause);
+      console.warn("Attachment abort failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       return error("Could not abort this upload. Its reservation remains protected.",502);
     }
   }
@@ -1748,10 +1748,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       ]);
       const message = {id:messageId,conversationId:upload.conversation_id,senderId:user!.id,text:persistedText,createdAt,attachmentName:upload.original_name,attachmentId,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(upload.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(message)});
-      try { await sendConversationPushes(env,upload.conversation_id,user!.id,previewText); } catch (cause) { console.warn("Cloud attachment push notification failed",cause); }
+      try { await sendConversationPushes(env,upload.conversation_id,user!.id,previewText); } catch (cause) { console.warn("Cloud attachment push notification failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
       return json({message},201);
     } catch (cause) {
-      console.warn("Attachment finalization failed",cause);
+      console.warn("Attachment finalization failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       if (!providerCompleted) await env.DB.prepare("UPDATE attachment_uploads SET status='uploading' WHERE id=? AND status='finalizing'").bind(uploadId).run().catch(()=>undefined);
       else console.error("Provider upload completed; scheduled metadata recovery will retry",uploadId);
       return error("The upload could not be finalized. Retry when the connection is stable.",502);
@@ -1794,9 +1794,9 @@ async function route(request: Request, env: Env): Promise<Response> {
         .bind(uploadId,conversationId,user!.id,filename,mimeType,sizeBytes,sha256,objectKey,multipart.uploadId,plan.chunkSizeBytes,plan.totalParts,createdAt,expiresAt).run();
       return json({uploadId,conversationId,filename,mimeType,sizeBytes,sha256,status:"uploading",receivedParts:[],chunkSizeBytes:plan.chunkSizeBytes,totalParts:plan.totalParts,expiresAt},201);
     } catch (cause) {
-      try { if (multipart) await multipart.abort(); } catch (abortError) { console.warn("Multipart rollback failed",abortError); }
-      await releaseAttachmentReservation(budgetDb,uploadId,sizeBytes).catch(releaseError=>console.warn("Attachment reservation rollback failed",releaseError));
-      console.warn("Attachment upload initialization failed",cause);
+      try { if (multipart) await multipart.abort(); } catch (abortError) { console.warn("Multipart rollback failed", { errorType: abortError instanceof Error ? abortError.name : "UnknownError" }); }
+      await releaseAttachmentReservation(budgetDb,uploadId,sizeBytes).catch(releaseError=>console.warn("Attachment reservation rollback failed", { errorType: releaseError instanceof Error ? releaseError.name : "UnknownError" }));
+      console.warn("Attachment upload initialization failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       return error("Could not start the cloud upload. No file was sent.",503);
     }
   }
@@ -1971,7 +1971,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     catch (cause) {
       // Only a genuine uniqueness conflict is "taken". Any other D1 failure is a server problem and must be reported as one.
       if (isUniqueViolation(cause)) return errorCode("That username is already taken. Choose another one.", 409, "username_taken");
-      console.error("Username update failed", { userId: user!.id, cause });
+      console.error("Username update failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       throw cause;
     }
     const updated = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
@@ -2230,7 +2230,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     try {
       const room = await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id, ...(request.headers.get("x-hangowler-diag-close") ? { diag: request.headers.get("x-hangowler-diag-close") } : {}) }) });
       eviction = await room.json().catch(() => ({})) as typeof eviction;
-    } catch (cause) { console.warn("Could not evict live sockets", cause); }
+    } catch (cause) { console.warn("Could not evict live sockets", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
     const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
     if (!next) {
       // Snapshot cloud object keys before the conversation/attachment foreign-key cascade.
@@ -2343,7 +2343,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         ).run();
         if (!created.meta?.changes) return error("This call invitation could not be created. Start a new call.", 409);
       } catch (inviteError) {
-        console.warn("Call invitation storage is unavailable; refusing to relay an unrecorded offer:", inviteError);
+        console.warn("Call invitation storage is unavailable; refusing to relay an unrecorded offer.", { errorType: inviteError instanceof Error ? inviteError.name : "UnknownError" });
         return error("Call setup is temporarily unavailable. Please try again.", 503);
       }
     } else {
@@ -2353,7 +2353,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         invitation = await env.DB.prepare("SELECT caller_id,recipient_id,status,expires_at FROM call_invitations WHERE call_id=? AND conversation_id=?")
           .bind(signalCallId, conversationId).first<{ caller_id: string; recipient_id: string; status: string; expires_at: string }>();
       } catch (inviteError) {
-        console.warn("Call invitation could not be verified:", inviteError);
+        console.warn("Call invitation could not be verified.", { errorType: inviteError instanceof Error ? inviteError.name : "UnknownError" });
         return error("Call verification is temporarily unavailable.", 503);
       }
       if (!invitation || invitation.expires_at <= now() ||
@@ -2395,7 +2395,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       try {
         await sendFcmIncomingCallPush(env, targetId, conversationId, signalCallId, user!.id, user!.display_name, signalMedia);
       } catch (pushError) {
-        console.warn("Incoming-call push could not be sent:", pushError);
+        console.warn("Incoming-call push could not be sent.", { errorType: pushError instanceof Error ? pushError.name : "UnknownError" });
       }
     }
     return json({ sent: true, delivered, pushAttempted: signalType === "offer" });
@@ -2466,7 +2466,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const room = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(row.conversationId));
       await Promise.all([user!.id, targetId].map((userId) => room.fetch("https://chat-room/evict", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId })
-      }).catch((cause) => { console.warn("Blocked conversation socket eviction deferred", cause); return new Response(null, { status: 503 }); })));
+      }).catch((cause) => { console.warn("Blocked conversation socket eviction deferred", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); return new Response(null, { status: 503 }); })));
     }
     return json({ blocked: true }, 201);
   }
@@ -2607,7 +2607,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (expiresAt) await env.DB.prepare("UPDATE messages SET expires_at=? WHERE id=?").bind(expiresAt,forwardedId).run();
       const forwardedMessage = {id:forwardedId,conversationId:destinationConversationId,senderId:user!.id,text:forwardedText,createdAt:created,expiresAt,attachmentName,attachmentDataUrl,forwarded:true};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(destinationConversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(forwardedMessage)});
-      try { await sendConversationPushes(env,destinationConversationId,user!.id,previewText); } catch (cause) { console.warn("Forward notification step failed",cause); }
+      try { await sendConversationPushes(env,destinationConversationId,user!.id,previewText); } catch (cause) { console.warn("Forward notification step failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
       return json({message:forwardedMessage},201);
     }
     if (action === "pin" && request.method === "POST") {
@@ -2799,7 +2799,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (expiresAt) await env.DB.prepare("UPDATE messages SET expires_at = ? WHERE id = ?").bind(expiresAt, messageId).run();
       const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, expiresAt, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null, replyToMessageId: replyTo?.id ?? null, replyToText: replyTo?.text.slice(0,500) ?? null, replyToSenderId: replyTo?.senderId ?? null };
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(message) });
-      try { await sendConversationPushes(env, conversationId, user!.id, previewText); } catch (cause) { console.warn("Push notification step failed", cause); }
+      try { await sendConversationPushes(env, conversationId, user!.id, previewText); } catch (cause) { console.warn("Push notification step failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
       return json({ message }, 201);
     }
   }
@@ -2825,7 +2825,7 @@ async function cleanupExpiredAttachmentUploads(env: Env): Promise<void> {
         console.error("Expired upload aborted but reservation release needs recovery",upload.id);
       }
     } catch (cause) {
-      console.warn("Expired attachment multipart cleanup failed",upload.id,cause);
+      console.warn("Expired attachment multipart cleanup failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
     }
   }
 
@@ -2841,7 +2841,7 @@ async function cleanupExpiredAttachmentUploads(env: Env): Promise<void> {
         console.error("Aborted attachment reservation release remains pending",upload.id);
       }
     } catch (cause) {
-      console.warn("Aborted attachment reservation recovery failed",upload.id,cause);
+      console.warn("Aborted attachment reservation recovery failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
     }
   }
 }
@@ -2866,7 +2866,7 @@ async function cleanupDeletedAttachments(env: Env): Promise<void> {
       await env.DB.prepare("UPDATE attachment_deletion_jobs SET status='completed',completed_at=? WHERE attachment_id=? AND status='pending'")
         .bind(now(),job.attachment_id).run();
     } catch (cause) {
-      console.warn("Cloud attachment deletion deferred for retry",job.attachment_id,cause);
+      console.warn("Cloud attachment deletion deferred for retry", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
     }
   }
 }
@@ -2898,9 +2898,9 @@ async function recoverFinalizingAttachments(env: Env): Promise<void> {
       ]);
       const payload = {id:upload.final_message_id,conversationId:upload.conversation_id,senderId:upload.sender_id,text:upload.final_message_text,createdAt,attachmentName:upload.original_name,attachmentId:upload.final_attachment_id,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(upload.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
-      try { await sendConversationPushes(env,upload.conversation_id,upload.sender_id,preview); } catch (cause) { console.warn("Recovered cloud attachment push failed",cause); }
+      try { await sendConversationPushes(env,upload.conversation_id,upload.sender_id,preview); } catch (cause) { console.warn("Recovered cloud attachment push failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
     } catch (cause) {
-      console.warn("Finalizing attachment recovery deferred",upload.id,cause);
+      console.warn("Finalizing attachment recovery deferred", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
     }
   }
 }
@@ -2932,7 +2932,7 @@ async function deliverDueScheduledMessages(env: Env): Promise<void> {
     if (createdMessage) {
       const payload = {id:createdMessage.id,conversationId:createdMessage.conversation_id,senderId:createdMessage.sender_id,text:createdMessage.text,createdAt:createdMessage.created_at,scheduled:true};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(item.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
-      try { await sendConversationPushes(env,item.conversation_id,item.sender_id,item.text); } catch (cause) { console.warn("Scheduled message push failed",cause); }
+      try { await sendConversationPushes(env,item.conversation_id,item.sender_id,item.text); } catch (cause) { console.warn("Scheduled message push failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" }); }
     }
   }
 }
