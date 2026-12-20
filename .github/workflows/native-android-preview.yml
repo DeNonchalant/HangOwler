@@ -34,6 +34,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[nativebeta-release]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write   # needed only to publish the GitHub Release that Orion Store reads
     env:
       # All NativeBeta builds are signed release builds. Debug APKs are not produced.
       BUILD_TYPE: release
@@ -363,5 +365,25 @@ jobs:
             done
             echo "Previous NativeBeta APK chunks were retired after the KV cache safety window."
           fi
+
+      - name: Publish the same verified APK as a GitHub Release (Orion Store reads this)
+        if: env.BUILD_TYPE == 'release' && ((github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]')))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Runs last, after the signed APK, update feed and public download checks all passed.
+          TAG="v$HANGOWLER_VERSION_NAME"
+          APK=native-android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; not replacing a published APK."
+            exit 0
+          fi
+          cp "$APK" "$RUNNER_TEMP/HangOwler-NativeBeta-$HANGOWLER_VERSION_NAME.apk"
+          gh release create "$TAG" "$RUNNER_TEMP/HangOwler-NativeBeta-$HANGOWLER_VERSION_NAME.apk#HangOwler NativeBeta $HANGOWLER_VERSION_NAME APK" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "HangOwler NativeBeta $TAG" --notes-file release-notes/nativebeta-2.0.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,url,assets
 
 # NativeBeta release request: resumable Orion APK downloads through Orion [nativebeta-release]
