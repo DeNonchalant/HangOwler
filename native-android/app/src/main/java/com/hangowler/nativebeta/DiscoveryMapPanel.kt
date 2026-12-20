@@ -21,7 +21,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Settings
@@ -67,6 +71,22 @@ private fun discoveryMapCenter(context: Context): Pair<Double,Double> {
         if (best != null) Pair(best.latitude, best.longitude) else Pair(-5.726, 39.298)
     } catch (_: Exception) { Pair(-5.726, 39.298) }
 }
+
+/**
+ * Leaflet is bundled into the APK at build time (app/src/main/assets/leaflet) so the map no longer depends on a
+ * CDN being reachable: with the CDN down or blocked the page used to come up as an empty grey box. When the
+ * bundled files are missing (a local build that skipped the fetch step) the CDN links in the page are used.
+ */
+private fun withBundledLeaflet(html: String, js: String?, css: String?): String {
+    if (js.isNullOrBlank() || css.isNullOrBlank()) return html
+    val link = Regex("<link rel=\"stylesheet\" href=\"https://unpkg\\.com/leaflet[^>]*>").find(html) ?: return html
+    val scriptTag = "<script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>"
+    if (!html.contains(scriptTag)) return html
+    return html.replaceRange(link.range, "<style>" + css + "</style>").replace(scriptTag, "<script>" + js + "</script>")
+}
+
+private fun readAsset(context: Context, name: String): String? =
+    runCatching { context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull()
 
 private fun discoveryMapHtml(latitude: Double, longitude: Double): String = """
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -316,65 +336,44 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Card(
-                modifier = Modifier.width(226.dp).clickable { category = "hotspots" },
-                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Trending Nearby", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
-                        liveHotspotItems.firstOrNull()?.let { "${it.first} · ${it.second} check-ins in the last 2 hours" }
+            OrionSelectCard(
+                title = appText("Trending Nearby", activeAppLanguage),
+                subtitle = liveHotspotItems.firstOrNull()?.let { "${it.first} · ${it.second} check-ins in the last 2 hours" }
                             ?: hotspotsError?.let { "Trending activity is temporarily unavailable. Refresh to try again." }
                             ?: "Places start trending when people check in nearby.",
-                        color = palette.muted, fontSize = 11.sp, maxLines = 3
-                    )
-                }
-            }
-            Card(
-                modifier = Modifier.width(226.dp).clickable { onOpenEvents() },
-                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Happening Right Now", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
-                        upcomingEventItems.firstOrNull()?.let { "${it.first} · ${it.second}" }
+                icon = Icons.Filled.Star,
+                modifier = Modifier.width(280.dp),
+                selected = category == "hotspots",
+                onClick = { category = "hotspots" }
+            )
+            OrionSelectCard(
+                title = appText("Happening Right Now", activeAppLanguage),
+                subtitle = upcomingEventItems.firstOrNull()?.let { "${it.first} · ${it.second}" }
                             ?: eventsError?.let { "Community events are temporarily unavailable. Refresh to try again." }
                             ?: "No community events are listed right now. Share an event to get it discovered.",
-                        color = palette.muted, fontSize = 11.sp, maxLines = 3
-                    )
-                }
-            }
-            Card(
-                modifier = Modifier.width(226.dp).clickable { category = "hotspots" },
-                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Active Hotspots", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
-                        if (liveHotspotItems.isNotEmpty()) "${liveHotspotItems.size} places with check-ins in the last 2 hours · " + liveHotspotItems.take(2).joinToString { it.first }
+                icon = Icons.Filled.Event,
+                modifier = Modifier.width(280.dp),
+                onClick = { onOpenEvents() }
+            )
+            OrionSelectCard(
+                title = appText("Active Hotspots", activeAppLanguage),
+                subtitle = if (liveHotspotItems.isNotEmpty()) "${liveHotspotItems.size} places with check-ins in the last 2 hours · " + liveHotspotItems.take(2).joinToString { it.first }
                         else hotspotsError?.let { "Hotspot activity is temporarily unavailable. Refresh to try again." }
                         ?: "No active check-ins nearby yet. Check in when you arrive somewhere.",
-                        color = palette.muted, fontSize = 11.sp, maxLines = 3
-                    )
-                }
-            }
-            Card(
-                modifier = Modifier.width(226.dp).clickable { category = "nightlife" },
-                colors = CardDefaults.cardColors(containerColor = palette.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Curated Late Night Guide", color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(
-                        lateNightPlaces.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+                icon = Icons.Filled.Place,
+                modifier = Modifier.width(280.dp),
+                selected = category == "hotspots",
+                onClick = { category = "hotspots" }
+            )
+            OrionSelectCard(
+                title = appText("Curated Late Night Guide", activeAppLanguage),
+                subtitle = lateNightPlaces.takeIf { it.isNotEmpty() }?.joinToString(" · ")
                             ?: "Explore nearby pubs, lounges, late-night cafés and gaming spots on the map.",
-                        color = palette.muted, fontSize = 11.sp, maxLines = 3
-                    )
-                }
-            }
+                icon = Icons.Filled.Favorite,
+                modifier = Modifier.width(280.dp),
+                selected = category == "nightlife",
+                onClick = { category = "nightlife" }
+            )
         }
         Box(Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(20.dp)).background(palette.surface)) {
             AndroidView(
@@ -405,7 +404,7 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                                 view.evaluateJavascript("window.setPlaces && window.setPlaces(" + JSONObject.quote(places) + ");", null)
                             }
                         }
-                        loadDataWithBaseURL("https://www.openstreetmap.org/", discoveryMapHtml(center.first, center.second), "text/html", "UTF-8", null)
+                        loadDataWithBaseURL("https://www.openstreetmap.org/", withBundledLeaflet(discoveryMapHtml(center.first, center.second), readAsset(ctx, "leaflet/leaflet.js"), readAsset(ctx, "leaflet/leaflet.css")), "text/html", "UTF-8", null)
                     }
                 },
                 update = { view ->
@@ -445,6 +444,43 @@ fun DiscoveryMapPanel(api: HangOwlerApi, onOpenEvents: () -> Unit) {
                 Spacer(Modifier.width(5.dp))
                 Text(appText("Community events", activeAppLanguage), fontSize = 11.sp)
             }
+        }
+    }
+}
+
+
+/**
+ * Orion Store style selection card: a round icon tile, a bold title with a short description, and a chevron,
+ * on a softly rounded surface. The selected card is tinted and outlined so the active choice is obvious.
+ */
+@Composable
+internal fun OrionSelectCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: () -> Unit
+) {
+    val palette = LocalOwlPalette.current
+    Surface(
+        modifier = modifier.clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+        color = if (selected) palette.lilac else palette.surface,
+        shape = RoundedCornerShape(22.dp),
+        border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) palette.primary else palette.line)
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (selected) palette.surface else palette.lilac),
+                contentAlignment = Alignment.Center
+            ) { Icon(icon, contentDescription = null, tint = palette.primary, modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = palette.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                if (subtitle.isNotBlank()) Text(subtitle, color = palette.muted, fontSize = 12.sp, maxLines = 2, lineHeight = 16.sp)
+            }
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(20.dp))
         }
     }
 }

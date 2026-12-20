@@ -237,3 +237,16 @@ test("Discovery map keeps its gestures inside the scrolling page, drops the CORS
   assert.match(api, /readTimeout = readTimeoutMs/);
   assert.match(api, /requestOnce\(path, method, payload, sessionCookie, readTimeoutMs\)/);
 });
+
+test("Discovery map bundles Leaflet into the APK and uses Orion-style selection cards", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/native-android-preview.yml", import.meta.url), "utf8");
+  assert.match(workflow, /npm pack leaflet@1\.9\.4/);
+  assert.match(workflow, /app\/src\/main\/assets\/leaflet/);
+  assert.match(map, /withBundledLeaflet\(discoveryMapHtml\(/);
+  assert.match(map, /readAsset\(ctx, "leaflet\/leaflet\.js"\)/);
+  assert.match(map, /fun OrionSelectCard\(/);
+  for (const title of ["Trending Nearby", "Happening Right Now", "Active Hotspots", "Curated Late Night Guide"]) {
+    assert.match(map, new RegExp(`OrionSelectCard\\(\\s+title = appText\\("${title}"`));
+  }
+  assert.match(main, /OrionSelectCard\(\s+title = appText\(label, activeAppLanguage\)/);
+});

@@ -141,6 +141,15 @@ jobs:
           echo "HANGOWLER_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "HANGOWLER_VERSION_NAME=2.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
+      - name: Bundle Leaflet into the APK (map must not depend on a CDN)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/leaflet-pack" native-android/app/src/main/assets/leaflet
+          (cd "$RUNNER_TEMP/leaflet-pack" && npm pack leaflet@1.9.4 --silent && tar -xzf leaflet-1.9.4.tgz)
+          cp "$RUNNER_TEMP/leaflet-pack/package/dist/leaflet.js" "$RUNNER_TEMP/leaflet-pack/package/dist/leaflet.css" native-android/app/src/main/assets/leaflet/
+          test -s native-android/app/src/main/assets/leaflet/leaflet.js
+          test -s native-android/app/src/main/assets/leaflet/leaflet.css
+
       - name: Test and build NativeBeta
         working-directory: native-android
         run: |

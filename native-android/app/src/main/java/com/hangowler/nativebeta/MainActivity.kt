@@ -6254,7 +6254,14 @@ private fun EventsPanel(api: HangOwlerApi) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("upcoming" to "Upcoming", "today" to "Today", "weekend" to "This weekend").forEach { (value, label) ->
-                        FilterChip(selected = selectedWhen == value, onClick = { selectedWhen = value }, label = { Text(appText(label, activeAppLanguage)) })
+                        OrionSelectCard(
+                            title = appText(label, activeAppLanguage),
+                            subtitle = "",
+                            icon = Icons.Filled.Event,
+                            modifier = Modifier.width(168.dp),
+                            selected = selectedWhen == value,
+                            onClick = { selectedWhen = value }
+                        )
                     }
                 }
                 Text(appText("Location", activeAppLanguage), color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -6301,11 +6308,11 @@ private fun EventsPanel(api: HangOwlerApi) {
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { selectedEvent = event },
                 color = palette.surface,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(22.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
             ) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(palette.lilac), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(palette.lilac), contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Event, contentDescription = null, tint = palette.primary, modifier = Modifier.size(23.dp))
                         if (event.optString("cover_image_url").isNotBlank()) EventCoverImage(event.optString("cover_image_url"), Modifier.matchParentSize())
                     }
@@ -6332,7 +6339,7 @@ private fun EventsPanel(api: HangOwlerApi) {
                             }
                         }
                     }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.primary)
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = palette.muted)
                 }
             }
         }
