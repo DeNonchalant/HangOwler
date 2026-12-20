@@ -15,6 +15,11 @@ The native App Lock setup and unlock surfaces follow the selected HangOwler ligh
 
 ## Latest fixes
 
+- Added an in-chat photo preview so sent images can be opened without leaving the conversation.
+- Deleted messages are removed from chat history and no longer leave an “Attachment” placeholder behind.
+- Text messages appear immediately while sending, then reconcile with the server response to reduce perceived chat delay.
+- Incoming-message notifications and Sound Preview now use the same responsive Owl Hoot sound.
+
 - Events open reliably and no longer close themselves; listed events are labelled as source-listed rather than unverified.
 - Discovery map loads places more reliably and keeps pins and popups stable while you pan.
 - The app stays usable when the connection drops: it keeps your chats on screen, shows a Reconnecting strip and retries automatically.
