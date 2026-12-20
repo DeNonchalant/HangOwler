@@ -2098,6 +2098,27 @@ export function HangOwlerApp() {
       className={`hangowler-main ${preferences.compactMode ? "is-compact" : ""}`}
     >
       {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
+      <nav className="desktop-app-nav" aria-label="Main navigation">
+        <div className="desktop-app-brand"><img src="/icon.svg" alt="" /><span>HangOwler</span></div>
+        {([
+          ["chats", appText.chats, "◉"],
+          ["discovery", "Discover", "⌖"],
+          ["calls", appText.calls, "☎"],
+          ["contacts", appText.contacts, "◎"],
+          ["settings", appText.settings, "⚙"],
+          ["profile", appText.profile, "♙"],
+        ] as Array<[TabKey, string, string]>).map(([key, label, icon]) => (
+          <button key={key} type="button" className={activeTab === key ? "desktop-nav-item active" : "desktop-nav-item"} aria-current={activeTab === key ? "page" : undefined}
+            onClick={() => { setActiveChatId(null); setActiveTab(key); if (key === "discovery" && authToken) void refreshDiscoveryEvents(); }}>
+            <span aria-hidden="true">{icon}</span>{label}
+          </button>
+        ))}
+        <div className="desktop-nav-spacer" />
+        <div className="desktop-nav-account">
+          <span className="desktop-nav-avatar">{(profile.displayName || profile.username || "H").slice(0,1).toUpperCase()}</span>
+          <span><strong>{profile.displayName || profile.username || "HangOwler"}</strong><small>{profile.username ? "@" + profile.username : "Your account"}</small></span>
+        </div>
+      </nav>
       {activeTab === "chats" && (
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
