@@ -10,13 +10,16 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
-    "deploy:preview": "wrangler preview"
+    "deploy:preview": "wrangler preview",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "@block65/webcrypto-web-push": "^2.0.0",
-    "firebase": "^13.4.0"
+    "firebase": "^13.4.0",
+    "@tauri-apps/api": "^2.9.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
@@ -24,7 +27,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
-    "wrangler": "^4.135.0"
+    "wrangler": "^4.135.0",
+    "@tauri-apps/cli": "^2.9.5"
   },
   "engines": {
     "node": ">=22.18"
