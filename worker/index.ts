@@ -206,7 +206,7 @@ async function issueAccountLogin(user:UserRow,request:Request,env:Env):Promise<R
         .bind(challengeId,user.id,created,new Date(Date.now()+300000).toISOString()).run();
       return json({twoFactorRequired:true,challengeId,expiresIn:300});
     }
-  } catch(cause){console.error("Account 2FA status lookup failed",cause);return errorCode("Sign-in is temporarily unavailable while account security is checked.",503,"two_factor_check_failed");}
+  } catch(cause){console.error("Account 2FA status lookup failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });return errorCode("Sign-in is temporarily unavailable while account security is checked.",503,"two_factor_check_failed");}
   const session=await startSession(user,request,env);if("failure" in session)return session.failure;
   return json({user:publicUser(user),usernameRequired:!validUsername(user.public_username)},200,{"set-cookie":sessionCookie(session.token)});
 }
@@ -215,7 +215,7 @@ async function startSession(user: UserRow, request: Request, env: Env): Promise<
   try {
     return { token: await createSessionToken(user, request, env) };
   } catch (cause) {
-    console.error("Secure session creation failed", { userId: user.id, cause });
+    console.error("Secure session creation failed", { userId: user.id, errorType: cause instanceof Error ? cause.name : "UnknownError" });
     if (isSchemaMissing(cause)) {
       return { failure: errorCode("HangOwler account services are waiting for the device-session database update (migration 0032 is pending). Your account has not been changed. Please try again after the server update.", 503, "session_schema_missing") };
     }
@@ -375,7 +375,7 @@ async function sendFcmConversationPushes(env: Env, conversationId: string, sende
       const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
       if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
       else console.warn("FCM rejected a device notification:",response.status);
-    } else if (!response.ok) console.warn("FCM delivery failed:",response.status,await response.text());
+    } else if (!response.ok) console.warn("FCM delivery failed:",response.status);
   }));
 }
 
@@ -421,7 +421,7 @@ async function sendFcmIncomingCallPush(
         console.warn("FCM rejected an incoming-call notification:", response.status);
       }
     } else if (!response.ok) {
-      console.warn("FCM incoming-call delivery failed:", response.status, await response.text());
+      console.warn("FCM incoming-call delivery failed:", response.status);
     }
   }));
 }
@@ -439,7 +439,7 @@ async function sendUserPush(env: Env, userId: string, title: string, messageText
         const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
         if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
         else console.warn("FCM rejected an invitation notification:",response.status);
-      } else if (!response.ok) console.warn("FCM invitation notification failed:",response.status,await response.text());
+      } else if (!response.ok) console.warn("FCM invitation notification failed:",response.status);
     }));
   })().catch(cause => console.warn("FCM invitation notification failed",cause));
   const webPushDelivery = (async () => {
@@ -1225,7 +1225,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         return error("Sign-in is temporarily unavailable. Please try again later.", 503);
       }
     } catch (cause) {
-      console.error("Firebase sign-in could not verify D1 schema readiness", cause);
+      console.error("Firebase sign-in could not verify D1 schema readiness", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
       return error("Sign-in is temporarily unavailable. Please try again later.", 503);
     }
     const input = await body(request);
@@ -1307,7 +1307,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         // Lost a race (same uid or same email created concurrently): fall back to the verified mapping only.
         const raced = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
         if (!raced) {
-          console.error("HangOwler account creation failed", cause);
+          console.error("HangOwler account creation failed", { errorType: cause instanceof Error ? cause.name : "UnknownError" });
           if (isUniqueViolation(cause)) return errorCode("This email is already used by another HangOwler account. Sign in to that account instead.", 409, "account_exists");
           if (isSchemaMissing(cause)) return errorCode("Account creation is temporarily unavailable because the server database update is incomplete. Nothing was created.", 503, "account_schema_missing");
           return errorCode("Could not create your HangOwler account because of a server error. Nothing was created; please try again.", 503, "account_create_failed");
@@ -2429,7 +2429,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       });
       return json({ calls, pendingAvailable: true });
     } catch (inviteError) {
-      console.warn("Pending call invitations are unavailable until the D1 migration is applied:", inviteError);
+      console.warn("Pending call invitations are temporarily unavailable.", { errorType: inviteError instanceof Error ? inviteError.name : "UnknownError" });
       return json({ calls: [], pendingAvailable: false });
     }
   }
@@ -2942,7 +2942,7 @@ export default {
     try { return await route(request, env); }
     catch (cause) {
       const pathname = new URL(request.url).pathname;
-      console.error("HangOwler request failed", pathname, cause);
+      console.error("HangOwler request failed", { route: pathname.split("/").slice(0, 3).join("/"), errorType: cause instanceof Error ? cause.name : "UnknownError" });
       const message = cause instanceof Error ? cause.message : String(cause);
       // A missing table/column means a D1 migration has not been applied. Say exactly that, with a stable
       // code, instead of a bare HTTP 500. The underlying cause stays in the logs above.
@@ -2974,7 +2974,7 @@ export default {
         "UPDATE call_invitations SET status='expired',updated_at=? WHERE status='pending' AND expires_at<=?"
       ).bind(callCleanupTime, callCleanupTime).run();
     } catch (inviteError) {
-      console.warn("Call invitation cleanup is waiting for its D1 migration:", inviteError);
+      console.warn("Call invitation cleanup is temporarily unavailable.", { errorType: inviteError instanceof Error ? inviteError.name : "UnknownError" });
     }
     try {
       // Keep the hash-only sign-in throttle table bounded without retaining
@@ -2982,14 +2982,14 @@ export default {
       await env.DB.prepare("DELETE FROM auth_login_attempts WHERE window_started_at < ? AND blocked_until < ?")
         .bind(Math.floor(Date.now() / 1000) - 24 * 60 * 60, Math.floor(Date.now() / 1000)).run();
     } catch (rateLimitCleanupError) {
-      console.warn("Sign-in rate-limit cleanup is waiting for its D1 migration:", rateLimitCleanupError);
+      console.warn("Sign-in rate-limit cleanup is temporarily unavailable.", { errorType: rateLimitCleanupError instanceof Error ? rateLimitCleanupError.name : "UnknownError" });
     }
     await deliverDueScheduledMessages(env);
     try {
       // Pull due public event feeds (every 30 minutes per source) and retire finished events.
       await runScheduledEventSync(env.DB, (target, init) => fetch(target, init), Date.now());
     } catch (eventSyncError) {
-      console.warn("Event sync is waiting for its D1 migration or a feed failed:", eventSyncError);
+      console.warn("Event sync encountered a temporary failure.", { errorType: eventSyncError instanceof Error ? eventSyncError.name : "UnknownError" });
     }
   }
 };
