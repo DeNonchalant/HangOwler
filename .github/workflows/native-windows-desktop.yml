@@ -7,6 +7,7 @@ on:
       - windows-native
     paths:
       - "src-tauri/**"
+      - "Package.appxmanifest"
       - "src/**"
       - "public/**"
       - "package.json"
@@ -78,12 +79,87 @@ jobs:
       - name: Build native Windows installers
         run: npm run desktop:build
 
-      - name: Upload Windows installers
+      - name: Install Microsoft WinApp CLI
+        shell: pwsh
+        run: |
+          winget install Microsoft.winappcli --source winget --silent --accept-package-agreements --accept-source-agreements
+          $env:PATH = "$env:LOCALAPPDATA\\Microsoft\\WinGet\\Links;$env:PATH"
+          winapp --help
+
+      - name: Prepare Microsoft Store MSIX package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Join-Path $PWD "src-tauri/target/release/HangOwler.exe"
+          if (!(Test-Path $exe)) {
+            throw "Expected Tauri release executable was not found: $exe"
+          }
+
+          Add-Type -AssemblyName System.Drawing
+          $source = [System.Drawing.Image]::FromFile((Join-Path $PWD "public/icon-512.png"))
+          try {
+            $assets = Join-Path $PWD "Assets"
+            $dist = Join-Path $PWD "dist"
+            New-Item -ItemType Directory -Force $assets, $dist | Out-Null
+
+            function Save-HangOwlerAsset([string]$name, [int]$width, [int]$height) {
+              $bitmap = New-Object System.Drawing.Bitmap($width, $height)
+              try {
+                $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+                try {
+                  $graphics.Clear([System.Drawing.Color]::FromArgb(109, 74, 255))
+                  $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                  $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+                  $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                  $side = [Math]::Min($source.Width, $source.Height)
+                  $left = [int](($source.Width - $side) / 2)
+                  $top = [int](($source.Height - $side) / 2)
+                  $padding = [int]([Math]::Min($width, $height) * 0.08)
+                  $size = [Math]::Min($width, $height) - (2 * $padding)
+                  $x = [int](($width - $size) / 2)
+                  $y = [int](($height - $size) / 2)
+                  $graphics.DrawImage($source, [System.Drawing.Rectangle]::new($x, $y, $size, $size), $left, $top, $side, $side, [System.Drawing.GraphicsUnit]::Pixel)
+                } finally { $graphics.Dispose() }
+                $bitmap.Save((Join-Path $assets $name), [System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $bitmap.Dispose() }
+            }
+
+            Save-HangOwlerAsset "StoreLogo.png" 50 50
+            Save-HangOwlerAsset "Square44x44Logo.png" 44 44
+            Save-HangOwlerAsset "Square71x71Logo.png" 71 71
+            Save-HangOwlerAsset "Square150x150Logo.png" 150 150
+            Save-HangOwlerAsset "Square310x310Logo.png" 310 310
+            Save-HangOwlerAsset "Wide310x150Logo.png" 310 150
+            Save-HangOwlerAsset "SplashScreen.png" 620 300
+          } finally { $source.Dispose() }
+
+          Copy-Item $exe (Join-Path $dist "HangOwler.exe") -Force
+          Copy-Item (Join-Path $PWD "Assets") (Join-Path $dist "Assets") -Recurse -Force
+          if (!(Test-Path "Package.appxmanifest")) {
+            throw "Microsoft Store Package.appxmanifest is missing."
+          }
+          [xml]$manifest = Get-Content "Package.appxmanifest"
+          $identity = $manifest.Package.Identity
+          if ($identity.Name -ne "DeNonchalant.HangOwler" -or
+              $identity.Publisher -ne "CN=E170B509-94B2-4472-84AE-342AA390C8B5" -or
+              $identity.Version -ne "2.0.0.0") {
+            throw "MSIX identity does not match the reserved Microsoft Store product identity."
+          }
+
+          winapp pack .\\dist
+          $package = Get-ChildItem -Path $PWD -Filter "*.msix" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (!$package) {
+            throw "WinApp CLI completed without producing an MSIX package."
+          }
+          Write-Host "Created Microsoft Store package: $($package.FullName)"
+
+      - name: Upload Windows installers and Store MSIX
         uses: actions/upload-artifact@v4
         with:
           name: HangOwler-Windows-Desktop-${{ github.sha }}
           path: |
             src-tauri/target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/nsis/*.exe
+            *.msix
           if-no-files-found: error
           retention-days: 30
