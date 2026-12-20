@@ -171,7 +171,7 @@ test("JSON API bodies above the size limit are rejected without parsing", async 
     body: oversized
   }), env);
   assert.equal(response.status, 401);
-  assert.match((await response.json() as { error: string }).error, /valid Firebase sign-in token/i);
+  assert.equal((await response.json() as { error: string }).error, "We could not verify your sign-in. Please try again.");
 });
 
 test("garbage and expired tokens are rejected with 401", async () => {
@@ -402,13 +402,13 @@ test("firebase sign-in requires a token", async () => {
   assert.equal((await call(env, "/api/auth/firebase", { method: "POST", body: "not json" })).status, 401);
 });
 
-test("firebase tokens minted for a different project explain the expected project", async () => {
+test("firebase tokens minted for a different project are rejected without exposing project configuration", async () => {
   const stub = stubFirebase(verified);
   try {
     const { env } = makeEnv(fakeDb());
     const response = await firebaseCall(env, idTokenFor("someone-elses-project"));
     assert.equal(response.status, 401);
-    assert.match((await response.json() as { error: string }).error, /project mismatch.*nightowler-15dd5/i);
+    assert.equal((await response.json() as { error: string }).error, "We could not verify your sign-in. Please try again.");
     assert.equal(stub.calls.length, 0);
   } finally { stub.restore(); }
 });
@@ -419,7 +419,7 @@ test("firebase accounts with unverified email are refused", async () => {
   finally { stub.restore(); }
 });
 
-test("Firebase Identity Toolkit rejection detail is returned for diagnosis", async () => {
+test("Firebase Identity Toolkit rejection details are not exposed to clients", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = (async () => new Response(JSON.stringify({ error: { message: "INVALID_ID_TOKEN" } }), { status: 400 })) as typeof fetch;
   try {
@@ -1579,7 +1579,7 @@ test("regression: Firebase sign-in with auth_sessions missing reports the migrat
   } finally { stub.restore(); }
 });
 
-test("an unexpected session-storage failure is a coded, retryable 503 with the cause logged", async () => {
+test("an unexpected session-storage failure is a coded, retryable 503 with only safe diagnostic metadata logged", async () => {
   const { passwordHash } = await import("../worker/auth.ts");
   const hash = await passwordHash("right-password", "salt");
   const legacy: Row = { ...owl, username: "legacyowl", password_salt: "salt", password_hash: hash };
@@ -1595,7 +1595,7 @@ test("an unexpected session-storage failure is a coded, retryable 503 with the c
   finally { console.error = original; }
   assert.equal(response.status, 503);
   assert.equal((await response.json() as { code: string }).code, "session_start_failed");
-  assert.ok(logged.some((args) => JSON.stringify(args.map(String)).includes("database is locked") || args.some((a) => a instanceof Object && String((a as { cause?: unknown }).cause).includes("database is locked"))), "the real cause must reach the logs");
+  assert.ok(logged.some((args) => args.some((a) => a instanceof Object && (a as { errorType?: unknown }).errorType === "Error")), "safe error type metadata must reach the logs");\n  assert.ok(!JSON.stringify(logged).includes("database is locked"), "raw database error details must not reach the logs");
 });
 
 test("any other route that hits an unmigrated table returns 503 schema_not_ready instead of HTTP 500", async () => {
