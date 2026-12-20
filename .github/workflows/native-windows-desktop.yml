@@ -46,7 +46,11 @@ jobs:
           workspaces: src-tauri -> target
 
       - name: Install frontend and Tauri dependencies
-        run: npm install --no-audit --no-fund
+        # The native Capacitor Firebase bridge declares Firebase 11 as an optional peer,
+        # while the shared web client intentionally uses Firebase 13. The bridge uses
+        # the native Firebase SDK on Android, so npm's peer resolver must not downgrade
+        # or replace the shared web SDK just to satisfy that optional peer declaration.
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build native Windows installers
         run: npm run desktop:build
