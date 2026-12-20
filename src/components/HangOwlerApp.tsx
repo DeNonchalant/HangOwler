@@ -1273,8 +1273,21 @@ export function HangOwlerApp() {
       setAttachedFile(null);
     }
 
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setMenuOpen(false);
+      setEmojiOpen(false);
+      setGroupMembersOpen(false);
+      if (navStack.current.length > 0) window.history.back();
+    }
+
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   useEffect(() => {
