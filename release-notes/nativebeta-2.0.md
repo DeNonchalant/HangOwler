@@ -12,3 +12,10 @@
 - Deploy the public event API and database catalog before the NativeBeta in-app release so the installed app can load the December listings.
 
 The native App Lock setup and unlock surfaces follow the selected HangOwler light/dark palette. Update Center and the in-app install prompt share the saved download-network preference. This release is built and published only after Android compilation, unit tests, and signing-certificate verification succeed.
+
+## Latest fixes
+
+- Events open reliably and no longer close themselves; listed events are labelled as source-listed rather than unverified.
+- Discovery map loads places more reliably and keeps pins and popups stable while you pan.
+- The app stays usable when the connection drops: it keeps your chats on screen, shows a Reconnecting strip and retries automatically.
+- Cleaner chat screen: spaced call buttons, a simpler message box, and a compact long-press menu with a single row of reactions.
