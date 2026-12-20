@@ -94,6 +94,7 @@ import androidx.compose.material.icons.rounded.Event as NavEventRounded
 import androidx.compose.material.icons.rounded.Groups as NavGroupsRounded
 import androidx.compose.material.icons.rounded.Person as NavPersonRounded
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Close
@@ -1635,6 +1636,10 @@ private fun HangOwlerNativeApp(
     var loading by remember { mutableStateOf(true) }
     var initialStartup by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    // True while the screen is showing the last good account/chats because the latest refresh could not reach
+    // the server (offline, flight mode, server error). Cleared as soon as a refresh succeeds.
+    var connectionLost by remember { mutableStateOf(false) }
+    var autoRetryCount by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val orionPrefs = remember(appContext) {
@@ -1696,14 +1701,32 @@ private fun HangOwlerNativeApp(
             try {
                 val refreshedAccount = api.currentUser()
                 if (generation != refreshGeneration) return@launch
+                // status 0 = no connection / timeout, 5xx = server trouble. Neither means the account is gone, so
+                // never let them replace an account that is already loaded (that blanked the whole app).
+                val unreachable = refreshedAccount.status == 0 || refreshedAccount.status >= 500
+                if (unreachable && account?.isSuccess == true) {
+                    connectionLost = true
+                    return@launch
+                }
                 account = refreshedAccount
                 if (refreshedAccount.isSuccess && !refreshedAccount.usernameRequired) {
                     val refreshedChats = api.conversations()
                     if (generation != refreshGeneration) return@launch
-                    chats = refreshedChats
-                    if (!refreshedChats.isSuccess) loadError = localizedApiError(refreshedChats, activeAppLanguage)
+                    if (refreshedChats.isSuccess) {
+                        chats = refreshedChats
+                        connectionLost = false
+                        autoRetryCount = 0
+                    } else {
+                        val chatsUnreachable = refreshedChats.status == 0 || refreshedChats.status >= 500
+                        // Keep the conversations already on screen when the server could not be reached.
+                        if (!(chatsUnreachable && chats?.isSuccess == true)) chats = refreshedChats
+                        connectionLost = chatsUnreachable
+                        if (chats?.isSuccess != true) loadError = localizedApiError(refreshedChats, activeAppLanguage)
+                    }
                 } else {
                     chats = null
+                    connectionLost = unreachable
+                    if (!unreachable) autoRetryCount = 0
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -1731,6 +1754,18 @@ private fun HangOwlerNativeApp(
         }
     }
 
+    // Reconnect on its own. When nothing could be loaded, or the last refresh could not reach the server, try
+    // again with a growing delay (3 s, 6 s ... 30 s) so the app recovers by itself once the phone is back online
+    // instead of leaving the person on a dead error card until they find "Try again".
+    val accountSnapshot = account
+    val needsReconnect = connectionLost || accountSnapshot == null && !loading && loadError != null ||
+        accountSnapshot != null && !accountSnapshot.isSuccess && (accountSnapshot.status == 0 || accountSnapshot.status >= 500)
+    LaunchedEffect(needsReconnect, loading, autoRetryCount) {
+        if (!needsReconnect || loading) return@LaunchedEffect
+        kotlinx.coroutines.delay(minOf(3_000L * (autoRetryCount + 1), 30_000L))
+        autoRetryCount += 1
+        refresh()
+    }
     LaunchedEffect(sessionReady, lifecycleOwner) {
         if (sessionReady) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -1936,6 +1971,7 @@ private fun HangOwlerNativeApp(
                         chats = chats,
                         loading = loading,
                         loadError = loadError,
+                        connectionLost = connectionLost,
                         refresh = refresh,
                         openedConversation = openedConversation,
                         openConversation = { id, title ->
@@ -2349,6 +2385,7 @@ private fun NativePage(
     chats: ApiResult?,
     loading: Boolean,
     loadError: String?,
+    connectionLost: Boolean,
     refresh: () -> Unit,
     openedConversation: Pair<String, String>?,
     openConversation: (String, String) -> Unit,
@@ -2380,7 +2417,9 @@ private fun NativePage(
         return
     }
     if (account != null && !account.isSuccess) {
-        ErrorPanel(appText("Account unavailable", activeAppLanguage),
+        // No connection is not a problem with the account, so say what is actually wrong and keep retrying.
+        val noConnection = account.status == 0 || account.status >= 500
+        ErrorPanel(appText(if (noConnection) "Couldn’t load your account" else "Account unavailable", activeAppLanguage),
             localizedApiError(account, activeAppLanguage), refresh)
         return
     }
@@ -2474,6 +2513,20 @@ private fun NativePage(
                 IconButton(onClick = { navigate(Destination.Settings) }, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Filled.Settings, contentDescription = appText("Settings", appLanguage), tint = LocalOwlPalette.current.ink)
                 }
+            }
+        }
+
+        if (connectionLost) {
+            // Slim status strip: the last loaded chats stay usable while the app reconnects by itself.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(LocalOwlPalette.current.lilac)
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                CircularProgressIndicator(Modifier.size(13.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                Text(appText("Reconnecting", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -7345,6 +7398,7 @@ private fun ConversationDetail(
                 }
                 }
                 val canStartChatCall = !isGroup && chatCallState.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)
+                Spacer(Modifier.width(8.dp))
                 IconButton(
                     onClick = { startChatCall(false) },
                     enabled = canStartChatCall,
@@ -7354,6 +7408,7 @@ private fun ConversationDetail(
                     Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", activeAppLanguage),
                         tint = if (canStartChatCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                 }
+                Spacer(Modifier.width(8.dp))
                 IconButton(
                     onClick = { startChatCall(true) },
                     enabled = canStartChatCall,
@@ -7546,7 +7601,10 @@ private fun ConversationDetail(
             }
             else -> {
                 Column(Modifier.weight(1f).fillMaxWidth()) {
-                    OutlinedTextField(
+                    // Search and the pinned filter only earn their space once a chat has some length; in a short
+                    // chat they pushed the first messages down for nothing. Active filters always stay visible.
+                    val showMessageTools = (messages?.length() ?: 0) >= 8 || messageSearch.isNotBlank() || showPinnedOnly
+                    if (showMessageTools) OutlinedTextField(
                         value = messageSearch,
                         onValueChange = { messageSearch = it },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
@@ -7555,7 +7613,7 @@ private fun ConversationDetail(
                         placeholder = { Text(appText("Search messages", activeAppLanguage), fontSize = 12.sp) },
                         shape = RoundedCornerShape(16.dp)
                     )
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (showMessageTools) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HangOwlerFilterChip(
                             selected = !showPinnedOnly,
                             onClick = { showPinnedOnly = false },
@@ -8042,6 +8100,10 @@ private fun ConversationDetail(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Voice and send share one slot (like other messengers): mic while there is nothing to send,
+                    // send once there is text or an attachment. This frees the width the text box was missing.
+                    val composerHasContent = draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null
+                    val showMicSlot = recordingVoice || (!composerHasContent && !sending)
                     Box {
                         IconButton(onClick = { attachmentMenuExpanded = true }, enabled = !sending) {
                             Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", activeAppLanguage), tint = LocalOwlPalette.current.primary)
@@ -8110,16 +8172,58 @@ private fun ConversationDetail(
                                             modifier = Modifier.graphicsLayer { rotationZ = 180f }, tint = LocalOwlPalette.current.muted)
                                     }
                                 }
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        attachmentMenuExpanded = false
+                                        stickerMenuExpanded = true
+                                    },
+                                    shape = RoundedCornerShape(20.dp), color = LocalOwlPalette.current.surfaceAlt,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                                ) {
+                                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                                            .background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.EmojiEmotions, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                        }
+                                        Spacer(Modifier.width(13.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(appText("Sticker emojis", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                                fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text(appText("Choose one to add it to your message.", activeAppLanguage),
+                                                color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                        }
+                                        Icon(Icons.Filled.ArrowBack, contentDescription = null,
+                                            modifier = Modifier.graphicsLayer { rotationZ = 180f }, tint = LocalOwlPalette.current.muted)
+                                    }
+                                }
+                                // Scheduling needs a typed message and no attachment, exactly as the old "more" menu required.
+                                val canScheduleDraft = draft.isNotBlank() && attachmentDataUrl == null && attachmentUri == null && !sending
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = if (canScheduleDraft) 1f else 0.45f }
+                                        .clickable(enabled = canScheduleDraft) {
+                                            attachmentMenuExpanded = false
+                                            scheduleError = null
+                                            scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                                                .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
+                                            showScheduleDialog = true
+                                        },
+                                    shape = RoundedCornerShape(20.dp), color = LocalOwlPalette.current.surfaceAlt,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                                ) {
+                                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                                            .background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.Schedule, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                        }
+                                        Spacer(Modifier.width(13.dp))
+                                        Text(appText("Schedule message", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                        Icon(Icons.Filled.ArrowBack, contentDescription = null,
+                                            modifier = Modifier.graphicsLayer { rotationZ = 180f }, tint = LocalOwlPalette.current.muted)
+                                    }
+                                }
                             }
                         }
-                    }
-                    IconButton(onClick = {
-                        if (recordingVoice) stopVoiceRecording()
-                        else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
-                        else voicePermissions.launch(Manifest.permission.RECORD_AUDIO)
-                    }, enabled = !sending && attachmentDataUrl == null && attachmentUri == null) {
-                        Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", activeAppLanguage),
-                            tint = if (recordingVoice) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary)
                     }
                     OutlinedTextField(
                         value = draft,
@@ -8139,29 +8243,6 @@ private fun ConversationDetail(
                             unfocusedBorderColor = Color.Transparent
                         )
                     )
-                    Box {
-                        IconButton(onClick = { composerMenuExpanded = true }, enabled = !sending) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = appText("More message actions", activeAppLanguage), tint = LocalOwlPalette.current.primary)
-                        }
-                        DropdownMenu(
-                            expanded = composerMenuExpanded,
-                            onDismissRequest = { composerMenuExpanded = false },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = LocalOwlPalette.current.surface
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(appText("Schedule message", activeAppLanguage)) },
-                                enabled = draft.isNotBlank() && attachmentDataUrl == null && attachmentUri == null && !sending,
-                                onClick = {
-                                    composerMenuExpanded = false
-                                    scheduleError = null
-                                    scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-                                        .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
-                                    showScheduleDialog = true
-                                }
-                            )
-                        }
-                    }
                     Box {
                         IconButton(onClick = { emojiMenuExpanded = true }) {
                             Icon(Icons.Filled.EmojiEmotions, contentDescription = appText("Insert emoji", activeAppLanguage), tint = LocalOwlPalette.current.primary)
@@ -8216,10 +8297,8 @@ private fun ConversationDetail(
                             )
                         }
                     }
+                    // Stickers are opened from the attach sheet; the sheet itself still lives here.
                     Box {
-                        IconButton(onClick = { stickerMenuExpanded = true }, enabled = !sending) {
-                            Text(String(Character.toChars(0x1FAB7)), fontSize = 21.sp)
-                        }
                         if (stickerMenuExpanded) {
                             ModalBottomSheet(
                                 onDismissRequest = { stickerMenuExpanded = false },
@@ -8262,7 +8341,20 @@ private fun ConversationDetail(
                             }
                         }
                     }
-                    IconButton(
+                    if (showMicSlot) IconButton(
+                        onClick = {
+                            if (recordingVoice) stopVoiceRecording()
+                            else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
+                            else voicePermissions.launch(Manifest.permission.RECORD_AUDIO)
+                        },
+                        enabled = !sending && attachmentDataUrl == null && attachmentUri == null,
+                        modifier = Modifier.size(48.dp).clip(CircleShape).background(
+                            if (recordingVoice) LocalOwlPalette.current.danger.copy(alpha = 0.14f) else LocalOwlPalette.current.lilac
+                        )
+                    ) {
+                        Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", activeAppLanguage),
+                            tint = if (recordingVoice) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary)
+                    } else IconButton(
                         enabled = (draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending,
                         onClick = {
                             val message = draft.trim()
