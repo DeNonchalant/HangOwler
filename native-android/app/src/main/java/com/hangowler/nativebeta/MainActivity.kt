@@ -952,6 +952,8 @@ private fun appTextCommonPart8(): Map<String, List<String>> = mapOf(
     "Continue in background" to listOf("Continue in background", "Endelea chinichini", "Continuer en arrière-plan", "المتابعة في الخلفية", "Continuar em segundo plano", "Continuar en segundo plano", "在后台继续", "在背景繼續", "백그라운드에서 계속", "バックグラウンドで続行"),
     "Write a message first to schedule it" to listOf("Write a message first to schedule it", "Andika ujumbe kwanza ili uupange", "Écrivez d’abord un message pour le programmer", "اكتب رسالة أولاً لجدولتها", "Escreve primeiro uma mensagem para a agendar", "Escribe primero un mensaje para programarlo", "先写一条消息再定时发送", "請先輸入訊息再排程", "먼저 메시지를 작성하면 예약할 수 있습니다", "先にメッセージを入力するとスケジュールできます"),
     "Send at a time you choose" to listOf("Send at a time you choose", "Tuma kwa wakati unaochagua", "Envoyer à l’heure de votre choix", "أرسل في الوقت الذي تختاره", "Enviar à hora que escolheres", "Enviar a la hora que elijas", "在你选择的时间发送", "在您選擇的時間傳送", "원하는 시간에 보내기", "選んだ時間に送信"),
+    "Open attachment" to listOf("Open attachment", "Fungua kiambatisho", "Ouvrir la pièce jointe", "فتح المرفق", "Abrir anexo", "Abrir adjunto", "打开附件", "開啟附件", "첨부 파일 열기", "添付ファイルを開く"),
+    "Tap to load picture" to listOf("Tap to load picture", "Gusa kupakia picha", "Touchez pour charger l’image", "اضغط لتحميل الصورة", "Toque para carregar a imagem", "Toca para cargar la imagen", "点按加载图片", "點按載入圖片", "탭하여 사진 불러오기", "タップして画像を読み込む"),
     "Couldn’t load your account" to listOf("Couldn’t load your account", "Imeshindwa kupakia akaunti yako", "Impossible de charger votre compte", "تعذر تحميل حسابك", "Não foi possível carregar a tua conta", "No se pudo cargar tu cuenta", "无法加载你的账户", "無法載入你的帳戶", "계정을 불러오지 못했습니다", "アカウントを読み込めませんでした"),
     "Check your connection and try again." to listOf("Check your connection and try again.", "Angalia muunganisho wako kisha ujaribu tena.", "Vérifiez votre connexion et réessayez.", "تحقق من اتصالك وحاول مرة أخرى.", "Verifica a ligação e tenta novamente.", "Comprueba tu conexión e inténtalo de nuevo.", "请检查网络连接后重试。", "請檢查網路連線後再試一次。", "연결을 확인하고 다시 시도하세요.", "接続を確認して、もう一度お試しください。"),
     "Account unavailable" to listOf("Account unavailable", "Akaunti haipatikani", "Compte indisponible", "الحساب غير متاح", "Conta indisponível", "Cuenta no disponible", "账户不可用", "帳戶無法使用", "계정을 사용할 수 없습니다", "アカウントを利用できません"),
@@ -7385,9 +7387,39 @@ private fun ConversationDetail(
     // Subscribe to the authenticated Durable Object room for immediate incoming messages.
     // Polling remains as a low-frequency fallback if Android suspends or drops the socket.
     DisposableEffect(conversationId, api) {
+        HangOwlerNotifications.warmUpChatSound(context)
         val socket = api.connectConversationLive(
             conversationId = conversationId,
-            onMessage = { scope.launch { refreshMessages() } },
+            onMessage = { packet ->
+                scope.launch {
+                    // Show the pushed message straight away; the refresh below then reconciles read receipts etc.
+                    val current = result
+                    val newId = packet.optString("id")
+                    if (current != null && current.isSuccess && newId.isNotBlank()) {
+                        val merged = withContext(Dispatchers.Default) {
+                            runCatching {
+                                val document = org.json.JSONObject(current.raw)
+                                val list = document.optJSONArray("messages") ?: return@runCatching null
+                                for (index in 0 until list.length()) if (list.optJSONObject(index)?.optString("id") == newId) return@runCatching null
+                                list.put(org.json.JSONObject()
+                                    .put("id", newId)
+                                    .put("conversation_id", conversationId)
+                                    .put("sender_id", packet.optString("senderId"))
+                                    .put("text", packet.optString("text"))
+                                    .put("created_at", packet.optString("createdAt"))
+                                    .put("attachment_name", if (packet.isNull("attachmentName")) org.json.JSONObject.NULL else packet.optString("attachmentName"))
+                                    .put("attachment_data_url", if (packet.isNull("attachmentDataUrl")) org.json.JSONObject.NULL else packet.optString("attachmentDataUrl"))
+                                    .put("attachment_id", if (packet.isNull("attachmentId")) org.json.JSONObject.NULL else packet.optString("attachmentId"))
+                                    .put("attachment_mime_type", if (packet.isNull("attachmentMimeType")) org.json.JSONObject.NULL else packet.optString("attachmentMimeType"))
+                                    .put("read_by_count", 0))
+                                ApiResult(current.status, document.toString(), document)
+                            }.getOrNull()
+                        }
+                        if (merged != null && result?.raw == current.raw) result = merged
+                    }
+                    refreshMessages()
+                }
+            },
             onDisconnected = { failure ->
                 if (failure != null) android.util.Log.w("HangOwlerChat", "Conversation live connection interrupted.", failure)
             }
@@ -7612,7 +7644,9 @@ private fun ConversationDetail(
 
         val messages = result?.json?.optJSONArray("messages")
         val messageRows = remember(result?.raw) {
+            // Deleted messages disappear completely: no bubble, no "Attachment" placeholder, no leftover text.
             if (messages == null) emptyList() else (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
+                .filter { it.isNull("deleted_at") || it.optString("deleted_at").isBlank() }
         }
         val visibleMessages = remember(messageRows, messageSearch, showPinnedOnly) {
             messageRows.filter { message ->
@@ -7815,14 +7849,14 @@ private fun ConversationDetail(
                                                 }
                                             }
                                         } else if (audioData.startsWith("data:image/")) {
-                                            val previewBitmap = remember(audioData) {
-                                                runCatching {
-                                                    val bytes = Base64.decode(audioData.substringAfter(",", ""), Base64.DEFAULT)
-                                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                                                }.getOrNull()
+                                            val previewBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, audioData) {
+                                                value = withContext(Dispatchers.IO) {
+                                                    runCatching { decodeSampledBitmap(Base64.decode(audioData.substringAfter(",", ""), Base64.DEFAULT), null, 1080)?.asImageBitmap() }.getOrNull()
+                                                }
                                             }
-                                            if (previewBitmap != null) {
-                                                Image(bitmap = previewBitmap, contentDescription = message.optString("attachment_name"),
+                                            val shownBitmap = previewBitmap
+                                            if (shownBitmap != null) {
+                                                Image(bitmap = shownBitmap, contentDescription = message.optString("attachment_name"),
                                                     modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp)),
                                                     contentScale = ContentScale.Fit)
                                                 Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
@@ -7858,6 +7892,48 @@ private fun ConversationDetail(
                                                     pendingAttachmentSave = suggestedName to audioData
                                                     attachmentSaveLauncher.launch(suggestedName)
                                                 }) { Text(appText("Save", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                            }
+                                        } else if (message.optString("attachment_id").isNotBlank() && message.optString("attachment_mime_type").startsWith("image/")) {
+                                            // Pictures sent as cloud attachments preview inline; tap to open full size.
+                                            val cloudId = message.optString("attachment_id")
+                                            val cloudMimeType = message.optString("attachment_mime_type")
+                                            var cloudImagePath by remember(cloudId) { mutableStateOf<String?>(null) }
+                                            var cloudImageFailed by remember(cloudId) { mutableStateOf(false) }
+                                            var cloudImageRetry by remember(cloudId) { mutableIntStateOf(0) }
+                                            val cloudBitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cloudId, cloudImageRetry) {
+                                                cloudImageFailed = false
+                                                val cached = File(context.filesDir, "cloud-attachments/hangowler-cloud-" + cloudId.replace(Regex("[^A-Za-z0-9_-]"), "").take(48))
+                                                val path = if (cached.isFile && cached.length() > 0L) cached.absolutePath else {
+                                                    val downloaded = api.downloadCloudAttachment(cloudId)
+                                                    if (downloaded.isSuccess) downloaded.json?.optString("path").orEmpty() else ""
+                                                }
+                                                val decoded = if (path.isBlank()) null else withContext(Dispatchers.IO) {
+                                                    runCatching { decodeSampledBitmap(null, path, 1080)?.asImageBitmap() }.getOrNull()
+                                                }
+                                                if (decoded != null) { cloudImagePath = path; value = decoded } else cloudImageFailed = true
+                                            }
+                                            val shownCloudBitmap = cloudBitmap
+                                            when {
+                                                shownCloudBitmap != null -> Image(
+                                                    bitmap = shownCloudBitmap,
+                                                    contentDescription = message.optString("attachment_name"),
+                                                    modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                                                        val path = cloudImagePath
+                                                        if (path != null) runCatching {
+                                                            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", File(path))
+                                                            context.startActivity(Intent.createChooser(
+                                                                Intent(Intent.ACTION_VIEW).setDataAndType(uri, cloudMimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                                                                appText("Open attachment", activeAppLanguage)))
+                                                        }
+                                                    },
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                                cloudImageFailed -> TextButton(onClick = { cloudImageRetry += 1 }) {
+                                                    Text(appText("Tap to load picture", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                                                }
+                                                else -> Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = LocalOwlPalette.current.primary)
+                                                }
                                             }
                                         } else if (message.optString("attachment_id").isNotBlank()) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -8441,6 +8517,13 @@ private fun ConversationDetail(
                             sendJob = scope.launch {
                                 sending = true
                                 sendError = null
+                                // Plain text: empty the box immediately so typing feels instant, and put the text back if sending fails.
+                                var restoreDraft: String? = null
+                                if (attachmentUri == null && attachmentDataUrl == null && message.isNotBlank()) {
+                                    restoreDraft = draft
+                                    draft = ""
+                                    draftPreferences.edit().remove(conversationId).apply()
+                                }
                                 try {
                                     val selectedUri = attachmentUri
                                     val sent = if (selectedUri != null) {
@@ -8471,6 +8554,10 @@ private fun ConversationDetail(
                                         replyToText = null
                                         loadMessages()
                                     } else {
+                                        if (restoreDraft != null && draft.isBlank()) {
+                                            draft = restoreDraft
+                                            draftPreferences.edit().putString(conversationId, restoreDraft).apply()
+                                        }
                                         if (sent.status == 404 || sent.status == 409) {
                                             // Expired or mismatched sessions cannot be resumed; let the next
                                             // send attempt create a fresh upload session.
@@ -8485,6 +8572,7 @@ private fun ConversationDetail(
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (failure: Exception) {
+                                    if (restoreDraft != null && draft.isBlank()) draft = restoreDraft
                                     sendError = localizedExceptionError(failure, activeAppLanguage)
                                         ?: appText("Check your connection and try again.", activeAppLanguage)
                                 } finally {
@@ -9718,4 +9806,15 @@ internal fun OrionMenuIcon(icon: androidx.compose.ui.graphics.vector.ImageVector
         Modifier.size(34.dp).clip(CircleShape).background(if (danger) palette.danger.copy(alpha = 0.12f) else palette.lilac),
         contentAlignment = Alignment.Center
     ) { Icon(icon, contentDescription = null, tint = if (danger) palette.danger else palette.primary, modifier = Modifier.size(18.dp)) }
+}
+
+
+/** Decodes a picture at roughly screen size so large photos do not freeze the chat while it scrolls. */
+internal fun decodeSampledBitmap(bytes: ByteArray?, path: String?, maxSide: Int): android.graphics.Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds) else if (path != null) BitmapFactory.decodeFile(path, bounds) else return null
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= maxSide || bounds.outHeight / (sample * 2) >= maxSide) sample *= 2
+    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+    return if (bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) else BitmapFactory.decodeFile(path, options)
 }

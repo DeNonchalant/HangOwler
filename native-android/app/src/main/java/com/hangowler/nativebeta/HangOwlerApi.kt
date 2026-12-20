@@ -298,7 +298,7 @@ class HangOwlerApi(
 
     fun connectConversationLive(
         conversationId: String,
-        onMessage: () -> Unit,
+        onMessage: (JSONObject) -> Unit,
         onDisconnected: (Throwable?) -> Unit = {}
     ): WebSocket? {
         val cookie = sessionCookieHeader()?.takeIf { it.isNotBlank() } ?: return null
@@ -316,7 +316,7 @@ class HangOwlerApi(
                 // private call-signalling packets; they have their own UI/session path.
                 if (packet.optString("id").isNotBlank() && packet.optString("conversationId") == conversationId) {
                     HangOwlerNotifications.playInChatSound(appContext)
-                    onMessage()
+                    onMessage(packet)
                 }
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {

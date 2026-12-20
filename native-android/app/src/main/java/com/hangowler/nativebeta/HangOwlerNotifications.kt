@@ -81,9 +81,44 @@ object HangOwlerNotifications {
 
     fun inChatSoundEnabled(context: Context): Boolean = prefs(context).getBoolean("in_chat_sound", true)
 
+    // MediaPlayer.create() decodes and prepares the file on every call, which delayed the hoot noticeably behind the
+    // message. A SoundPool keeps the decoded sound in memory so it starts immediately.
+    @Volatile private var chatPool: android.media.SoundPool? = null
+    @Volatile private var chatSoundId = 0
+    @Volatile private var chatSoundReady = false
+
+    private fun ensureChatPool(context: Context) {
+        if (chatPool != null) return
+        synchronized(this) {
+            if (chatPool != null) return
+            val pool = android.media.SoundPool.Builder()
+                .setMaxStreams(2)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                ).build()
+            pool.setOnLoadCompleteListener { _, _, status -> chatSoundReady = status == 0 }
+            chatSoundId = pool.load(context.applicationContext, R.raw.owl_hoot, 1)
+            chatPool = pool
+        }
+    }
+
+    /** Call once when the chat opens so the first message already hoots without a delay. */
+    fun warmUpChatSound(context: Context) {
+        if (inChatSoundEnabled(context)) runCatching { ensureChatPool(context) }
+    }
+
     fun playInChatSound(context: Context) {
         if (!inChatSoundEnabled(context)) return
-        playSound(context, owlNotificationUri(context))
+        runCatching { ensureChatPool(context) }
+        val pool = chatPool
+        if (pool != null && chatSoundReady) {
+            pool.play(chatSoundId, 1f, 1f, 1, 0, 1f)
+        } else {
+            playSound(context, owlNotificationUri(context))
+        }
     }
 
     fun playSoundPreview(context: Context, mode: String) {

@@ -1750,7 +1750,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       ]);
       const message = {id:messageId,conversationId:upload.conversation_id,senderId:user!.id,text:persistedText,createdAt,attachmentName:upload.original_name,attachmentId,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(upload.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(message)});
-      try { await sendConversationPushes(env,upload.conversation_id,user!.id,previewText); } catch (cause) { console.warn("Cloud attachment push notification failed",cause); }
+      await deferAfterResponse(request, sendConversationPushes(env,upload.conversation_id,user!.id,previewText).catch(cause => console.warn("Cloud attachment push notification failed",cause)));
       return json({message},201);
     } catch (cause) {
       console.warn("Attachment finalization failed",cause);
@@ -2609,7 +2609,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (expiresAt) await env.DB.prepare("UPDATE messages SET expires_at=? WHERE id=?").bind(expiresAt,forwardedId).run();
       const forwardedMessage = {id:forwardedId,conversationId:destinationConversationId,senderId:user!.id,text:forwardedText,createdAt:created,expiresAt,attachmentName,attachmentDataUrl,forwarded:true};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(destinationConversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(forwardedMessage)});
-      try { await sendConversationPushes(env,destinationConversationId,user!.id,previewText); } catch (cause) { console.warn("Forward notification step failed",cause); }
+      await deferAfterResponse(request, sendConversationPushes(env,destinationConversationId,user!.id,previewText).catch(cause => console.warn("Forward notification step failed",cause)));
       return json({message:forwardedMessage},201);
     }
     if (action === "pin" && request.method === "POST") {
@@ -2664,6 +2664,10 @@ async function route(request: Request, env: Env): Promise<Response> {
         );
       }
       await env.DB.batch(statements);
+      // The chat list previews conversations.last_message; without this a deleted message kept showing there.
+      const latest = await env.DB.prepare("SELECT text,attachment_name FROM messages WHERE conversation_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(conversationId).first<{text:string|null;attachment_name:string|null}>();
+      const latestPreview = latest ? ((latest.text || "").trim() || (latest.attachment_name ? "Attachment: " + latest.attachment_name : "Attachment")) : "No messages yet";
+      await env.DB.prepare("UPDATE conversations SET last_message=? WHERE id=?").bind(latestPreview.slice(0,240),conversationId).run();
       const updated = {kind:"message-deleted",conversationId,messageId,deletedAt};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(updated)});
       return json({deleted:true,deletedAt});
@@ -2801,7 +2805,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (expiresAt) await env.DB.prepare("UPDATE messages SET expires_at = ? WHERE id = ?").bind(expiresAt, messageId).run();
       const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, expiresAt, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null, replyToMessageId: replyTo?.id ?? null, replyToText: replyTo?.text.slice(0,500) ?? null, replyToSenderId: replyTo?.senderId ?? null };
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(message) });
-      try { await sendConversationPushes(env, conversationId, user!.id, previewText); } catch (cause) { console.warn("Push notification step failed", cause); }
+      await deferAfterResponse(request, sendConversationPushes(env, conversationId, user!.id, previewText).catch(cause => console.warn("Push notification step failed", cause)));
       return json({ message }, 201);
     }
   }
@@ -2939,8 +2943,19 @@ async function deliverDueScheduledMessages(env: Env): Promise<void> {
   }
 }
 
+// Push delivery talks to FCM/Web Push and used to run before the sender got their HTTP response, so every sent
+// message waited on third-party networks. When the runtime gives us an ExecutionContext the push now finishes after
+// the response; without one (tests, local tooling) it is awaited exactly as before.
+const requestContexts = new WeakMap<Request, { waitUntil(promise: Promise<unknown>): void }>();
+function deferAfterResponse(request: Request, work: Promise<unknown>): Promise<unknown> | undefined {
+  const context = requestContexts.get(request);
+  if (context) { context.waitUntil(work); return undefined; }
+  return work;
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+    if (ctx) requestContexts.set(request, ctx);
     try { return await route(request, env); }
     catch (cause) {
       const pathname = new URL(request.url).pathname;
