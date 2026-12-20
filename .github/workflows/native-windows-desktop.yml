@@ -52,6 +52,29 @@ jobs:
         # or replace the shared web SDK just to satisfy that optional peer declaration.
         run: npm install --legacy-peer-deps --no-audit --no-fund
 
+      - name: Generate the Windows application icon
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class HangOwlerNativeIcon { [DllImport("user32.dll", SetLastError=true)] public static extern bool DestroyIcon(IntPtr hIcon); }'
+          New-Item -ItemType Directory -Force src-tauri/icons | Out-Null
+          $source = [System.Drawing.Image]::FromFile((Join-Path $PWD "public/icon-512.png"))
+          try {
+            $bitmap = New-Object System.Drawing.Bitmap($source, 256, 256)
+            try {
+              $handle = $bitmap.GetHicon()
+              try {
+                $icon = [System.Drawing.Icon]::FromHandle($handle)
+                $stream = [System.IO.File]::Create((Join-Path $PWD "src-tauri/icons/icon.ico"))
+                try { $icon.Save($stream) } finally { $stream.Dispose(); $icon.Dispose() }
+              } finally {
+                [HangOwlerNativeIcon]::DestroyIcon($handle) | Out-Null
+              }
+            } finally { $bitmap.Dispose() }
+          } finally { $source.Dispose() }
+          if (!(Test-Path "src-tauri/icons/icon.ico") -or (Get-Item "src-tauri/icons/icon.ico").Length -eq 0) {
+            throw "Windows icon generation failed."
+          }
       - name: Build native Windows installers
         run: npm run desktop:build
 
