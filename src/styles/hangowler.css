@@ -5807,3 +5807,62 @@ html { scroll-behavior: smooth; }
   .hangowler-main[data-theme="light"] .desktop-nav-account { color: #211b32; border-color: #e8e4f0; }
   .hangowler-main[data-theme="light"] .desktop-nav-account small { color: #777185; }
 }
+
+
+/* Windows desktop + responsive navigation: consistent, discoverable back controls. */
+.settings-back {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  width: fit-content;
+  margin: 2px 20px 4px !important;
+  padding: 0 14px 0 11px !important;
+  border: 1px solid var(--ho-border, rgba(145,125,190,.22)) !important;
+  border-radius: 999px !important;
+  background: var(--ho-surface, rgba(130,105,190,.09)) !important;
+  color: var(--ho-purple, #8b72ed) !important;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.settings-back > span { font-size: 13px; font-weight: 700; }
+.settings-back:hover {
+  transform: translateX(-2px);
+  background: var(--ho-purple-soft, rgba(139,114,237,.15)) !important;
+  border-color: var(--ho-purple, #8b72ed) !important;
+  box-shadow: 0 5px 16px rgba(90,65,160,.13);
+}
+.settings-back:active { transform: translateX(-1px) scale(.98); }
+.settings-back:focus-visible,
+.contact-picker-back:focus-visible,
+.channel-back-link:focus-visible,
+.auth-flow-back:focus-visible {
+  outline: 3px solid var(--ho-purple, #8b72ed);
+  outline-offset: 3px;
+}
+.contact-picker-back {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 25px;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.contact-picker-back:hover { transform: translateX(-2px); border-color: var(--ho-purple, #8b72ed); }
+.channel-back-link {
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .16s ease, transform .16s ease;
+}
+.channel-back-link:hover { transform: translateX(-2px); background: var(--ho-purple-soft, rgba(139,114,237,.12)); }
+@media (prefers-reduced-motion: reduce) {
+  .settings-back, .contact-picker-back, .channel-back-link { transition: none; }
+}
