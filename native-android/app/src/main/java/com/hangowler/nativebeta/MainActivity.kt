@@ -3109,7 +3109,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                                 }
                             }
                         }
-                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText("End call", activeAppLanguage)) }
+                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B), contentColor = Color.White)) { Text(appText("End call", activeAppLanguage)) }
                     }
                     NativeCallPhase.FAILED -> {
                         Text(state.error?.let { appText(it, activeAppLanguage) } ?: appText("The call could not connect.", activeAppLanguage), color = MaterialTheme.colorScheme.error)
