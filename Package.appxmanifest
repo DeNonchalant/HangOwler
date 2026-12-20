@@ -21,7 +21,7 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="HangOwler" Executable="HangOwler.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="HangOwler" Executable="hangowler-desktop.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="HangOwler"
         Description="Stay close to your people."
