@@ -90,7 +90,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $exe = Join-Path $PWD "src-tauri/target/release/HangOwler.exe"
+          $exe = Join-Path $PWD "src-tauri/target/release/hangowler-desktop.exe"
           if (!(Test-Path $exe)) {
             throw "Expected Tauri release executable was not found: $exe"
           }
@@ -133,7 +133,8 @@ jobs:
             Save-HangOwlerAsset "SplashScreen.png" 620 300
           } finally { $source.Dispose() }
 
-          Copy-Item $exe (Join-Path $dist "HangOwler.exe") -Force
+          Copy-Item $exe (Join-Path $dist "hangowler-desktop.exe") -Force
+          Copy-Item (Join-Path $PWD "Package.appxmanifest") (Join-Path $dist "Package.appxmanifest") -Force
           $distAssets = Join-Path $dist "Assets"
           New-Item -ItemType Directory -Force $distAssets | Out-Null
           Copy-Item (Join-Path $assets "*") $distAssets -Recurse -Force
