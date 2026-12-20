@@ -1830,7 +1830,63 @@ export function HangOwlerApp() {
       (activeConversation.isGroup ? "Group Chat" : "Chat");
 
     return (
-      <div className="hangowler-chat-room">
+      <div
+        className="hangowler-chat-room"
+        data-theme={effectiveTheme}
+        style={{ ["--app-accent" as string]: preferences.accentColor } as React.CSSProperties}
+      >
+        <nav className="desktop-app-nav" aria-label="Main navigation">
+          <div className="desktop-app-brand"><img src="/icon.svg" alt="" /><span>HangOwler</span></div>
+          {([
+            ["chats", appText.chats, "◉"],
+            ["discovery", "Discover", "⌖"],
+            ["calls", appText.calls, "☎"],
+            ["contacts", appText.contacts, "◎"],
+            ["settings", appText.settings, "⚙"],
+            ["profile", appText.profile, "♙"],
+          ] as Array<[TabKey, string, string]>).map(([key, label, icon]) => (
+            <button
+              key={key}
+              type="button"
+              className={activeTab === key ? "desktop-nav-item active" : "desktop-nav-item"}
+              aria-current={activeTab === key ? "page" : undefined}
+              onClick={() => {
+                setActiveChatId(null);
+                setActiveTab(key);
+                if (key === "discovery" && authToken) void refreshDiscoveryEvents();
+              }}
+            ><span aria-hidden="true">{icon}</span>{label}</button>
+          ))}
+          <div className="desktop-nav-spacer" />
+          <div className="desktop-nav-account">
+            <span className="desktop-nav-avatar">{(profile.displayName || profile.username || "H").slice(0,1).toUpperCase()}</span>
+            <span><strong>{profile.displayName || profile.username || "HangOwler"}</strong><small>{profile.email || "Your account"}</small></span>
+          </div>
+        </nav>
+        <aside className="desktop-chat-list" aria-label="Conversations">
+          <header className="desktop-chat-list-header">
+            <div><span className="desktop-eyebrow">MESSAGES</span><h1>{appText.chats}</h1></div>
+            <button type="button" aria-label={appText.newChat} title={appText.newChat} onClick={() => { closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>＋</button>
+          </header>
+          <label className="desktop-chat-search"><span aria-hidden="true">⌕</span><input type="search" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder={appText.search} aria-label={appText.search} /></label>
+          <div className="desktop-chat-filters">
+            {(["all", "private", "group"] as FilterType[]).map(kind => (
+              <button type="button" key={kind} className={filterType === kind ? "active" : ""} onClick={() => setFilterType(kind)}>{kind === "all" ? appText.all : kind === "private" ? appText.private : appText.group}</button>
+            ))}
+          </div>
+          <div className="desktop-chat-items">
+            {filteredConversations.map(conversation => {
+              const lastMessage = conversation.messages[conversation.messages.length - 1];
+              return <button type="button" key={conversation.id} className={conversation.id === activeConversation.id ? "desktop-chat-item active" : "desktop-chat-item"} onClick={() => { setActiveChatId(conversation.id); setActiveTab("chats"); }}>
+                <span className="desktop-chat-avatar">{conversation.isGroup ? "♧" : (conversation.title || "H").slice(0,1).toUpperCase()}</span>
+                <span className="desktop-chat-item-copy"><strong>{conversation.title}</strong><small>{lastMessage?.text || (conversation.isGroup ? "Group conversation" : "Start a conversation")}</small></span>
+                {conversation.unreadCount ? <span className="desktop-chat-unread">{conversation.unreadCount}</span> : null}
+              </button>;
+            })}
+            {filteredConversations.length === 0 && <p className="desktop-chat-empty">{appText.noConversations}</p>}
+          </div>
+        </aside>
+        <div className="desktop-chat-conversation">
         {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
         <header className="chat-room-header">
           <button type="button" onClick={closeConversation}>
@@ -2032,6 +2088,7 @@ export function HangOwlerApp() {
           />
           <button type="submit" disabled={!draftText.trim() && !attachedFile}>{appText.send}</button>
         </form>
+        </div>
       </div>
     );
   }
