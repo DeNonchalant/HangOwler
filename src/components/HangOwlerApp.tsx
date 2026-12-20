@@ -1080,7 +1080,7 @@ export function HangOwlerApp() {
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
           timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, expiresAt:(m as {expires_at?:string|null}).expires_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined
         }));
-        setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
+        setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? "Photo or file" : "No messages yet") } : conv));
         if (!markedRead && preferences.readReceipts) { markedRead = true; void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined); }
       } catch { /* keep the last successfully loaded messages visible */ }
     };
@@ -1504,7 +1504,7 @@ export function HangOwlerApp() {
       attachmentName: attachedFile?.name,
       attachmentDataUrl,
     };
-    const previewText = trimmed || (attachedFile ? `Attachment: ${attachedFile.name}` : "");
+    const previewText = trimmed || (attachedFile ? "Photo or file" : "");
     setConversations((prev) =>
       prev.map((conv) =>
         conv.id === activeConversation.id
