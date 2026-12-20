@@ -7920,6 +7920,27 @@ private fun ConversationDetail(
                                     shape = RoundedCornerShape(20.dp),
                                     containerColor = LocalOwlPalette.current.surface
                                 ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                            Box(
+                                                Modifier.size(40.dp).clip(CircleShape).clickable {
+                                                    messageMenuExpanded = false
+                                                    scope.launch {
+                                                        val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
+                                                        if (changed.isSuccess) loadMessages()
+                                                        else sendError = localizedApiError(changed, activeAppLanguage).ifBlank { appText("Message action failed. Try again.", activeAppLanguage) }
+                                                    }
+                                                    selectedMessage = null
+                                                },
+                                                contentAlignment = Alignment.Center
+                                            ) { Text(emoji, fontSize = 22.sp) }
+                                        }
+                                    }
+                                    HorizontalDivider(color = LocalOwlPalette.current.line)
                                     DropdownMenuItem(
                                         text = { Text(appText("Copy text", activeAppLanguage)) },
                                         onClick = {
@@ -7966,20 +7987,6 @@ private fun ConversationDetail(
                                             selectedMessage = null
                                         }
                                     )
-                                    listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉").forEach { emoji ->
-                                        DropdownMenuItem(
-                                            text = { Text(emoji) },
-                                            onClick = {
-                                                messageMenuExpanded = false
-                                                scope.launch {
-                                                    val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
-                                                    if (changed.isSuccess) loadMessages()
-                                                    else sendError = localizedApiError(changed, activeAppLanguage).ifBlank { appText("Message action failed. Try again.", activeAppLanguage) }
-                                                }
-                                                selectedMessage = null
-                                            }
-                                        )
-                                    }
                                     DropdownMenuItem(
                                         text = { Text(appText("Remove my reaction", activeAppLanguage)) },
                                         onClick = {
