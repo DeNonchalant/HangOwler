@@ -1114,7 +1114,7 @@ export function HangOwlerApp() {
             return;
           }
           if (message.kind === "message-deleted" && message.messageId) {
-            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.filter(item => item.id !== message.messageId)}));
+            setConversations(prev => prev.map(conv => { if (conv.id !== activeChatId) return conv; const messages = conv.messages.filter(item => item.id !== message.messageId); const latest = messages[messages.length - 1]; return { ...conv, messages, lastMessage: latest?.text || (latest?.attachmentName ? "Photo or file" : "No messages yet") }; }));
             return;
           }
           if ((message.kind === "message-pinned" || message.kind === "message-unpinned") && message.messageId) {
@@ -1135,7 +1135,7 @@ export function HangOwlerApp() {
             })).catch(() => {});
           }
           setConversations(prev => prev.map(conv => conv.id === activeChatId
-            ? { ...conv, lastMessage: mapped.text, messages: conv.messages.some(item => item.id === mapped.id) ? conv.messages : [...conv.messages, mapped] }
+            ? { ...conv, lastMessage: mapped.text || (mapped.attachmentName ? "Photo or file" : conv.lastMessage), messages: conv.messages.some(item => item.id === mapped.id) ? conv.messages : [...conv.messages.filter(item => !(item.id.startsWith("pending-") && item.sender === "me" && item.text === mapped.text && item.attachmentName === mapped.attachmentName)), mapped] }
             : conv));
           if (message.senderId !== userId && preferences.readReceipts) void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined);
         } catch { /* ignore malformed socket events */ }
@@ -1437,7 +1437,7 @@ export function HangOwlerApp() {
       } else if (action === "delete") {
         if (!window.confirm("Delete this message for everyone?")) return;
         await api(base,{method:"DELETE"});
-        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.filter(item => item.id !== message.id)}));
+        setConversations(prev => prev.map(conv => { if (conv.id !== activeConversation.id) return conv; const messages = conv.messages.filter(item => item.id !== message.id); const latest = messages[messages.length - 1]; return { ...conv, messages, lastMessage: latest?.text || (latest?.attachmentName ? "Photo or file" : "No messages yet") }; }));
       } else if (action === "pin") {
         const pinned = Boolean(message.pinnedAt);
         await api(base + "/pin",{method:pinned ? "DELETE" : "POST"});
