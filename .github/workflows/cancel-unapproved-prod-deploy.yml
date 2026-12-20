@@ -24,8 +24,8 @@ jobs:
               echo "Keeping the explicitly approved NativeBeta Worker deployment running."
               continue
             fi
-            gh api "repos/IamDeBrizzy0024/HangOwler/actions/workflows/$workflow/runs?branch=nativebeta-2.0&per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id' |
+            gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/$workflow/runs?branch=nativebeta-2.0&per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id' |
             while read -r run_id; do
-              [ -z "$run_id" ] || gh api --method POST "repos/IamDeBrizzy0024/HangOwler/actions/runs/$run_id/cancel" || true
+              [ -z "$run_id" ] || gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id/cancel" || true
             done
           done

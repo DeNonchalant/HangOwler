@@ -163,7 +163,7 @@ The repository does not increase the legacy 1 MB attachment limit; the old Base6
 
 The feature branch's latest CI run is now verified successful:
 
-- Workflow run: https://github.com/IamDeBrizzy0024/HangOwler/actions/runs/48432626461
+- Workflow run: https://github.com/DeNonchalant/HangOwler/actions/runs/48432626461
 - Commit: `18c78d96d44f1e05984dfed17390b71d89c86f63` (`Fix native appearance settings state`).
 - Frontend/Worker job passed: frontend and Worker type checks, unit tests, frontend production build, Worker bundle validation, clean-tree Worker build, all D1 migrations against a throwaway local database, and preview-versus-production D1 configuration check.
 - Native Android job passed: package identity verification, debug APK compilation, and artifact upload.
