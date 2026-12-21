@@ -2698,7 +2698,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                             ?: appText("Check your connection and try again.", activeAppLanguage)
                                                     }
                                                 }
-                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", activeAppLanguage) else appText("Open", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", activeAppLanguage) else appText("Open", activeAppLanguage), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold) }
                                         } else {
                                             TextButton(enabled = !busy, onClick = {
                                                 scope.launch {
@@ -5913,6 +5913,7 @@ private fun ChatAvatar(title: String, size: Dp, online: Boolean, group: Boolean)
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ConversationRow(
     item: JSONObject,
@@ -5943,43 +5944,41 @@ private fun ConversationRow(
         }.getOrDefault("")
     }
     var actionsExpanded by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 4.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            ChatAvatar(title, 50.dp, online && !isGroup, isGroup)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Quiet row: avatar, name, time, preview and unread badge. Favorite, folder and archive
+    // live in a long-press menu instead of a ⋮ button on every row.
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .combinedClickable(onClick = { openConversation(item.optString("id"), title) }, onLongClick = { actionsExpanded = true })
+                .padding(horizontal = 4.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ChatAvatar(title, 52.dp, online && !isGroup, isGroup)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 15.sp, fontWeight = if (unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = if (unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                     if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
-                    if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    if (!folder.isNullOrBlank()) Text(folder, color = LocalOwlPalette.current.muted, fontSize = 9.sp, maxLines = 1)
                     Spacer(Modifier.weight(1f))
-                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = if (unreadCount > 0) SignupViolet else LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = if (unreadCount > 0) SignupViolet else LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(preview, color = LocalOwlPalette.current.muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(preview, color = LocalOwlPalette.current.muted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
                     if (unreadCount > 0) {
                         Surface(color = SignupViolet, shape = CircleShape) {
                             Text(if (unreadCount > 99) "99+" else unreadCount.toString(),
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
-            Box {
-                IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = appText("More", activeAppLanguage), tint = LocalOwlPalette.current.muted)
-                }
-                DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
-                    DropdownMenuItem(text = { Text(appText("Favorite", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFavorite() })
-                    DropdownMenuItem(text = { Text(appText("Folder", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFolder() })
-                    DropdownMenuItem(text = { Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage)) }, onClick = { actionsExpanded = false; onArchive() })
-                }
-            }
         }
-        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
+        DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
+            DropdownMenuItem(text = { Text(appText("Favorite", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFavorite() })
+            DropdownMenuItem(text = { Text(appText("Folder", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFolder() })
+            DropdownMenuItem(text = { Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage)) }, onClick = { actionsExpanded = false; onArchive() })
+        }
     }
 }
 
@@ -9472,33 +9471,23 @@ private fun ContactsPanel(
             }
         }
 
-        // Privacy information stays visible but no longer competes with search and discovery.
+        // One quiet invite row; the privacy note is a single muted line instead of a card.
         Surface(
+            onClick = inviteFriends,
             modifier = Modifier.fillMaxWidth(),
-            color = LocalOwlPalette.current.surface,
-            shape = RoundedCornerShape(22.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+            color = Color.Transparent,
+            shape = RoundedCornerShape(16.dp)
         ) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OrionMenuIcon(Icons.Filled.Contacts)
-                    Text(
-                        appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
-                        color = LocalOwlPalette.current.muted,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                        Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(appText("Invite friends", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OrionMenuIcon(Icons.Filled.PersonAdd)
+                Text(appText("Invite friends", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = LocalOwlPalette.current.muted)
             }
         }
+        Text(
+            appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
+            color = LocalOwlPalette.current.muted, fontSize = 11.sp, lineHeight = 15.sp
+        )
 
         when {
             !signedIn -> {
