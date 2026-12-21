@@ -1443,6 +1443,11 @@ private fun appTextCommonPart20(): Map<String, List<String>> = mapOf(
     "Payment method" to listOf("Payment method","Njia ya malipo","Mode de paiement","طريقة الدفع","Método de pagamento","Método de pago","付款方式","付款方式","결제 수단","支払い方法"),
     "Payments are not connected yet" to listOf("Payments are not connected yet","Huduma za malipo bado hazijaunganishwa","Les paiements ne sont pas encore connectés","لم يتم ربط خدمات الدفع بعد","Os pagamentos ainda não estão ligados","Los pagos aún no están conectados","付款服务尚未接通","付款服務尚未連線","결제 서비스가 아직 연결되지 않았습니다","決済サービスはまだ接続されていません"),
     "HangOwler has not been given verified merchant credentials or ticket inventory for this event. No money will be requested or charged." to listOf("HangOwler has not been given verified merchant credentials or ticket inventory for this event. No money will be requested or charged.","HangOwler haijapewa taarifa za mfanyabiashara zilizothibitishwa au idadi ya tiketi za tukio hili. Hakuna fedha zitakazoombwa au kutozwa.","HangOwler ne dispose pas encore d’identifiants marchands vérifiés ni d’inventaire de billets pour cet événement. Aucun paiement ne sera demandé ni prélevé.","لم يتم تزويد HangOwler ببيانات تاجر موثقة أو بمخزون تذاكر لهذه الفعالية. لن يُطلب أي مبلغ ولن يتم الخصم.","O HangOwler ainda não recebeu credenciais comerciais verificadas nem inventário de bilhetes para este evento. Nenhum valor será solicitado ou cobrado.","HangOwler aún no dispone de credenciales de comerciante verificadas ni de inventario de entradas para este evento. No se solicitará ni cobrará dinero.","HangOwler 尚未获得此活动的商户验证凭据或门票库存。不会请求或收取任何款项。","HangOwler 尚未取得此活動的商家驗證憑證或門票庫存。不會要求或收取任何款項。","HangOwler는 이 이벤트의 확인된 가맹점 정보나 티켓 재고를 아직 받지 못했습니다. 결제를 요청하거나 청구하지 않습니다.","HangOwler はこのイベントの確認済み加盟店認証情報やチケット在庫をまだ取得していません。料金の請求や支払い要求は行いません。"),
+    "Get tickets from the organiser" to listOf("Get tickets from the organiser", "Pata tiketi kutoka kwa mwandaaji", "Obtenir les billets auprès de l’organisateur", "احصل على التذاكر من المنظّم", "Obter bilhetes do organizador", "Conseguir entradas del organizador", "向主办方购票", "向主辦方購票", "주최자에게서 티켓 받기", "主催者からチケットを入手"),
+    "Visit organiser page" to listOf("Visit organiser page", "Tembelea ukurasa wa mwandaaji", "Visiter la page de l’organisateur", "زيارة صفحة المنظّم", "Visitar a página do organizador", "Visitar la página del organizador", "访问主办方页面", "造訪主辦方頁面", "주최자 페이지 방문", "主催者ページを開く"),
+    "View original listing" to listOf("View original listing", "Tazama tangazo la asili", "Voir l’annonce d’origine", "عرض الإدراج الأصلي", "Ver o anúncio original", "Ver el anuncio original", "查看原始列表", "查看原始刊登", "원본 목록 보기", "元の掲載ページを見る"),
+    "Tickets are sold by the organiser. HangOwler opens their page so you buy directly from them." to listOf("Tickets are sold by the organiser. HangOwler opens their page so you buy directly from them.", "Tiketi zinauzwa na mwandaaji. HangOwler inafungua ukurasa wao ili ununue moja kwa moja kwao.", "Les billets sont vendus par l’organisateur. HangOwler ouvre sa page pour que vous achetiez directement chez lui.", "يبيع المنظّم التذاكر. يفتح HangOwler صفحته لتشتري منه مباشرة.", "Os bilhetes são vendidos pelo organizador. O HangOwler abre a página dele para comprar diretamente.", "El organizador vende las entradas. HangOwler abre su página para que compres directamente.", "票由主办方出售。HangOwler 会打开其页面，您可直接向其购买。", "票券由主辦方販售。HangOwler 會開啟其頁面，您可直接向其購買。", "티켓은 주최자가 판매합니다. HangOwler가 주최자 페이지를 열어 직접 구매할 수 있습니다.", "チケットは主催者が販売します。HangOwler が主催者のページを開くので、直接購入できます。"),
+    "The organiser hasn’t shared a ticket link yet. Confirm the details with them before you go." to listOf("The organiser hasn’t shared a ticket link yet. Confirm the details with them before you go.", "Mwandaaji bado hajashiriki kiungo cha tiketi. Thibitisha maelezo naye kabla ya kwenda.", "L’organisateur n’a pas encore partagé de lien de billetterie. Confirmez les détails avec lui avant d’y aller.", "لم يشارك المنظّم رابط التذاكر بعد. تأكد من التفاصيل معه قبل الذهاب.", "O organizador ainda não partilhou um link de bilhetes. Confirme os detalhes com ele antes de ir.", "El organizador aún no ha compartido un enlace de entradas. Confirma los detalles con él antes de ir.", "主办方尚未分享购票链接。出发前请向其确认详情。", "主辦方尚未分享購票連結。出發前請向其確認詳情。", "주최자가 아직 티켓 링크를 공유하지 않았습니다. 가기 전에 세부 정보를 확인하세요.", "主催者はまだチケットのリンクを共有していません。行く前に詳細を確認してください。"),
     "Payments not available yet" to listOf("Payments not available yet","Malipo bado hayapatikani","Paiements indisponibles pour le moment","الدفع غير متاح بعد","Pagamentos ainda indisponíveis","Los pagos aún no están disponibles","付款暂不可用","付款尚未開放","결제를 아직 사용할 수 없습니다","支払いはまだ利用できません"),
     "Back to event" to listOf("Back to event","Rudi kwenye tukio","Retour à l’événement","العودة إلى الفعالية","Voltar ao evento","Volver al evento","返回活动","返回活動","이벤트로 돌아가기","イベントに戻る"),
     "Checking ticket availability…" to listOf("Checking ticket availability…","Inakagua upatikanaji wa tiketi…","Vérification des billets disponibles…","جارٍ التحقق من توفر التذاكر…","A verificar a disponibilidade de bilhetes…","Comprobando disponibilidad de entradas…","正在检查门票余量…","正在檢查門票餘量…","티켓 잔여 수량 확인 중…","チケットの空き状況を確認中…"),
@@ -6039,6 +6044,8 @@ private fun legacyEventShape(source: JSONObject): JSONObject {
         .put("category", source.cleanString("category"))
         .put("organizer_name", organizer.cleanString("name"))
         .put("ticket_url", ticket.cleanString("url"))
+        .put("organizer_url", organizer.cleanString("url"))
+        .put("source_url", origin.cleanString("url"))
         .put("price_label", ticket.cleanString("priceLabel"))
         .put("status", source.cleanString("status"))
         .put("verification", source.cleanString("verification"))
@@ -6226,6 +6233,9 @@ private fun EventsPanel(api: HangOwlerApi) {
         ).filter { it.isNotBlank() }.joinToString("\n")
         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
         runCatching { context.startActivity(Intent.createChooser(send, null)) }
+    }
+    fun openLink(url: String) {
+        if (url.startsWith("https://")) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
     fun openEventOnMap(event: JSONObject) {
         val venueQuery = listOf(event.optString("venue"), event.optString("city")).filter { it.isNotBlank() }.joinToString(" ")
@@ -6525,14 +6535,6 @@ private fun EventsPanel(api: HangOwlerApi) {
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
                     ) { Text(appText("Book tickets", activeAppLanguage)) }
-                    if (event.optString("ticket_url").isNotBlank()) {
-                        Text(
-                            appText("An organiser ticket link is available, but HangOwler checkout will not redirect you to an unverified payment page.", activeAppLanguage),
-                            color = palette.muted,
-                            fontSize = 10.sp,
-                            lineHeight = 14.sp
-                        )
-                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { openEventOnMap(event) }, modifier = Modifier.weight(1f)) { Text(appText("Open in maps", activeAppLanguage)) }
                         OutlinedButton(onClick = { shareEvent(event) }, modifier = Modifier.weight(1f)) { Text(appText("Share", activeAppLanguage)) }
@@ -6631,54 +6633,80 @@ private fun EventsPanel(api: HangOwlerApi) {
                                 }
                             }
                         }
-                        Divider(color = palette.line)
-                        Text(appText("Payment method", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.SemiBold)
-                        listOf("M-Pesa", "Airtel Money", "Tigo Pesa").forEach { method ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().clickable { selectedPaymentMethod = method },
-                                color = if (selectedPaymentMethod == method) palette.lilac else palette.canvas,
-                                shape = RoundedCornerShape(13.dp),
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (selectedPaymentMethod == method) palette.primary else palette.line
-                                )
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                        val hasInventory = !ticketInventoryLoading && (ticketInventory?.length() ?: 0) > 0
+                        if (hasInventory) {
+                            Divider(color = palette.line)
+                            Text(appText("Payment method", activeAppLanguage), color = palette.ink, fontWeight = FontWeight.SemiBold)
+                            listOf("M-Pesa", "Airtel Money", "Tigo Pesa").forEach { method ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable { selectedPaymentMethod = method },
+                                    color = if (selectedPaymentMethod == method) palette.lilac else palette.canvas,
+                                    shape = RoundedCornerShape(13.dp),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        if (selectedPaymentMethod == method) palette.primary else palette.line
+                                    )
                                 ) {
-                                    Text(method, modifier = Modifier.weight(1f), color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    if (selectedPaymentMethod == method) {
-                                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = palette.primary)
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(method, modifier = Modifier.weight(1f), color = palette.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        if (selectedPaymentMethod == method) {
+                                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = palette.primary)
+                                        }
                                     }
                                 }
                             }
-                        }
-                        Surface(
-                            color = palette.canvas,
-                            shape = RoundedCornerShape(13.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(appText("Payments are not connected yet", activeAppLanguage), color = palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text(
-                                    appText("HangOwler has not been given verified merchant credentials or ticket inventory for this event. No money will be requested or charged.", activeAppLanguage),
-                                    color = palette.muted,
-                                    fontSize = 11.sp,
-                                    lineHeight = 16.sp
+                            Surface(
+                                color = palette.canvas,
+                                shape = RoundedCornerShape(13.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, palette.line)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(appText("Payments are not connected yet", activeAppLanguage), color = palette.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        appText("HangOwler has not been given verified merchant credentials or ticket inventory for this event. No money will be requested or charged.", activeAppLanguage),
+                                        color = palette.muted,
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = {},
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = palette.primary,
+                                    disabledContainerColor = palette.line,
+                                    disabledContentColor = palette.muted
                                 )
+                            ) { Text(appText("Payments not available yet", activeAppLanguage)) }
+                        } else if (!ticketInventoryLoading) {
+                            val ticketLink = checkoutEvent.optString("ticket_url")
+                            val organizerLink = checkoutEvent.optString("organizer_url")
+                            val sourceLink = checkoutEvent.optString("source_url")
+                            val mainLink = listOf(ticketLink, organizerLink, sourceLink).firstOrNull { it.startsWith("https://") }.orEmpty()
+                            Divider(color = palette.line)
+                            if (mainLink.isNotBlank()) {
+                                Text(appText("Tickets are sold by the organiser. HangOwler opens their page so you buy directly from them.", activeAppLanguage), color = palette.muted, fontSize = 12.sp, lineHeight = 17.sp)
+                                Button(
+                                    onClick = { openLink(mainLink) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary)
+                                ) { Text(appText("Get tickets from the organiser", activeAppLanguage), fontWeight = FontWeight.SemiBold) }
+                                if (organizerLink.startsWith("https://") && organizerLink != mainLink) {
+                                    OutlinedButton(onClick = { openLink(organizerLink) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(appText("Visit organiser page", activeAppLanguage)) }
+                                }
+                                if (sourceLink.startsWith("https://") && sourceLink != mainLink) {
+                                    OutlinedButton(onClick = { openLink(sourceLink) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(appText("View original listing", activeAppLanguage)) }
+                                }
+                            } else {
+                                Text(appText("The organiser hasn’t shared a ticket link yet. Confirm the details with them before you go.", activeAppLanguage), color = palette.muted, fontSize = 12.sp, lineHeight = 17.sp)
                             }
                         }
-                        Button(
-                            onClick = {},
-                            enabled = false,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
-                                disabledContainerColor = palette.line,
-                                disabledContentColor = palette.muted
-                            )
-                        ) { Text(appText("Payments not available yet", activeAppLanguage)) }
                         TextButton(onClick = { showCheckout = false }, modifier = Modifier.fillMaxWidth()) {
                             Text(appText("Back to event", activeAppLanguage), color = palette.muted)
                         }
