@@ -1556,7 +1556,7 @@ private fun HangOwlerFilterChip(
     val haptic = LocalHapticFeedback.current
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.965f else 1f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
         label = "filter-chip-press"
     )
     FilterChip(
@@ -1895,7 +1895,7 @@ private fun HangOwlerNativeApp(
                                 }
                                 val iconScale by animateFloatAsState(
                                     targetValue = if (isSelected) 1.08f else 1f,
-                                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f),
+                                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 800f),
                                     label = "nav-icon"
                                 )
                                 NavigationBarItem(
@@ -1973,12 +1973,9 @@ private fun HangOwlerNativeApp(
                 AnimatedContent(
                     targetState = selected,
                     transitionSpec = {
-                    if (reduceMotion) {
-                        fadeIn(tween(110)) togetherWith fadeOut(tween(90))
-                    } else {
-                        (slideInHorizontally(tween(260)) { it / 14 } + fadeIn(tween(190)) + scaleIn(initialScale = 0.985f, animationSpec = tween(240))) togetherWith
-                            (slideOutHorizontally(tween(230)) { -it / 18 } + fadeOut(tween(150)) + scaleOut(targetScale = 0.992f, animationSpec = tween(180)))
-                    }
+                    // A short crossfade keeps tab switches instant; sliding and scaling two full
+                    // pages at once was the main source of stutter.
+                    fadeIn(tween(120)) togetherWith fadeOut(tween(80))
                 },
                     label = "hangowler-page-transition",
                     modifier = Modifier.weight(1f)
@@ -3493,7 +3490,7 @@ private fun AuthPrimaryButton(text: String, onClick: () -> Unit, enabled: Boolea
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && enabled && !loading) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
         label = "auth-primary-press"
     )
     Button(
@@ -3535,7 +3532,7 @@ private fun AuthSecondaryButton(text: String, onClick: () -> Unit, enabled: Bool
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
         label = "auth-secondary-press"
     )
     OutlinedButton(
@@ -3581,7 +3578,7 @@ private fun AuthGoogleButton(text: String, onClick: () -> Unit, enabled: Boolean
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.975f else 1f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = 650f),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
         label = "auth-google-press"
     )
     OutlinedButton(
@@ -6853,9 +6850,6 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
                 notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
             }
-        }
-        TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
-            Text(if (loading) appText("Refreshing…", activeAppLanguage) else appText("Refresh profile", activeAppLanguage), color = LocalOwlPalette.current.primary)
         }
     }
 }
