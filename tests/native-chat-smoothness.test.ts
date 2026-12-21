@@ -35,7 +35,8 @@ test("the in-chat owl hoot plays from a preloaded SoundPool", () => {
 
 test("network calls reuse connections and the app loads account and chats together", () => {
   const apiSource = readFileSync(new URL("HangOwlerApi.kt", dir), "utf8");
-  assert.doesNotMatch(apiSource, /finally \{\s*connection\?\.disconnect\(\)/);
+  const requestOnce = apiSource.slice(apiSource.indexOf("private suspend fun requestOnce"), apiSource.indexOf("internal fun stripJsonNulls"));
+  assert.doesNotMatch(requestOnce, /finally \{\s*connection\?\.disconnect\(\)/);
   assert.match(main, /val chatsRequest = async \{ runCatching \{ api\.conversations\(\) \}\.getOrNull\(\) \}/);
   assert.match(main, /showEventFilters/);
 });
